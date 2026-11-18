@@ -1,0 +1,70 @@
+databaseChangeLog:
+  - changeSet:
+      id: 015-create-content-audit-log
+      author: content-service
+      changes:
+        - createTable:
+            tableName: content_audit_log
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: business_id
+                  type: uuid
+              - column:
+                  name: koc_id
+                  type: uuid
+              - column:
+                  name: entity_type
+                  type: varchar(32)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: entity_id
+                  type: uuid
+              - column:
+                  name: event_type
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status_from
+                  type: varchar(32)
+              - column:
+                  name: status_to
+                  type: varchar(32)
+              - column:
+                  name: actor_id
+                  type: uuid
+              - column:
+                  name: payload_summary
+                  type: text
+              - column:
+                  name: occurred_at
+                  type: timestamp without time zone
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: content_audit_log
+            indexName: idx_content_audit_log_business
+            columns:
+              - column:
+                  name: business_id
+        - createIndex:
+            tableName: content_audit_log
+            indexName: idx_content_audit_log_koc
+            columns:
+              - column:
+                  name: koc_id
+        - createIndex:
+            tableName: content_audit_log
+            indexName: idx_content_audit_log_entity
+            columns:
+              - column:
+                  name: entity_type
+              - column:
+                  name: entity_id

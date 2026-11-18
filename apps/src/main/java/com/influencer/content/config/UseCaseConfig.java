@@ -1,0 +1,172 @@
+package com.influencer.content.config;
+
+import com.influencer.content.core.application.service.TaskViewService;
+import com.influencer.content.core.application.port.in.GetTaskViewQuery;
+import com.influencer.content.core.application.port.in.ManageCampaignAgreementUseCase;
+import com.influencer.content.core.application.port.in.ManageCampaignKpiUseCase;
+import com.influencer.content.core.application.port.in.CleanupDraftVideosUseCase;
+import com.influencer.content.core.application.port.in.ManageDraftUseCase;
+import com.influencer.content.core.application.port.in.ManageDraftVideoRetentionUseCase;
+import com.influencer.content.core.application.port.in.ManageInventoryUseCase;
+import com.influencer.content.core.application.port.in.ManagePostUseCase;
+import com.influencer.content.core.application.port.in.ManageShipmentUseCase;
+import com.influencer.content.core.application.port.in.RunComplianceUseCase;
+import com.influencer.content.core.application.port.out.CampaignAgreementPort;
+import com.influencer.content.core.application.port.out.CampaignFinancePort;
+import com.influencer.content.core.application.port.out.ClickEventRepositoryPort;
+import com.influencer.content.core.application.port.out.ComplianceCheckRepositoryPort;
+import com.influencer.content.core.application.port.out.ContentAuditLogPort;
+import com.influencer.content.core.application.port.out.DraftRepositoryPort;
+import com.influencer.content.core.application.port.out.EventBusPort;
+import com.influencer.content.core.application.port.out.FeedbackRepositoryPort;
+import com.influencer.content.core.application.port.out.FileStoragePort;
+import com.influencer.content.core.application.port.out.InventoryRepositoryPort;
+import com.influencer.content.core.application.port.out.KocResolvePort;
+import com.influencer.content.core.application.port.out.KpiRepositoryPort;
+import com.influencer.content.core.application.port.out.ObligationRepositoryPort;
+import com.influencer.content.core.application.port.out.PostPerformanceRepositoryPort;
+import com.influencer.content.core.application.port.out.PostRepositoryPort;
+import com.influencer.content.core.application.port.out.ShipmentRepositoryPort;
+import com.influencer.content.core.application.port.out.VirusScanPort;
+import com.influencer.content.core.application.service.CampaignAgreementService;
+import com.influencer.content.core.application.service.ComplianceService;
+import com.influencer.content.core.application.service.DraftService;
+import com.influencer.content.core.application.service.DraftVideoCleanupService;
+import com.influencer.content.core.application.service.DraftVideoRetentionService;
+import com.influencer.content.core.application.service.InventoryService;
+import com.influencer.content.core.application.service.KpiService;
+import com.influencer.content.core.application.service.PostService;
+import com.influencer.content.core.application.service.ShipmentService;
+import com.influencer.content.infra.event.SyncEventBus;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.beans.factory.annotation.Value;
+
+/** Wiring use case beans (core thuan Java — khong annotation cua Spring). */
+@Configuration
+public class UseCaseConfig {
+
+    @Bean
+    java.time.Clock clock() {
+        return java.time.Clock.systemUTC();
+    }
+
+@Bean
+    ManageCampaignAgreementUseCase manageCampaignAgreementUseCase(CampaignAgreementPort port,
+                                                                    KocResolvePort kocResolve,
+                                                                    ContentAuditLogPort auditLog,
+                                                                    ObligationRepositoryPort obligations,
+                                                                    java.time.Clock clock) {
+        return new CampaignAgreementService(port, kocResolve, auditLog, obligations, clock);
+    }
+
+    @Bean
+    ManageInventoryUseCase manageInventoryUseCase(InventoryRepositoryPort inventories,
+                                                  ContentAuditLogPort auditLog) {
+        return new InventoryService(inventories, auditLog);
+    }
+
+    @Bean
+    ManageShipmentUseCase manageShipmentUseCase(ShipmentRepositoryPort shipments,
+                                                InventoryRepositoryPort inventories,
+                                                KocResolvePort kocResolve,
+                                                ObligationRepositoryPort obligations,
+                                                CampaignAgreementPort agreements,
+                                                ContentAuditLogPort auditLog,
+                                                java.time.Clock clock) {
+        return new ShipmentService(shipments, inventories, kocResolve, obligations, agreements,
+                auditLog, clock);
+    }
+
+    @Bean
+    ManageDraftUseCase manageDraftUseCase(DraftRepositoryPort drafts,
+                                          FeedbackRepositoryPort feedbacks,
+                                          ShipmentRepositoryPort shipments,
+                                          KocResolvePort kocResolve,
+                                          CampaignAgreementPort agreements,
+                                          FileStoragePort fileStorage,
+                                          VirusScanPort virusScan,
+                                          ContentAuditLogPort auditLog,
+                                          @Value("${app.draft-video.inactivity-days:90}") long inactivityDays) {
+        return new DraftService(drafts, feedbacks, shipments, kocResolve, agreements, fileStorage,
+                virusScan, auditLog, java.time.Duration.ofDays(inactivityDays));
+    }
+
+    /** Scheduler video retention dùng riêng port này (service rieng, khong danh nhau bean). */
+    @Bean
+    CleanupDraftVideosUseCase cleanupDraftVideosUseCase(DraftRepositoryPort drafts,
+                                                        FileStoragePort fileStorage,
+                                                        ContentAuditLogPort auditLog) {
+        return new DraftVideoCleanupService(drafts, fileStorage, auditLog);
+    }
+
+    @Bean
+    ManageDraftVideoRetentionUseCase manageDraftVideoRetentionUseCase(
+            DraftRepositoryPort drafts, ContentAuditLogPort auditLog, java.time.Clock clock,
+            @Value("${app.draft-video.terminal-campaign-days:30}") long terminalDays,
+            @Value("${app.draft-video.deleted-koc-days:30}") long deletedKocDays) {
+        return new DraftVideoRetentionService(drafts, auditLog, clock,
+                java.time.Duration.ofDays(terminalDays), java.time.Duration.ofDays(deletedKocDays));
+    }
+
+    @Bean
+    ManagePostUseCase managePostUseCase(DraftRepositoryPort drafts,
+                                        PostRepositoryPort posts,
+                                        ComplianceCheckRepositoryPort checks,
+                                        KocResolvePort kocResolve,
+                                        EventBusPort eventBus,
+                                        ObligationRepositoryPort obligations,
+                                        java.util.List<com.influencer.content.core.application.port.out.PlatformVideoQueryPort> videoQueryAdapters,
+                                        ShipmentRepositoryPort shipments,
+                                        CampaignAgreementPort agreements,
+                                        com.influencer.content.core.application.port.out.PostPerformanceRepositoryPort performance,
+                                        com.influencer.content.core.application.port.out.KocReputationPort reputation,
+                                        com.influencer.content.core.application.port.out.PlatformCapabilityPort platformCapabilities,
+                                        com.influencer.content.core.application.port.out.PlatformApiRateLimiterPort rateLimiter,
+                                        com.influencer.content.core.application.port.out.BatchTransactionPort batchTransactions,
+                                        ContentAuditLogPort auditLog,
+                                        @Value("${app.post-verification.anomaly-min-age-days:7}")
+                                        long anomalyMinAgeDays,
+                                        @Value("${app.draft-video.published-days:30}")
+                                        long videoPublishedDays,
+                                        java.time.Clock clock) {
+        java.util.Map<com.influencer.content.core.domain.model.PlatformType,
+                com.influencer.content.core.application.port.out.PlatformVideoQueryPort> registry =
+                videoQueryAdapters.stream().collect(java.util.stream.Collectors.toUnmodifiableMap(
+                        com.influencer.content.core.application.port.out.PlatformVideoQueryPort::platform,
+                        a -> a));
+        return new PostService(drafts, posts, checks, kocResolve, eventBus, obligations,
+                registry, shipments, agreements, performance, reputation, auditLog, clock,
+                platformCapabilities, java.time.Duration.ofDays(anomalyMinAgeDays), rateLimiter,
+                batchTransactions, java.time.Duration.ofDays(videoPublishedDays));
+    }
+
+    @Bean
+    RunComplianceUseCase runComplianceUseCase(PostRepositoryPort posts,
+                                               ComplianceCheckRepositoryPort checks,
+                                               DraftRepositoryPort drafts) {
+        return new ComplianceService(posts, checks, drafts);
+    }
+
+    @Bean
+    EventBusPort eventBusPort(RunComplianceUseCase complianceService) {
+        return new SyncEventBus(complianceService);
+    }
+
+    @Bean
+    ManageCampaignKpiUseCase manageCampaignKpiUseCase(KpiRepositoryPort kpiRepo,
+                                                       PostRepositoryPort postRepo,
+                                                       ClickEventRepositoryPort clickRepo,
+                                                       PostPerformanceRepositoryPort perfRepo,
+                                                       CampaignFinancePort financePort) {
+        return new KpiService(kpiRepo, postRepo, clickRepo, perfRepo, financePort);
+    }
+
+    /** F15 — task view computed từ obligation + draft + post. */
+    @Bean
+    GetTaskViewQuery getTaskViewQuery(ObligationRepositoryPort obligations,
+                                      DraftRepositoryPort drafts,
+                                      PostRepositoryPort posts) {
+        return new TaskViewService(obligations, drafts, posts);
+    }
+}

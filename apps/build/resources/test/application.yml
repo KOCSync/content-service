@@ -1,0 +1,4 @@
+app:
+  security:
+    jwk-set-uri: http://localhost:9/.well-known/jwks.json
+    allowed-origins: http://localhost:3000

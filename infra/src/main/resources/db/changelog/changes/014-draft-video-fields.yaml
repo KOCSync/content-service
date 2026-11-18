@@ -1,0 +1,19 @@
+databaseChangeLog:
+  - changeSet:
+      id: 014-draft-video-fields
+      author: content-service
+      comment: "KOC upload video vao draft truoc khi submit — business duyet noi dung video truoc khi KOC dang len TikTok"
+      changes:
+        - addColumn:
+            tableName: content_drafts
+            columns:
+              - column:
+                  name: video_file_path
+                  type: varchar(500)
+                  remarks: "Object key tren MinIO (bucket draft-videos) — null neu KOC chua upload"
+                  constraints:
+                    nullable: true
+              - column:
+                  name: video_file_size
+                  type: bigint
+                  remarks: "Dung luong video (bytes) — null neu chua upload"

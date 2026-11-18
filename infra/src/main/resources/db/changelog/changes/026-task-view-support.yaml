@@ -1,0 +1,95 @@
+databaseChangeLog:
+  # F15/TaskView (gap #33, 03/11/2026) — bổ sung cột cho campaign không mẫu + business tenant.
+  ##############################################################################
+  # 1. KocCampaignTerm: lưu requiredPosts + campaignDurationDays ở terms
+  # (nguồn deadline cho cả 2 loại campaign — mẫu dùng shipment, không mẫu dùng term).
+  - changeSet:
+      id: 026-1-add-term-counts
+      author: content-service
+      changes:
+        - addColumn:
+            tableName: koc_campaign_terms
+            columns:
+              - column:
+                  name: required_posts
+                  type: int
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+              - column:
+                  name: campaign_duration_days
+                  type: int
+                  defaultValueNumeric: 7
+                  constraints:
+                    nullable: false
+
+  ##############################################################################
+  # 2. PublishingObligation: shipment_id nullable + business_id + confirmed_at
+  - changeSet:
+      id: 026-2-obligation-shipment-nullable
+      author: content-service
+      changes:
+        # DROP FK cũ, đổi NOT NULL→NULL, không thêm lại FK (nullable FK cho phép NULL value)
+        - dropForeignKeyConstraint:
+            baseTableName: publishing_obligations
+            constraintName: fk_obligations_shipment
+        - sql:
+            sql: ALTER TABLE publishing_obligations ALTER COLUMN shipment_id DROP NOT NULL
+
+  - changeSet:
+      id: 026-3-obligation-add-business-id
+      author: content-service
+      changes:
+        - addColumn:
+            tableName: publishing_obligations
+            columns:
+              - column:
+                  name: business_id
+                  type: uuid
+        - sql:
+            sql: >
+              UPDATE publishing_obligations o
+              SET business_id = s.business_id
+              FROM sample_shipments s
+              WHERE o.shipment_id = s.id
+        - addNotNullConstraint:
+            tableName: publishing_obligations
+            columnName: business_id
+            columnDataType: uuid
+
+  - changeSet:
+      id: 026-4-obligation-add-confirmed-at
+      author: content-service
+      # Idempotent (ADD COLUMN IF NOT EXISTS) — local DB có thể đã có cột từ
+      # lần chạy trước bị gián đoạn mà không ghi databasechangelog.
+      changes:
+        - sql:
+            sql: ALTER TABLE publishing_obligations ADD COLUMN IF NOT EXISTS confirmed_at timestamp without time zone
+        - sql:
+            sql: ALTER TABLE publishing_obligations ADD COLUMN IF NOT EXISTS updated_at timestamp without time zone
+
+  ##############################################################################
+  # 3. UNIQUE (campaign_id, koc_id) — một KOC một obligation per campaign
+  - changeSet:
+      id: 026-5-obligation-unique-campaign-koc
+      author: content-service
+      changes:
+        - addUniqueConstraint:
+            tableName: publishing_obligations
+            columnNames: campaign_id, koc_id
+            constraintName: uq_obligations_campaign_koc
+
+  ##############################################################################
+  # 4. Index (campaign_id, koc_id) trên published_posts — phòng N+1 task view
+  - changeSet:
+      id: 026-6-index-published-posts-campaign-koc
+      author: content-service
+      changes:
+        - createIndex:
+            tableName: published_posts
+            indexName: idx_published_posts_campaign_koc
+            columns:
+              - column:
+                  name: campaign_id
+              - column:
+                  name: koc_id

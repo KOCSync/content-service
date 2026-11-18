@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.influencer.content.api.web.TaskControllerTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-11-18T08:27:36.903Z" hostname="MAY01" time="0.061">
+  <properties/>
+  <testcase name="kocXemMine_traVeTaskList()" classname="com.influencer.content.api.web.TaskControllerTest" time="0.035"/>
+  <testcase name="phanTrang_macDinh0_20()" classname="com.influencer.content.api.web.TaskControllerTest" time="0.011"/>
+  <testcase name="locTheoCampaign_traVeSubset()" classname="com.influencer.content.api.web.TaskControllerTest" time="0.01"/>
+  <system-out><![CDATA[2026-11-18T15:27:36.096+07:00  INFO 21092 --- [    Test worker] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.influencer.content.ContentApplication for test class com.influencer.content.api.web.TaskControllerTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.3)
+
+2026-11-18T15:27:36.174+07:00  INFO 21092 --- [    Test worker] c.i.content.api.web.TaskControllerTest   : Starting TaskControllerTest using Java 21.0.12.1 with PID 21092 (started by Thanh An in D:\AI_POWERED_INFLUENCER_MARKETING_CAMPAIGN\content-service\apps)
+2026-11-18T15:27:36.174+07:00  INFO 21092 --- [    Test worker] c.i.content.api.web.TaskControllerTest   : No active profile set, falling back to 1 default profile: "default"
+2026-11-18T15:27:36.884+07:00  INFO 21092 --- [    Test worker] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-11-18T15:27:36.884+07:00  INFO 21092 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-11-18T15:27:36.884+07:00  INFO 21092 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 0 ms
+2026-11-18T15:27:36.899+07:00  INFO 21092 --- [    Test worker] c.i.content.api.web.TaskControllerTest   : Started TaskControllerTest in 0.799 seconds (process running for 18.438)
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

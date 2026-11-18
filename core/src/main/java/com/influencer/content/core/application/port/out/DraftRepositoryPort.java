@@ -1,0 +1,55 @@
+package com.influencer.content.core.application.port.out;
+
+import com.influencer.content.core.domain.model.ContentDraft;
+import com.influencer.content.core.domain.model.SampleShipment;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+public interface DraftRepositoryPort {
+
+    ContentDraft save(ContentDraft draft);
+
+    Optional<ContentDraft> findById(UUID id);
+
+    /** Lịch sử submission của 1 KOC trong campaign — version giảm dần. */
+    List<ContentDraft> findByCampaignIdAndKocId(UUID campaignId, UUID kocId);
+
+    List<ContentDraft> findByCampaignId(UUID campaignId);
+
+    /** SEC-1 — lọc theo tenant ngay ở SQL (thay findAll + lọc trong RAM). */
+    List<ContentDraft> findByBusinessId(UUID businessId);
+
+    List<ContentDraft> findByBusinessIdAndCampaignId(UUID businessId, UUID campaignId);
+
+    /** KOC xem draft của chính mình (GET /content-drafts không kèm campaign). */
+    List<ContentDraft> findByKocId(UUID kocId);
+
+    List<ContentDraft> findAll();
+
+    /** Version lớn nhất đã nộp (0 nếu chưa có) — cấp version mới = max + 1. */
+    int findMaxVersion(UUID campaignId, UUID kocId);
+
+    /** Còn draft đang chờ review (SUBMITTED) cho campaign + KOC này? */
+    boolean existsSubmitted(UUID campaignId, UUID kocId);
+
+    /** Một draft chỉ được có tối đa một bản kế tiếp. */
+    default boolean existsByPreviousDraftId(UUID previousDraftId) {
+        return false;
+    }
+
+    /** Cleanup retention — draft APPROVED nộp trước cutoff mà còn video trên storage. */
+    default List<ContentDraft> findDueVideos(java.time.Instant now, UUID lastId, int limit) {
+        return List.of();
+    }
+
+    default List<ContentDraft> findVideosByCampaignId(UUID campaignId) {
+        return List.of();
+    }
+
+    default List<ContentDraft> findVideosByKocId(UUID kocId) {
+        return List.of();
+    }
+
+}

@@ -1,0 +1,17 @@
+databaseChangeLog:
+  - changeSet:
+      id: 020-index-performance-baseline-by-post
+      author: content-service
+      changes:
+        - createIndex:
+            tableName: post_performance_snapshots
+            indexName: idx_performance_koc_type_post_checked
+            columns:
+              - column:
+                  name: koc_id
+              - column:
+                  name: snapshot_type
+              - column:
+                  name: post_id
+              - column:
+                  name: checked_at

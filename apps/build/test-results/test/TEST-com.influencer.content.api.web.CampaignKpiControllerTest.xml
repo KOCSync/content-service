@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.influencer.content.api.web.CampaignKpiControllerTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-18T08:27:29.702Z" hostname="MAY01" time="0.699">
+  <properties/>
+  <testcase name="refreshKpi_koc_biChan403()" classname="com.influencer.content.api.web.CampaignKpiControllerTest" time="0.402"/>
+  <testcase name="getKpi_koc_biChan403()" classname="com.influencer.content.api.web.CampaignKpiControllerTest" time="0.028"/>
+  <testcase name="getKpi_chuaCo_tra204()" classname="com.influencer.content.api.web.CampaignKpiControllerTest" time="0.075"/>
+  <testcase name="refreshKpi_rateLimited_tra429VaRetryAfter()" classname="com.influencer.content.api.web.CampaignKpiControllerTest" time="0.137"/>
+  <testcase name="getKpi_business_coKpi_tra200VaJson()" classname="com.influencer.content.api.web.CampaignKpiControllerTest" time="0.031"/>
+  <testcase name="refreshKpi_business_tra200()" classname="com.influencer.content.api.web.CampaignKpiControllerTest" time="0.012"/>
+  <system-out><![CDATA[15:27:21.367 [Test worker] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.influencer.content.api.web.CampaignKpiControllerTest]: CampaignKpiControllerTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+15:27:21.990 [Test worker] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.influencer.content.ContentApplication for test class com.influencer.content.api.web.CampaignKpiControllerTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.3)
+
+2026-11-18T15:27:23.270+07:00  INFO 21092 --- [    Test worker] c.i.c.api.web.CampaignKpiControllerTest  : Starting CampaignKpiControllerTest using Java 21.0.12.1 with PID 21092 (started by Thanh An in D:\AI_POWERED_INFLUENCER_MARKETING_CAMPAIGN\content-service\apps)
+2026-11-18T15:27:23.275+07:00  INFO 21092 --- [    Test worker] c.i.c.api.web.CampaignKpiControllerTest  : No active profile set, falling back to 1 default profile: "default"
+2026-11-18T15:27:29.609+07:00  INFO 21092 --- [    Test worker] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-11-18T15:27:29.611+07:00  INFO 21092 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-11-18T15:27:29.611+07:00  INFO 21092 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 0 ms
+2026-11-18T15:27:29.679+07:00  INFO 21092 --- [    Test worker] c.i.c.api.web.CampaignKpiControllerTest  : Started CampaignKpiControllerTest in 7.46 seconds (process running for 11.225)
+]]></system-out>
+  <system-err><![CDATA[Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+WARNING: A Java agent has been loaded dynamically (C:\Users\Thanh An\.gradle\caches\modules-2\files-2.1\net.bytebuddy\byte-buddy-agent\1.17.6\17b32fd9f57deef02842f7f05abc4ad8127fe34e\byte-buddy-agent-1.17.6.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+]]></system-err>
+</testsuite>

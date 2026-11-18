@@ -1,0 +1,73 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-create-sample-shipments
+      author: content-service
+      changes:
+        - createTable:
+            tableName: sample_shipments
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              # cross-service ref -> campaign-service.campaigns.id (khong co FK)
+              - column:
+                  name: campaign_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              # bo sung so voi ERD (BR-8.3 - khoa co lap tenant)
+              - column:
+                  name: business_id
+                  type: uuid
+              # cross-service ref -> koc-service.koc_profiles.id (khong co FK)
+              - column:
+                  name: koc_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: product_name
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tracking_no
+                  type: varchar(255)
+              # enum shipment_status: PENDING -> SHIPPED -> DELIVERED
+              - column:
+                  name: status
+                  type: varchar(20)
+                  defaultValue: PENDING
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp without time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: shipped_at
+                  type: timestamp without time zone
+              # thoi diem KOC xac nhan nhan hang (FR-10) - gate BR-3.1/3.2
+              - column:
+                  name: received_at
+                  type: timestamp without time zone
+        - sql:
+            sql: >
+              ALTER TABLE sample_shipments ADD CONSTRAINT ck_sample_shipments_status
+              CHECK (status IN ('PENDING', 'SHIPPED', 'DELIVERED'))
+        - createIndex:
+            tableName: sample_shipments
+            indexName: idx_sample_shipments_campaign_id
+            columns:
+              - column:
+                  name: campaign_id
+        - createIndex:
+            tableName: sample_shipments
+            indexName: idx_sample_shipments_koc_id
+            columns:
+              - column:
+                  name: koc_id

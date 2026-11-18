@@ -1,0 +1,119 @@
+server:
+  port: 8090
+
+spring:
+  application:
+    name: content-service
+
+  servlet:
+    multipart:
+      # Legacy multipart upload (PATH presigned PUT không đi qua đây).
+      # Nâng theo spec video ≤200MB (trước đây 5MB gây 413 cho video lớn);
+      # khuyến nghị client dùng POST /{draftId}/video/upload-url + complete.
+      max-file-size: 210MB
+      max-request-size: 215MB
+
+  datasource:
+    url: ${DB_URL:${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/content_db}}
+    username: ${DB_USERNAME:${SPRING_DATASOURCE_USERNAME:}}
+    password: ${DB_PASSWORD:${SPRING_DATASOURCE_PASSWORD:}}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+      connection-timeout: 5000
+
+  # Schema product = app tu migrate (chua co trong database-migration).
+  # Khi chuyen schema sang database-migration: LIQUIBASE_ENABLED=false.
+  liquibase:
+    enabled: ${LIQUIBASE_ENABLED:true}
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  # Kafka — retention.events (key = routing key cu: campaign.terminal / koc.profile.deleted).
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      group-id: content-retention
+      auto-offset-reset: earliest
+      # offset chi commit sau khi listener tra ve (bao gom DB commit) — ket hop
+      # inbox dedupe theo eventId de at-least-once an toan
+      enable-auto-commit: false
+    listener:
+      ack-mode: RECORD
+
+app:
+  webhook:
+    master-key: ${CONTENT_WEBHOOK_MASTER_KEY:}
+  security:
+    jwk-set-uri: ${JWK_SET_URI:http://localhost:8081/.well-known/jwks.json}
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}
+  # Secret RIENG cua content (env CONTENT_INTERNAL_SECRET) — moi service 1 env.
+  internal:
+    secret: ${CONTENT_INTERNAL_SECRET:}
+  koc:
+    base-url: ${KOC_BASE_URL:http://localhost:8087}
+    # Secret CUA koc-service — KocResolveAdapter gui khi goi resolve userId -> kocId.
+    internal-secret: ${KOC_INTERNAL_SECRET:}
+  # A5 — scheduler chot BREACHED cho obligation OPEN qua deadline (mac dinh 6h/lan).
+  sample-shipment:
+    check-cron: ${SAMPLE_SHIPMENT_CHECK_CRON:0 0 */6 * * *}
+  # Retention video draft (GDPR): xoá video draft APPROVED sau N ngày, chạy 3h sáng.
+  draft-video:
+    inactivity-days: ${DRAFT_VIDEO_INACTIVITY_DAYS:90}
+    published-days: ${DRAFT_VIDEO_PUBLISHED_DAYS:30}
+    terminal-campaign-days: ${DRAFT_VIDEO_TERMINAL_CAMPAIGN_DAYS:30}
+    deleted-koc-days: ${DRAFT_VIDEO_DELETED_KOC_DAYS:30}
+    batch-size: ${DRAFT_VIDEO_BATCH_SIZE:500}
+    enforcement-enabled: ${RETENTION_ENFORCEMENT_ENABLED:false}
+    cleanup-cron: ${DRAFT_VIDEO_CLEANUP_CRON:0 0 3 * * *}
+  post-verification:
+    batch-size: ${POST_VERIFICATION_BATCH_SIZE:500}
+    rate-limit-per-second: ${POST_VERIFICATION_RATE_LIMIT_PER_SECOND:10}
+    cron: ${POST_VERIFICATION_CRON:0 0 2 * * *}
+    anomaly-min-age-days: ${POST_ANOMALY_MIN_AGE_DAYS:7}
+  kpi:
+    cron: ${KPI_CRON:0 30 2 * * *}
+  # SEC-8 — quét mã độc file upload (ClamAV daemon, giao thức INSTREAM TCP).
+  # Tắt mặc định (dev không có Docker); bật CLAMAV_ENABLED=true khi chạy trả container clamav.
+  clamav:
+    enabled: ${CLAMAV_ENABLED:false}
+    host: ${CLAMAV_HOST:localhost}
+    port: ${CLAMAV_PORT:3310}
+    timeout-ms: ${CLAMAV_TIMEOUT_MS:10000}
+  # MinIO (S3) cho draft video upload — bucket rieng draft-videos.
+  storage:
+    type: ${STORAGE_TYPE:s3}
+    base-path: ${STORAGE_BASE_PATH:/data/content-videos}
+    s3:
+      endpoint: ${S3_ENDPOINT:http://localhost:9000}
+      region: ${S3_REGION:us-east-1}
+      access-key: ${S3_ACCESS_KEY:minioadmin}
+      secret-key: ${S3_SECRET_KEY:minioadmin}
+      bucket: ${CONTENT_STORAGE_BUCKET:draft-videos}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html

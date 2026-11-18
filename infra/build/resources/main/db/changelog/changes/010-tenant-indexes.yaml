@@ -1,0 +1,38 @@
+databaseChangeLog:
+  - changeSet:
+      id: 010-tenant-indexes
+      author: content-service
+      comment: "SEC-1 — index composite (business_id, campaign_id) cho cac bang loc tenant theo campaign"
+      changes:
+        - createIndex:
+            tableName: sample_shipments
+            indexName: idx_sample_shipments_business_campaign
+            columns:
+              - column:
+                  name: business_id
+              - column:
+                  name: campaign_id
+        - createIndex:
+            tableName: content_drafts
+            indexName: idx_content_drafts_business_campaign
+            columns:
+              - column:
+                  name: business_id
+              - column:
+                  name: campaign_id
+        - createIndex:
+            tableName: published_posts
+            indexName: idx_published_posts_business_campaign
+            columns:
+              - column:
+                  name: business_id
+              - column:
+                  name: campaign_id
+        - createIndex:
+            tableName: product_inventories
+            indexName: idx_product_inventories_business_campaign
+            columns:
+              - column:
+                  name: business_id
+              - column:
+                  name: campaign_id

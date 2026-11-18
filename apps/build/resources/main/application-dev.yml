@@ -1,0 +1,5 @@
+# Profile dev (local demo) — schema do Liquibase quan ly, khong dung ddl-auto.
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate

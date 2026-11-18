@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.influencer.content.core.domain.service.SocialPostUrlParserTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-11-03T14:04:32.707Z" hostname="MAY01" time="0.008">
+  <properties/>
+  <testcase name="canonicalizesVideoAndDropsQueryAndFragment()" classname="com.influencer.content.core.domain.service.SocialPostUrlParserTest" time="0.001"/>
+  <testcase name="rejectsPlatformMismatchAsUnsupported()" classname="com.influencer.content.core.domain.service.SocialPostUrlParserTest" time="0.001"/>
+  <testcase name="acceptsPhotoUrl()" classname="com.influencer.content.core.domain.service.SocialPostUrlParserTest" time="0.0"/>
+  <testcase name="rejectsShortHostSubdomainAndWrongPath()" classname="com.influencer.content.core.domain.service.SocialPostUrlParserTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

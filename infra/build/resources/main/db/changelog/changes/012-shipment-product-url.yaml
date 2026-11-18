@@ -1,0 +1,12 @@
+databaseChangeLog:
+  - changeSet:
+      id: 012-shipment-product-url
+      author: content-service
+      comment: "BIZ-5 — product_url: link san pham TikTok Shop de KOC gan vao bai dang"
+      changes:
+        - addColumn:
+            tableName: sample_shipments
+            columns:
+              - column:
+                  name: product_url
+                  type: varchar(500)

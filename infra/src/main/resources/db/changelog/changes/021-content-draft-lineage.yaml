@@ -1,0 +1,21 @@
+databaseChangeLog:
+  - changeSet:
+      id: 021-content-draft-lineage
+      author: content-service
+      changes:
+        - addColumn:
+            tableName: content_drafts
+            columns:
+              - column:
+                  name: previous_draft_id
+                  type: uuid
+        - addForeignKeyConstraint:
+            baseTableName: content_drafts
+            baseColumnNames: previous_draft_id
+            referencedTableName: content_drafts
+            referencedColumnNames: id
+            constraintName: fk_content_drafts_previous_draft
+        - addUniqueConstraint:
+            tableName: content_drafts
+            columnNames: previous_draft_id
+            constraintName: uq_content_drafts_previous_draft

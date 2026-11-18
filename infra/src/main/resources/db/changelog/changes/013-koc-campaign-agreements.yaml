@@ -1,0 +1,81 @@
+databaseChangeLog:
+  - changeSet:
+      id: 013-koc-campaign-agreements
+      author: content-service
+      comment: "BIZ-12 — bảng tạm (độc lập với campaign-service) quản lý KOC xác nhận điều khoản campaign trước khi tham gia; gate cho shipment/draft/publish"
+      changes:
+        - createTable:
+            tableName: koc_campaign_terms
+            remarks: "Phiên bản điều khoản của campaign — business tạo khi campaign active"
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+              - column:
+                  name: campaign_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    unique: false
+              - column:
+                  name: version
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: content
+                  type: text
+                  constraints:
+                    nullable: true
+              - column:
+                  name: is_latest
+                  type: boolean
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp
+                  constraints:
+                    nullable: false
+        - createTable:
+            tableName: koc_agreements
+            remarks: "KOC xác nhận điều khoản — status=CONFIRMED = joined"
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+              - column:
+                  name: campaign_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: koc_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: terms_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: varchar(20)
+                  defaultValue: CONFIRMED
+                  constraints:
+                    nullable: false
+              - column:
+                  name: confirmed_at
+                  type: timestamp
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: koc_agreements
+            constraintName: uq_koc_agreement_campaign_koc
+            columnNames: campaign_id, koc_id

@@ -1,0 +1,51 @@
+databaseChangeLog:
+  - changeSet:
+      id: 016-create-click-events
+      author: content-service
+      changes:
+        - createTable:
+            tableName: click_events
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: post_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: koc_id
+                  type: uuid
+              - column:
+                  name: campaign_id
+                  type: uuid
+              - column:
+                  name: ref
+                  type: varchar(128)
+              - column:
+                  name: ip_address
+                  type: varchar(64)
+              - column:
+                  name: user_agent
+                  type: varchar(255)
+              - column:
+                  name: clicked_at
+                  type: timestamp without time zone
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: click_events
+            indexName: idx_click_events_post
+            columns:
+              - column:
+                  name: post_id
+        - createIndex:
+            tableName: click_events
+            indexName: idx_click_events_clicked_at
+            columns:
+              - column:
+                  name: clicked_at

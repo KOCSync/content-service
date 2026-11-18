@@ -1,0 +1,17 @@
+databaseChangeLog:
+  - changeSet:
+      id: 022-published-post-verification-candidates-index
+      author: content-service
+      changes:
+        - sql:
+            dbms: postgresql
+            sql: >-
+              CREATE INDEX idx_published_posts_verification_candidates
+              ON published_posts (id)
+              WHERE status = 'VERIFIED'
+                AND post_url IS NOT NULL
+                AND final_verified_at IS NULL;
+      rollback:
+        - sql:
+            dbms: postgresql
+            sql: DROP INDEX IF EXISTS idx_published_posts_verification_candidates;

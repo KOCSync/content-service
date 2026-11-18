@@ -1,0 +1,28 @@
+plugins {
+    id 'org.springframework.boot'
+}
+
+dependencies {
+    implementation project(':core')
+    implementation project(':api')
+    implementation project(':infra')
+
+    implementation 'org.springframework.boot:spring-boot-starter'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'org.springframework.kafka:spring-kafka'
+    implementation 'org.springframework:spring-jdbc'
+    implementation 'com.fasterxml.jackson.core:jackson-databind'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.security:spring-security-test'
+    // Jwt/@AuthenticationPrincipal trong test controller — api khai implementation nen khong truyen sang
+    testImplementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
+}
+
+bootJar {
+    archiveFileName = 'content-service.jar'
+}
+
+jar {
+    enabled = false
+}

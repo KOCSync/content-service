@@ -1,0 +1,30 @@
+databaseChangeLog:
+  - changeSet:
+      id: 018-post-ownership-verification
+      author: content-service
+      changes:
+        - addColumn:
+            tableName: published_posts
+            columns:
+              - column:
+                  name: external_post_id
+                  type: varchar(100)
+              - column:
+                  name: last_verified_at
+                  type: timestamp without time zone
+              - column:
+                  name: verification_failure_reason
+                  type: varchar(40)
+        - sql:
+            dbms: postgresql
+            sql: >-
+              CREATE UNIQUE INDEX uq_published_posts_platform_external_id
+                ON published_posts (platform, external_post_id)
+                WHERE external_post_id IS NOT NULL;
+        - sql:
+            dbms: postgresql
+            sql: >-
+              ALTER TABLE published_posts ADD CONSTRAINT ck_published_posts_verification_reason
+              CHECK (verification_failure_reason IS NULL OR verification_failure_reason IN
+                ('POST_NOT_FOUND', 'NOT_OWNED', 'ACCOUNT_UNLINKED',
+                 'UNSUPPORTED_PLATFORM', 'DUPLICATE_EXTERNAL_POST'));

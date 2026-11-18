@@ -1,0 +1,122 @@
+databaseChangeLog:
+  - changeSet:
+      id: 008-create-publishing-obligations
+      author: content-service
+      changes:
+        - createTable:
+            tableName: publishing_obligations
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: shipment_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: campaign_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: koc_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: required_posts
+                  type: int
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+              - column:
+                  name: verified_post_count
+                  type: int
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              # deadline = received_at + campaign_duration_days (A5)
+              - column:
+                  name: deadline
+                  type: timestamp without time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: varchar(20)
+                  defaultValue: OPEN
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp without time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp without time zone
+        - sql:
+            sql: >
+              ALTER TABLE publishing_obligations ADD CONSTRAINT ck_publishing_obligations_status
+              CHECK (status IN ('OPEN', 'FULFILLED', 'BREACHED'))
+        - sql:
+            sql: >
+              ALTER TABLE publishing_obligations ADD CONSTRAINT ck_publishing_obligations_required
+              CHECK (required_posts >= 1)
+        - addForeignKeyConstraint:
+            baseTableName: publishing_obligations
+            baseColumnNames: shipment_id
+            referencedTableName: sample_shipments
+            referencedColumnNames: id
+            constraintName: fk_obligations_shipment
+        - createIndex:
+            tableName: publishing_obligations
+            indexName: idx_obligations_status_deadline
+            columns:
+              - column:
+                  name: status
+              - column:
+                  name: deadline
+        - createIndex:
+            tableName: publishing_obligations
+            indexName: idx_obligations_koc_id
+            columns:
+              - column:
+                  name: koc_id
+        - createIndex:
+            tableName: publishing_obligations
+            indexName: idx_obligations_campaign_koc
+            columns:
+              - column:
+                  name: campaign_id
+              - column:
+                  name: koc_id
+  - changeSet:
+      id: 009-add-a5-fields-sample-shipments
+      author: content-service
+      changes:
+        - addColumn:
+            tableName: sample_shipments
+            columns:
+              - column:
+                  name: required_posts
+                  type: int
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+              - column:
+                  name: campaign_duration_days
+                  type: int
+                  defaultValueNumeric: 7
+                  constraints:
+                    nullable: false
+        - addColumn:
+            tableName: published_posts
+            columns:
+              - column:
+                  name: obligation_id
+                  type: uuid

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.influencer.content.scheduler.DraftVideoCleanupSchedulerTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-11-18T08:27:41.573Z" hostname="MAY01" time="0.517">
+  <properties/>
+  <testcase name="diQuaTatCaTrangKeysetMoiBatchMotTransaction()" classname="com.influencer.content.scheduler.DraftVideoCleanupSchedulerTest" time="0.517"/>
+  <system-out><![CDATA[2026-11-18T15:27:42.081+07:00  INFO 21092 --- [    Test worker] c.i.c.s.DraftVideoCleanupScheduler       : Video retention run: mode=DRY_RUN, scanned=3, removed=0, failed=0
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

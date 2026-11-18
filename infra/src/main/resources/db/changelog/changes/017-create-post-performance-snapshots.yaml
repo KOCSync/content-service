@@ -1,0 +1,62 @@
+databaseChangeLog:
+  - changeSet:
+      id: 017-create-post-performance-snapshots
+      author: content-service
+      changes:
+        - createTable:
+            tableName: post_performance_snapshots
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: post_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: koc_id
+                  type: uuid
+              - column:
+                  name: campaign_id
+                  type: uuid
+              - column:
+                  name: view_count
+                  type: integer
+              - column:
+                  name: like_count
+                  type: integer
+              - column:
+                  name: comment_count
+                  type: integer
+              - column:
+                  name: share_count
+                  type: integer
+              - column:
+                  name: engagement_rate
+                  type: numeric(6,2)
+              - column:
+                  name: passed
+                  type: boolean
+                  constraints:
+                    nullable: false
+              - column:
+                  name: checked_at
+                  type: timestamp without time zone
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: post_performance_snapshots
+            indexName: idx_post_performance_post
+            columns:
+              - column:
+                  name: post_id
+        - createIndex:
+            tableName: post_performance_snapshots
+            indexName: idx_post_performance_checked_at
+            columns:
+              - column:
+                  name: checked_at

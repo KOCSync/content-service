@@ -1,0 +1,80 @@
+databaseChangeLog:
+  - changeSet:
+      id: 005-create-published-posts
+      author: content-service
+      changes:
+        - createTable:
+            tableName: published_posts
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              # same-service ref -> content_drafts.id (BR-4.1: chi publish draft APPROVED)
+              - column:
+                  name: draft_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uq_published_posts_draft_id
+              # bo sung so voi ERD - suy tu content_drafts (BR-8.3 + loc theo campaign)
+              - column:
+                  name: campaign_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: business_id
+                  type: uuid
+              # cross-service ref -> koc-service.koc_profiles.id (khong co FK)
+              - column:
+                  name: koc_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              # enum platform_type: TIKTOK / FACEBOOK / YOUTUBE
+              - column:
+                  name: platform
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: post_url
+                  type: varchar(500)
+                  constraints:
+                    nullable: false
+              # enum post_status: PENDING_CHECK -> VERIFIED / INVALID (BR-4.3)
+              - column:
+                  name: status
+                  type: varchar(20)
+                  defaultValue: PENDING_CHECK
+                  constraints:
+                    nullable: false
+              - column:
+                  name: published_at
+                  type: timestamp without time zone
+                  constraints:
+                    nullable: false
+        - sql:
+            sql: >
+              ALTER TABLE published_posts ADD CONSTRAINT ck_published_posts_platform
+              CHECK (platform IN ('TIKTOK', 'FACEBOOK', 'YOUTUBE'))
+        - sql:
+            sql: >
+              ALTER TABLE published_posts ADD CONSTRAINT ck_published_posts_status
+              CHECK (status IN ('PENDING_CHECK', 'VERIFIED', 'INVALID'))
+        - createIndex:
+            tableName: published_posts
+            indexName: idx_published_posts_campaign_id
+            columns:
+              - column:
+                  name: campaign_id
+        - createIndex:
+            tableName: published_posts
+            indexName: idx_published_posts_koc_id
+            columns:
+              - column:
+                  name: koc_id

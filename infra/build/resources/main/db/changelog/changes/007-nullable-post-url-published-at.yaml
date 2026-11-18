@@ -1,0 +1,13 @@
+databaseChangeLog:
+  - changeSet:
+      id: 007-nullable-post-url-published-at
+      author: content-service
+      changes:
+        - dropNotNullConstraint:
+            tableName: published_posts
+            columnName: post_url
+            columnDataType: varchar(500)
+        - dropNotNullConstraint:
+            tableName: published_posts
+            columnName: published_at
+            columnDataType: timestamp without time zone

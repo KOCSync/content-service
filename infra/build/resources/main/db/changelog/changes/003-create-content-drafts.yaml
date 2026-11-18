@@ -1,0 +1,75 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-create-content-drafts
+      author: content-service
+      changes:
+        - createTable:
+            tableName: content_drafts
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              # bo sung so voi ERD - gate BR-3.2 doi chieu sample_shipments cung campaign
+              - column:
+                  name: campaign_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              # cross-service ref -> campaign-service.tasks.id (nullable - chua co task)
+              - column:
+                  name: task_id
+                  type: uuid
+              # bo sung so voi ERD (BR-8.3 - suy tu sample_shipments.business_id)
+              - column:
+                  name: business_id
+                  type: uuid
+              # cross-service ref -> koc-service.koc_profiles.id (khong co FK)
+              - column:
+                  name: koc_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: version
+                  type: integer
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+              - column:
+                  name: media_url
+                  type: varchar(500)
+                  constraints:
+                    nullable: false
+              # enum draft_status: SUBMITTED -> REVISION_REQUESTED / APPROVED
+              - column:
+                  name: status
+                  type: varchar(20)
+                  defaultValue: SUBMITTED
+                  constraints:
+                    nullable: false
+              - column:
+                  name: submitted_at
+                  type: timestamp without time zone
+                  constraints:
+                    nullable: false
+        - sql:
+            sql: >
+              ALTER TABLE content_drafts ADD CONSTRAINT ck_content_drafts_status
+              CHECK (status IN ('SUBMITTED', 'REVISION_REQUESTED', 'APPROVED'))
+        - createIndex:
+            tableName: content_drafts
+            indexName: idx_content_drafts_campaign_koc
+            columns:
+              - column:
+                  name: campaign_id
+              - column:
+                  name: koc_id
+        - createIndex:
+            tableName: content_drafts
+            indexName: idx_content_drafts_koc_id
+            columns:
+              - column:
+                  name: koc_id

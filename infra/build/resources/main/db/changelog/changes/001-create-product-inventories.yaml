@@ -1,0 +1,70 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-product-inventories
+      author: content-service
+      changes:
+        - createTable:
+            tableName: product_inventories
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              # cross-service ref -> campaign-service.campaigns.id (khong co FK)
+              - column:
+                  name: campaign_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              # bo sung so voi ERD (BR-8.3 - khoa co lap tenant; ERD dat business_id o campaigns)
+              - column:
+                  name: business_id
+                  type: uuid
+              - column:
+                  name: product_name
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              # tong so san pham mau co san cho campaign (FR-09)
+              - column:
+                  name: total_quantity
+                  type: integer
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              # da giu cho cho 1 sample_shipment chua gui
+              - column:
+                  name: reserved_quantity
+                  type: integer
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              # da thuc gui - theo doi ton kho theo tung campaign (FR-09)
+              - column:
+                  name: shipped_quantity
+                  type: integer
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp without time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp without time zone
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: product_inventories
+            columnNames: campaign_id, product_name
+            constraintName: uq_product_inventories_campaign_product
+        - createIndex:
+            tableName: product_inventories
+            indexName: idx_product_inventories_campaign_id
+            columns:
+              - column:
+                  name: campaign_id

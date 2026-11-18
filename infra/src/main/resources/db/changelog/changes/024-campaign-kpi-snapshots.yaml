@@ -1,0 +1,37 @@
+databaseChangeLog:
+  - changeSet:
+      id: 024-campaign-kpi-snapshots
+      author: content-service
+      changes:
+        - createTable:
+            tableName: campaign_kpi_snapshots
+            columns:
+              - column: { name: id, type: uuid, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: campaign_id, type: uuid, constraints: { nullable: false } }
+              - column: { name: business_id, type: uuid, constraints: { nullable: false } }
+              - column: { name: total_posts, type: int }
+              - column: { name: verified_posts, type: int }
+              - column: { name: invalid_posts, type: int }
+              - column: { name: total_clicks, type: bigint, defaultValueNumeric: 0 }
+              - column: { name: total_views, type: bigint, defaultValueNumeric: 0 }
+              - column: { name: avg_engagement_rate, type: "numeric(6,2)" }
+              - column: { name: click_through_rate, type: "numeric(8,4)" }
+              - column: { name: total_attributed_revenue, type: "numeric(19,2)" }
+              - column: { name: total_cost, type: "numeric(19,2)" }
+              - column: { name: roi, type: "numeric(10,4)" }
+              - column: { name: captured_at, type: timestamp with time zone, constraints: { nullable: false } }
+        - createIndex:
+            tableName: campaign_kpi_snapshots
+            indexName: idx_kpi_campaign_captured
+            columns:
+              - column:
+                  name: campaign_id
+              - column:
+                  name: captured_at
+                  descending: true
+        - createIndex:
+            tableName: campaign_kpi_snapshots
+            indexName: idx_kpi_business_campaign
+            columns:
+              - column: { name: business_id }
+              - column: { name: campaign_id }

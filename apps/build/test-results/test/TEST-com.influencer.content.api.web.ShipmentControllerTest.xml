@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.influencer.content.api.web.ShipmentControllerTest" tests="15" skipped="0" failures="0" errors="0" timestamp="2026-11-18T08:27:35.792Z" hostname="MAY01" time="0.299">
+  <properties/>
+  <testcase name="create_business_ganTenantVaoUseCase()" classname="com.influencer.content.api.web.ShipmentControllerTest" time="0.09"/>
+  <testcase name="getById_business_truyenClaimVaTraVeShipment()" classname="com.influencer.content.api.web.ShipmentControllerTest" time="0.025"/>
+  <testcase name="khongDangNhap_tra401()" classname="com.influencer.content.api.web.ShipmentControllerTest" time="0.009"/>
+  <testcase name="cancel_business_tra204VaTruyenClaim()" classname="com.influencer.content.api.web.ShipmentControllerTest" time="0.011"/>
+  <testcase name="create_koc_biChan403()" classname="com.influencer.content.api.web.ShipmentControllerTest" time="0.039"/>
+  <testcase name="listMine_koc_truyenUserId()" classname="com.influencer.content.api.web.ShipmentControllerTest" time="0.017"/>
+  <testcase name="list_business_thieuClaim_tra403()" classname="com.influencer.content.api.web.ShipmentControllerTest" time="0.01"/>
+  <testcase name="deliver_koc_truyenUserIdVaKhongPhaiAdmin()" classname="com.influencer.content.api.web.ShipmentControllerTest" time="0.009"/>
+  <testcase name="list_koc_biChan403()" classname="com.influencer.content.api.web.ShipmentControllerTest" time="0.007"/>
+  <testcase name="ship_business_ghiTrackingNoVaoUseCase()" classname="com.influencer.content.api.web.ShipmentControllerTest" time="0.013"/>
+  <testcase name="list_admin_khongLocTenant()" classname="com.influencer.content.api.web.ShipmentControllerTest" time="0.007"/>
+  <testcase name="list_business_truyenClaimDungVaoUseCase()" classname="com.influencer.content.api.web.ShipmentControllerTest" time="0.007"/>
+  <testcase name="create_thieuClaim_tra403()" classname="com.influencer.content.api.web.ShipmentControllerTest" time="0.008"/>
+  <testcase name="deliver_business_biChan403()" classname="com.influencer.content.api.web.ShipmentControllerTest" time="0.012"/>
+  <testcase name="listMine_business_biChan403()" classname="com.influencer.content.api.web.ShipmentControllerTest" time="0.007"/>
+  <system-out><![CDATA[2026-11-18T15:27:35.182+07:00  INFO 21092 --- [    Test worker] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.influencer.content.ContentApplication for test class com.influencer.content.api.web.ShipmentControllerTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.3)
+
+2026-11-18T15:27:35.217+07:00  INFO 21092 --- [    Test worker] c.i.c.api.web.ShipmentControllerTest     : Starting ShipmentControllerTest using Java 21.0.12.1 with PID 21092 (started by Thanh An in D:\AI_POWERED_INFLUENCER_MARKETING_CAMPAIGN\content-service\apps)
+2026-11-18T15:27:35.217+07:00  INFO 21092 --- [    Test worker] c.i.c.api.web.ShipmentControllerTest     : No active profile set, falling back to 1 default profile: "default"
+2026-11-18T15:27:35.770+07:00  INFO 21092 --- [    Test worker] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-11-18T15:27:35.772+07:00  INFO 21092 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-11-18T15:27:35.774+07:00  INFO 21092 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
+2026-11-18T15:27:35.786+07:00  INFO 21092 --- [    Test worker] c.i.c.api.web.ShipmentControllerTest     : Started ShipmentControllerTest in 0.604 seconds (process running for 17.326)
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

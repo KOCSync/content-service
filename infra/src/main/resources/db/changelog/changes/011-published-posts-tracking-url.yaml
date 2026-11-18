@@ -1,0 +1,37 @@
+databaseChangeLog:
+  - changeSet:
+      id: 011-published-posts-tracking-url
+      author: content-service
+      comment: "BIZ-5 — tracking_url (attribution ?ref=koc_...) + final_verified_at (re-verify TikTok API)"
+      changes:
+        - addColumn:
+            tableName: published_posts
+            columns:
+              - column:
+                  name: tracking_url
+                  type: varchar(600)
+              - column:
+                  name: final_verified_at
+                  type: timestamp
+  - changeSet:
+      id: 011-unique-platform-post-url
+      author: content-service
+      comment: "BIZ-5 — UNIQUE (platform, post_url) — dedup truoc khi tao unique index"
+      changes:
+        - sql:
+            dbms: postgresql
+            comment: "Xoa trung lap cu: giu id nhat (cu hon), bo qua post_url null"
+            sql: >-
+              DELETE FROM published_posts a
+              USING published_posts b
+              WHERE a.ctid < b.ctid
+                AND a.platform = b.platform
+                AND a.post_url IS NOT NULL
+                AND a.post_url = b.post_url;
+        - sql:
+            dbms: postgresql
+            comment: "Partial unique index — post_url null (chua confirmPublish) van nhap duoc"
+            sql: >-
+              CREATE UNIQUE INDEX uq_published_posts_platform_url
+                ON published_posts (platform, post_url)
+                WHERE post_url IS NOT NULL;

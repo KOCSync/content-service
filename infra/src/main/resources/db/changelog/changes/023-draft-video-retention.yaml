@@ -1,0 +1,52 @@
+databaseChangeLog:
+  - changeSet:
+      id: 023-draft-video-retention
+      author: content-service
+      changes:
+        - addColumn:
+            tableName: content_drafts
+            columns:
+              - column: { name: video_last_activity_at, type: timestamp }
+              - column: { name: video_delete_after, type: timestamp }
+              - column: { name: video_retention_reason, type: varchar(40) }
+              - column: { name: video_legal_hold_until, type: timestamp }
+              - column: { name: video_legal_hold_reason, type: varchar(1000) }
+        - sql:
+            sql: |
+              UPDATE content_drafts d
+                 SET video_last_activity_at = d.submitted_at,
+                     video_delete_after = LEAST(
+                       d.submitted_at + INTERVAL '90 days',
+                       COALESCE((SELECT MIN(p.published_at + INTERVAL '30 days')
+                                   FROM published_posts p
+                                  WHERE p.draft_id = d.id AND p.post_url IS NOT NULL),
+                                d.submitted_at + INTERVAL '90 days')),
+                     video_retention_reason = CASE
+                       WHEN EXISTS (SELECT 1 FROM published_posts p
+                                    WHERE p.draft_id = d.id AND p.post_url IS NOT NULL
+                                      AND p.published_at + INTERVAL '30 days'
+                                          < d.submitted_at + INTERVAL '90 days')
+                         THEN 'POST_PUBLISHED'
+                       ELSE 'INACTIVITY'
+                     END
+               WHERE d.video_file_path IS NOT NULL;
+        - sql:
+            sql: |
+              ALTER TABLE content_drafts
+                ADD CONSTRAINT chk_content_drafts_video_retention_reason
+                CHECK (video_retention_reason IS NULL OR video_retention_reason IN
+                  ('INACTIVITY','POST_PUBLISHED','CAMPAIGN_TERMINAL','KOC_PROFILE_DELETED'));
+        - sql:
+            sql: |
+              CREATE INDEX idx_content_drafts_video_cleanup_due
+                  ON content_drafts (id, video_delete_after)
+               WHERE video_file_path IS NOT NULL AND video_delete_after IS NOT NULL;
+        - createTable:
+            tableName: retention_event_inbox
+            columns:
+              - column:
+                  name: event_id
+                  type: uuid
+                  constraints: { primaryKey: true, nullable: false }
+              - column: { name: event_type, type: varchar(80), constraints: { nullable: false } }
+              - column: { name: processed_at, type: timestamp, constraints: { nullable: false } }

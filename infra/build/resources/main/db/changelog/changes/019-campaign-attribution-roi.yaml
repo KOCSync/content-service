@@ -1,0 +1,81 @@
+databaseChangeLog:
+  - changeSet:
+      id: 019-campaign-attribution-roi
+      author: content-service
+      changes:
+        - addColumn:
+            tableName: koc_campaign_terms
+            columns:
+              - column: { name: business_id, type: uuid }
+        - createTable:
+            tableName: campaign_coupons
+            columns:
+              - column: { name: id, type: uuid, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: campaign_id, type: uuid, constraints: { nullable: false } }
+              - column: { name: koc_id, type: uuid, constraints: { nullable: false } }
+              - column: { name: business_id, type: uuid, constraints: { nullable: false } }
+              - column: { name: code, type: varchar(80), constraints: { nullable: false } }
+              - column: { name: created_at, type: timestamp with time zone, constraints: { nullable: false } }
+              - column: { name: updated_at, type: timestamp with time zone, constraints: { nullable: false } }
+        - addUniqueConstraint: { tableName: campaign_coupons, constraintName: uq_campaign_coupon_campaign_koc, columnNames: campaign_id,koc_id }
+        - addUniqueConstraint: { tableName: campaign_coupons, constraintName: uq_campaign_coupon_code, columnNames: code }
+        - createIndex:
+            tableName: campaign_coupons
+            indexName: idx_campaign_coupon_tenant_campaign
+            columns: [{ column: { name: business_id } }, { column: { name: campaign_id } }]
+        - createTable:
+            tableName: campaign_orders
+            columns:
+              - column: { name: id, type: uuid, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: business_id, type: uuid, constraints: { nullable: false } }
+              - column: { name: campaign_id, type: uuid, constraints: { nullable: false } }
+              - column: { name: order_ref, type: varchar(120), constraints: { nullable: false } }
+              - column: { name: coupon_code, type: varchar(80) }
+              - column: { name: coupon_id, type: uuid }
+              - column: { name: koc_id, type: uuid }
+              - column: { name: amount, type: "numeric(19,2)", constraints: { nullable: false } }
+              - column: { name: ordered_at, type: timestamp with time zone, constraints: { nullable: false } }
+              - column: { name: attribution_status, type: varchar(20), constraints: { nullable: false } }
+              - column: { name: confirmed_at, type: timestamp with time zone, constraints: { nullable: false } }
+              - column: { name: source, type: varchar(20), constraints: { nullable: false } }
+              - column: { name: created_at, type: timestamp with time zone, constraints: { nullable: false } }
+              - column: { name: updated_at, type: timestamp with time zone, constraints: { nullable: false } }
+        - addUniqueConstraint: { tableName: campaign_orders, constraintName: uq_campaign_order_business_ref, columnNames: business_id,order_ref }
+        - createIndex:
+            tableName: campaign_orders
+            indexName: idx_campaign_order_tenant_campaign
+            columns: [{ column: { name: business_id } }, { column: { name: campaign_id } }]
+        - createTable:
+            tableName: campaign_koc_costs
+            columns:
+              - column: { name: id, type: uuid, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: campaign_id, type: uuid, constraints: { nullable: false } }
+              - column: { name: koc_id, type: uuid, constraints: { nullable: false } }
+              - column: { name: business_id, type: uuid, constraints: { nullable: false } }
+              - column: { name: koc_payment_cost, type: "numeric(19,2)", defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: sample_cost, type: "numeric(19,2)", defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: currency, type: varchar(3), defaultValue: VND, constraints: { nullable: false } }
+              - column: { name: created_at, type: timestamp with time zone, constraints: { nullable: false } }
+              - column: { name: updated_at, type: timestamp with time zone, constraints: { nullable: false } }
+        - addUniqueConstraint: { tableName: campaign_koc_costs, constraintName: uq_campaign_koc_cost, columnNames: campaign_id,koc_id }
+        - createTable:
+            tableName: business_webhook_configs
+            columns:
+              - column: { name: business_id, type: uuid, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: encrypted_secret, type: text, constraints: { nullable: false } }
+              - column: { name: created_at, type: timestamp with time zone, constraints: { nullable: false } }
+              - column: { name: updated_at, type: timestamp with time zone, constraints: { nullable: false } }
+        - addColumn:
+            tableName: post_performance_snapshots
+            columns:
+              - column: { name: snapshot_type, type: varchar(20), defaultValue: FINAL_VERIFY, constraints: { nullable: false } }
+              - column: { name: like_rate, type: "numeric(12,6)" }
+              - column: { name: comment_rate, type: "numeric(12,6)" }
+              - column: { name: share_rate, type: "numeric(12,6)" }
+              - column: { name: anomaly_status, type: varchar(20), defaultValue: NORMAL, constraints: { nullable: false } }
+              - column: { name: anomaly_reasons, type: text }
+        - dropNotNullConstraint: { tableName: post_performance_snapshots, columnName: passed, columnDataType: boolean }
+        - createIndex:
+            tableName: post_performance_snapshots
+            indexName: idx_performance_koc_type_checked
+            columns: [{ column: { name: koc_id } }, { column: { name: snapshot_type } }, { column: { name: checked_at } }]

@@ -1,0 +1,55 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-create-draft-feedbacks
+      author: content-service
+      changes:
+        - createTable:
+            tableName: draft_feedbacks
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              # same-service ref -> content_drafts.id
+              - column:
+                  name: draft_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              # cross-service ref -> identity.users.id (nguoi cua Business review)
+              - column:
+                  name: reviewer_id
+                  type: uuid
+              - column:
+                  name: comment
+                  type: text
+              # enum: APPROVED / REVISION_REQUESTED
+              - column:
+                  name: decision
+                  type: varchar(30)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp without time zone
+                  constraints:
+                    nullable: false
+        - sql:
+            sql: >
+              ALTER TABLE draft_feedbacks ADD CONSTRAINT ck_draft_feedbacks_decision
+              CHECK (decision IN ('APPROVED', 'REVISION_REQUESTED'))
+        - addForeignKeyConstraint:
+            baseTableName: draft_feedbacks
+            baseColumnNames: draft_id
+            constraintName: fk_draft_feedbacks_draft_id
+            referencedTableName: content_drafts
+            referencedColumnNames: id
+            onDelete: CASCADE
+        - createIndex:
+            tableName: draft_feedbacks
+            indexName: idx_draft_feedbacks_draft_id
+            columns:
+              - column:
+                  name: draft_id

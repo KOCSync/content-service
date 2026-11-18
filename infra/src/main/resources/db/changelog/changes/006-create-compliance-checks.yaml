@@ -1,0 +1,62 @@
+databaseChangeLog:
+  - changeSet:
+      id: 006-create-compliance-checks
+      author: content-service
+      changes:
+        - createTable:
+            tableName: compliance_checks
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              # same-service ref -> published_posts.id
+              - column:
+                  name: post_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              # enum compliance_rule_type (BR-4.2 / BR-4.4)
+              - column:
+                  name: rule_type
+                  type: varchar(40)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: result
+                  type: varchar(10)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: flag_reason
+                  type: text
+              - column:
+                  name: checked_at
+                  type: timestamp without time zone
+                  constraints:
+                    nullable: false
+        - sql:
+            sql: >
+              ALTER TABLE compliance_checks ADD CONSTRAINT ck_compliance_checks_rule_type
+              CHECK (rule_type IN ('MANDATORY_HASHTAG', 'BRAND_TAG', 'PROMO_LINK', 'DISCOUNT_CODE',
+                'PUBLISH_DEADLINE', 'MISSING_REQUIRED_ELEMENT', 'DUPLICATE_CONTENT',
+                'INAPPROPRIATE_CONTENT', 'UNAUTHORIZED_AI_CONTENT'))
+        - sql:
+            sql: >
+              ALTER TABLE compliance_checks ADD CONSTRAINT ck_compliance_checks_result
+              CHECK (result IN ('PASS', 'FAIL'))
+        - addForeignKeyConstraint:
+            baseTableName: compliance_checks
+            baseColumnNames: post_id
+            constraintName: fk_compliance_checks_post_id
+            referencedTableName: published_posts
+            referencedColumnNames: id
+            onDelete: CASCADE
+        - createIndex:
+            tableName: compliance_checks
+            indexName: idx_compliance_checks_post_id
+            columns:
+              - column:
+                  name: post_id

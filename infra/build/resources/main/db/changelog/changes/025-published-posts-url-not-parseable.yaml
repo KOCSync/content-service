@@ -1,0 +1,33 @@
+databaseChangeLog:
+  - changeSet:
+      id: 025-published-posts-add-url-not-parseable
+      author: content-service
+      changes:
+        - sql:
+            dbms: postgresql
+            sql: >-
+              ALTER TABLE published_posts DROP CONSTRAINT
+                ck_published_posts_verification_reason;
+        - sql:
+            dbms: postgresql
+            sql: >-
+              ALTER TABLE published_posts ADD CONSTRAINT
+                ck_published_posts_verification_reason
+                CHECK (verification_failure_reason IS NULL OR verification_failure_reason IN
+                  ('URL_NOT_PARSEABLE', 'KEYWORD_MISMATCH', 'POST_NOT_FOUND',
+                   'NOT_OWNED', 'ACCOUNT_UNLINKED', 'UNSUPPORTED_PLATFORM',
+                   'DUPLICATE_EXTERNAL_POST'));
+      rollback:
+        - sql:
+            dbms: postgresql
+            sql: >-
+              ALTER TABLE published_posts DROP CONSTRAINT
+                ck_published_posts_verification_reason;
+        - sql:
+            dbms: postgresql
+            sql: >-
+              ALTER TABLE published_posts ADD CONSTRAINT
+                ck_published_posts_verification_reason
+                CHECK (verification_failure_reason IS NULL OR verification_failure_reason IN
+                  ('POST_NOT_FOUND', 'NOT_OWNED', 'ACCOUNT_UNLINKED',
+                   'UNSUPPORTED_PLATFORM', 'DUPLICATE_EXTERNAL_POST'));

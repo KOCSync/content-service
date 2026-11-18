@@ -1,0 +1,15 @@
+dependencies {
+    api project(':core')
+
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    // Liquibase quan ly migration (dong bo voi identity/business/koc-service)
+    implementation 'org.liquibase:liquibase-core'
+    // RestClient + JSON cho KocResolveAdapter (goi koc-service internal)
+    implementation 'org.springframework:spring-web'
+    implementation 'com.fasterxml.jackson.core:jackson-databind'
+    runtimeOnly 'org.postgresql:postgresql'
+    // AWS SDK S3 cho MinIO (draft video upload)
+    implementation platform('software.amazon.awssdk:bom:2.25.0')
+    implementation 'software.amazon.awssdk:s3'
+}
