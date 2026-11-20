@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.influencer.content.api.web.ObligationControllerTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-11-20T05:15:43.490Z" hostname="MAY01" time="0.113">
+<testsuite name="com.influencer.content.api.web.ObligationControllerTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-11-20T06:48:47.958Z" hostname="MAY01" time="0.125">
   <properties/>
-  <testcase name="getById_koc_truyenIsKocVaBusinessNull()" classname="com.influencer.content.api.web.ObligationControllerTest" time="0.028"/>
-  <testcase name="mine_khongDangNhap_tra401()" classname="com.influencer.content.api.web.ObligationControllerTest" time="0.01"/>
+  <testcase name="getById_koc_truyenIsKocVaBusinessNull()" classname="com.influencer.content.api.web.ObligationControllerTest" time="0.027"/>
+  <testcase name="mine_khongDangNhap_tra401()" classname="com.influencer.content.api.web.ObligationControllerTest" time="0.011"/>
   <testcase name="getById_admin_khongLocTenant()" classname="com.influencer.content.api.web.ObligationControllerTest" time="0.009"/>
-  <testcase name="getById_thieuClaim_tra403()" classname="com.influencer.content.api.web.ObligationControllerTest" time="0.019"/>
-  <testcase name="mine_business_biChan403()" classname="com.influencer.content.api.web.ObligationControllerTest" time="0.01"/>
-  <testcase name="mine_koc_truyenUserIdVaTraDanhSach()" classname="com.influencer.content.api.web.ObligationControllerTest" time="0.017"/>
-  <testcase name="getById_business_truyenClaimVaIsKocFalse()" classname="com.influencer.content.api.web.ObligationControllerTest" time="0.009"/>
-  <system-out><![CDATA[2026-11-20T12:15:42.559+07:00  INFO 8416 --- [    Test worker] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.influencer.content.ContentApplication for test class com.influencer.content.api.web.ObligationControllerTest
+  <testcase name="getById_thieuClaim_tra403()" classname="com.influencer.content.api.web.ObligationControllerTest" time="0.014"/>
+  <testcase name="mine_business_biChan403()" classname="com.influencer.content.api.web.ObligationControllerTest" time="0.009"/>
+  <testcase name="mine_koc_truyenUserIdVaTraDanhSach()" classname="com.influencer.content.api.web.ObligationControllerTest" time="0.03"/>
+  <testcase name="getById_business_truyenClaimVaIsKocFalse()" classname="com.influencer.content.api.web.ObligationControllerTest" time="0.013"/>
+  <system-out><![CDATA[2026-11-20T13:48:46.981+07:00  INFO 5472 --- [    Test worker] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.influencer.content.ContentApplication for test class com.influencer.content.api.web.ObligationControllerTest
 
   .   ____          _            __ _ _
  /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
@@ -19,12 +19,12 @@
 
  :: Spring Boot ::                (v3.5.3)
 
-2026-11-20T12:15:42.609+07:00  INFO 8416 --- [    Test worker] c.i.c.api.web.ObligationControllerTest   : Starting ObligationControllerTest using Java 21.0.12.1 with PID 8416 (started by Thanh An in D:\AI_POWERED_INFLUENCER_MARKETING_CAMPAIGN\content-service\apps)
-2026-11-20T12:15:42.609+07:00  INFO 8416 --- [    Test worker] c.i.c.api.web.ObligationControllerTest   : No active profile set, falling back to 1 default profile: "default"
-2026-11-20T12:15:43.468+07:00  INFO 8416 --- [    Test worker] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
-2026-11-20T12:15:43.468+07:00  INFO 8416 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
-2026-11-20T12:15:43.468+07:00  INFO 8416 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 0 ms
-2026-11-20T12:15:43.486+07:00  INFO 8416 --- [    Test worker] c.i.c.api.web.ObligationControllerTest   : Started ObligationControllerTest in 0.923 seconds (process running for 16.966)
+2026-11-20T13:48:47.038+07:00  INFO 5472 --- [    Test worker] c.i.c.api.web.ObligationControllerTest   : Starting ObligationControllerTest using Java 21.0.12.1 with PID 5472 (started by Thanh An in D:\AI_POWERED_INFLUENCER_MARKETING_CAMPAIGN\content-service\apps)
+2026-11-20T13:48:47.040+07:00  INFO 5472 --- [    Test worker] c.i.c.api.web.ObligationControllerTest   : No active profile set, falling back to 1 default profile: "default"
+2026-11-20T13:48:47.937+07:00  INFO 5472 --- [    Test worker] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-11-20T13:48:47.939+07:00  INFO 5472 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-11-20T13:48:47.939+07:00  INFO 5472 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 0 ms
+2026-11-20T13:48:47.946+07:00  INFO 5472 --- [    Test worker] c.i.c.api.web.ObligationControllerTest   : Started ObligationControllerTest in 0.956 seconds (process running for 18.174)
 ]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

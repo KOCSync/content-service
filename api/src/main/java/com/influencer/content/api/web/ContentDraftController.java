@@ -143,9 +143,11 @@ public class ContentDraftController {
     @GetMapping
     @PreAuthorize("hasAnyRole('KOC', 'BUSINESS', 'ADMIN')")
     public List<ContentDraftResponse> list(@RequestParam(required = false) UUID campaignId,
+                                           @RequestParam(required = false) DraftStatus status,
                                            @AuthenticationPrincipal Jwt jwt) {
         return useCase.list(CallerBusinessId.of(jwt), TokenRoles.userId(jwt), isKoc(jwt), campaignId)
                 .stream()
+                .filter(d -> status == null || d.getStatus() == status)
                 .map(ContentDraftResponse::from)
                 .toList();
     }
