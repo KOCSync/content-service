@@ -1,24 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.influencer.content.api.web.ContentDraftControllerTest" tests="17" skipped="0" failures="0" errors="0" timestamp="2026-11-18T08:27:31.592Z" hostname="MAY01" time="0.743">
+<testsuite name="com.influencer.content.api.web.ContentDraftControllerTest" tests="17" skipped="0" failures="0" errors="0" timestamp="2026-11-20T05:15:40.190Z" hostname="MAY01" time="0.97">
   <properties/>
-  <testcase name="list_business_truyenClaimVaIsKocFalse()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.189"/>
-  <testcase name="getById_business_truyenClaim()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.031"/>
-  <testcase name="list_koc_truyenIsKocTrueVaBusinessIdNull()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.012"/>
-  <testcase name="review_business_truyenClaimVaDecision()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.247"/>
-  <testcase name="review_koc_biChan403()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.019"/>
-  <testcase name="getById_koc_truyenIsKocVaUserId()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.008"/>
-  <testcase name="submit_koc_tra201VaTruyenUserId()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.032"/>
-  <testcase name="submit_business_biChan403()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.011"/>
-  <testcase name="list_thieuClaim_tra403()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.027"/>
-  <testcase name="deleteVideo_koc_truyenUserIdVaDraftId()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.017"/>
-  <testcase name="complete_koc_traDraftVaTruyenObjectPath()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.015"/>
-  <testcase name="list_admin_khongLocTenant()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.01"/>
-  <testcase name="uploadUrl_koc_traTokenVaTruyenUserId()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.018"/>
-  <testcase name="resubmit_koc_tra201VaBatBuocMediaMoi()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.051"/>
-  <testcase name="complete_objectPathThieu_400()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.011"/>
-  <testcase name="uploadUrl_business_biChan403()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.009"/>
-  <testcase name="deleteVideo_business_biChan403()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.007"/>
-  <system-out><![CDATA[2026-11-18T15:27:30.418+07:00  INFO 21092 --- [    Test worker] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.influencer.content.ContentApplication for test class com.influencer.content.api.web.ContentDraftControllerTest
+  <testcase name="list_business_truyenClaimVaIsKocFalse()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.207"/>
+  <testcase name="getById_business_truyenClaim()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.03"/>
+  <testcase name="list_koc_truyenIsKocTrueVaBusinessIdNull()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.017"/>
+  <testcase name="review_business_truyenClaimVaDecision()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.319"/>
+  <testcase name="review_koc_biChan403()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.027"/>
+  <testcase name="getById_koc_truyenIsKocVaUserId()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.015"/>
+  <testcase name="submit_koc_tra201VaTruyenUserId()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.044"/>
+  <testcase name="submit_business_biChan403()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.017"/>
+  <testcase name="list_thieuClaim_tra403()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.032"/>
+  <testcase name="deleteVideo_koc_truyenUserIdVaDraftId()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.018"/>
+  <testcase name="complete_koc_traDraftVaTruyenObjectPath()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.018"/>
+  <testcase name="list_admin_khongLocTenant()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.032"/>
+  <testcase name="uploadUrl_koc_traTokenVaTruyenUserId()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.044"/>
+  <testcase name="resubmit_koc_tra201VaBatBuocMediaMoi()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.058"/>
+  <testcase name="complete_objectPathThieu_400()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.019"/>
+  <testcase name="uploadUrl_business_biChan403()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.012"/>
+  <testcase name="deleteVideo_business_biChan403()" classname="com.influencer.content.api.web.ContentDraftControllerTest" time="0.015"/>
+  <system-out><![CDATA[2026-11-20T12:15:38.494+07:00  INFO 8416 --- [    Test worker] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.influencer.content.ContentApplication for test class com.influencer.content.api.web.ContentDraftControllerTest
 
   .   ____          _            __ _ _
  /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
@@ -29,12 +29,12 @@
 
  :: Spring Boot ::                (v3.5.3)
 
-2026-11-18T15:27:30.474+07:00  INFO 21092 --- [    Test worker] c.i.c.a.web.ContentDraftControllerTest   : Starting ContentDraftControllerTest using Java 21.0.12.1 with PID 21092 (started by Thanh An in D:\AI_POWERED_INFLUENCER_MARKETING_CAMPAIGN\content-service\apps)
-2026-11-18T15:27:30.475+07:00  INFO 21092 --- [    Test worker] c.i.c.a.web.ContentDraftControllerTest   : No active profile set, falling back to 1 default profile: "default"
-2026-11-18T15:27:31.567+07:00  INFO 21092 --- [    Test worker] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
-2026-11-18T15:27:31.567+07:00  INFO 21092 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
-2026-11-18T15:27:31.567+07:00  INFO 21092 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 0 ms
-2026-11-18T15:27:31.589+07:00  INFO 21092 --- [    Test worker] c.i.c.a.web.ContentDraftControllerTest   : Started ContentDraftControllerTest in 1.168 seconds (process running for 13.127)
+2026-11-20T12:15:38.564+07:00  INFO 8416 --- [    Test worker] c.i.c.a.web.ContentDraftControllerTest   : Starting ContentDraftControllerTest using Java 21.0.12.1 with PID 8416 (started by Thanh An in D:\AI_POWERED_INFLUENCER_MARKETING_CAMPAIGN\content-service\apps)
+2026-11-20T12:15:38.566+07:00  INFO 8416 --- [    Test worker] c.i.c.a.web.ContentDraftControllerTest   : No active profile set, falling back to 1 default profile: "default"
+2026-11-20T12:15:40.154+07:00  INFO 8416 --- [    Test worker] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-11-20T12:15:40.156+07:00  INFO 8416 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-11-20T12:15:40.158+07:00  INFO 8416 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
+2026-11-20T12:15:40.188+07:00  INFO 8416 --- [    Test worker] c.i.c.a.web.ContentDraftControllerTest   : Started ContentDraftControllerTest in 1.685 seconds (process running for 13.666)
 ]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

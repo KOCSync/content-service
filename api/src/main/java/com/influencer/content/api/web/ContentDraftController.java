@@ -13,6 +13,7 @@ import com.influencer.content.core.application.port.in.ManageDraftUseCase;
 import com.influencer.content.core.application.port.out.FileStoragePort;
 import com.influencer.content.core.domain.exception.BadRequestException;
 import com.influencer.content.core.domain.model.ContentDraft;
+import com.influencer.content.core.domain.model.DraftStatus;
 import com.influencer.content.core.domain.model.FeedbackDecision;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -147,6 +148,18 @@ public class ContentDraftController {
                 .stream()
                 .map(ContentDraftResponse::from)
                 .toList();
+    }
+
+    /** KOC xem danh sách draft của họ, có thể lọc theo trạng thái. */
+    @GetMapping("/mine")
+    @PreAuthorize("hasRole('KOC')")
+    public List<ContentDraftResponse> mine(@AuthenticationPrincipal Jwt jwt,
+                                           @RequestParam(required = false) DraftStatus status) {
+        List<ContentDraft> drafts = useCase.list(null, TokenRoles.userId(jwt), true, null);
+        if (status != null) {
+            drafts = drafts.stream().filter(d -> d.getStatus() == status).toList();
+        }
+        return drafts.stream().map(ContentDraftResponse::from).toList();
     }
 
     @GetMapping("/{id}")
