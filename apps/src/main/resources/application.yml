@@ -84,6 +84,15 @@ app:
     anomaly-min-age-days: ${POST_ANOMALY_MIN_AGE_DAYS:7}
   kpi:
     cron: ${KPI_CRON:0 30 2 * * *}
+  # AI cham diem KOC (VPS rieng). base-url TRONG = tat. Da cau hinh thi api-key bat buoc (>= 32 ky tu).
+  # 04:00 day daily snapshot + caption + don theo ma sang AI (sau reverify 02:00, KPI 02:30).
+  ai:
+    base-url: ${AI_SCORING_URL:}
+    api-key: ${AI_SCORING_API_KEY:}
+    ingest-cron: ${AI_INGEST_CRON:0 0 4 * * *}
+    batch-size: ${AI_INGEST_BATCH_SIZE:500}
+    connect-timeout: ${AI_CONNECT_TIMEOUT:3s}
+    read-timeout: ${AI_READ_TIMEOUT:30s}
   # SEC-8 — quét mã độc file upload (ClamAV daemon, giao thức INSTREAM TCP).
   # Tắt mặc định (dev không có Docker); bật CLAMAV_ENABLED=true khi chạy trả container clamav.
   clamav:

@@ -71,6 +71,8 @@ public class PostService implements ManagePostUseCase {
     private final PlatformApiRateLimiterPort rateLimiter;
     private final BatchTransactionPort batchTransactions;
     private final java.time.Duration videoPublishedRetention;
+    /** Caption mới nhất của bài, gửi sang AI tính độ hợp ngách. */
+    private final com.influencer.content.core.application.port.out.PostCaptionPort captions;
 
     public PostService(DraftRepositoryPort drafts,
                        PostRepositoryPort posts,
@@ -184,6 +186,29 @@ public class PostService implements ManagePostUseCase {
                        PlatformApiRateLimiterPort rateLimiter,
                        BatchTransactionPort batchTransactions,
                        java.time.Duration videoPublishedRetention) {
+        this(drafts, posts, checks, kocResolve, eventBus, obligations, videoQueries, shipments,
+                agreements, performance, reputation, auditLog, clock, platformCapabilities,
+                anomalyMinimumPostAge, rateLimiter, batchTransactions, videoPublishedRetention,
+                com.influencer.content.core.application.port.out.PostCaptionPort.NO_OP);
+    }
+
+    public PostService(DraftRepositoryPort drafts, PostRepositoryPort posts,
+                       ComplianceCheckRepositoryPort checks, KocResolvePort kocResolve,
+                       EventBusPort eventBus,
+                       com.influencer.content.core.application.port.out.ObligationRepositoryPort obligations,
+                       java.util.Map<PlatformType, PlatformVideoQueryPort> videoQueries,
+                       com.influencer.content.core.application.port.out.ShipmentRepositoryPort shipments,
+                       CampaignAgreementPort agreements,
+                       com.influencer.content.core.application.port.out.PostPerformanceRepositoryPort performance,
+                       com.influencer.content.core.application.port.out.KocReputationPort reputation,
+                       ContentAuditLogPort auditLog, java.time.Clock clock,
+                       PlatformCapabilityPort platformCapabilities,
+                       java.time.Duration anomalyMinimumPostAge,
+                       PlatformApiRateLimiterPort rateLimiter,
+                       BatchTransactionPort batchTransactions,
+                       java.time.Duration videoPublishedRetention,
+                       com.influencer.content.core.application.port.out.PostCaptionPort captions) {
+        this.captions = Objects.requireNonNull(captions, "captions");
         this.drafts = drafts;
         this.posts = posts;
         this.checks = checks;
@@ -756,6 +781,8 @@ public class PostService implements ManagePostUseCase {
                 performance.save(com.influencer.content.core.domain.model.PostPerformanceSnapshot.createDaily(
                         post.getId(), post.getKocId(), post.getCampaignId(), info.viewCount(), info.likeCount(),
                         info.commentCount(), info.shareCount(), anomaly, String.join(",", reasons), clock.instant()));
+                captions.upsert(post.getId(), post.getKocId(), info.title(), info.description(),
+                        info.hashtags(), clock.instant());
                 pageSaved[0]++;
                 } catch (SocialVerificationUnavailableException unavailable) {
                     if (isTransientSocialFailure(unavailable)) {

@@ -124,6 +124,7 @@ public class UseCaseConfig {
                                         com.influencer.content.core.application.port.out.PlatformCapabilityPort platformCapabilities,
                                         com.influencer.content.core.application.port.out.PlatformApiRateLimiterPort rateLimiter,
                                         com.influencer.content.core.application.port.out.BatchTransactionPort batchTransactions,
+                                        com.influencer.content.core.application.port.out.PostCaptionPort captions,
                                         ContentAuditLogPort auditLog,
                                         @Value("${app.post-verification.anomaly-min-age-days:7}")
                                         long anomalyMinAgeDays,
@@ -138,7 +139,18 @@ public class UseCaseConfig {
         return new PostService(drafts, posts, checks, kocResolve, eventBus, obligations,
                 registry, shipments, agreements, performance, reputation, auditLog, clock,
                 platformCapabilities, java.time.Duration.ofDays(anomalyMinAgeDays), rateLimiter,
-                batchTransactions, java.time.Duration.ofDays(videoPublishedDays));
+                batchTransactions, java.time.Duration.ofDays(videoPublishedDays), captions);
+    }
+
+    @Bean
+    com.influencer.content.core.application.port.in.AiIngestUseCase aiIngestUseCase(
+            com.influencer.content.core.application.port.out.AiIngestSourcePort source,
+            com.influencer.content.core.application.port.out.AiScoringPort ai,
+            com.influencer.content.core.application.port.out.AiSyncCursorPort cursors,
+            java.time.Clock clock,
+            @Value("${app.ai.batch-size:500}") int batchSize) {
+        return new com.influencer.content.core.application.service.AiIngestService(
+                source, ai, cursors, clock, batchSize);
     }
 
     @Bean

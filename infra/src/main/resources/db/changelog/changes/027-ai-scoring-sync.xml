@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="027-1-create-table-post_captions" author="PhamPhucThien">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="post_captions"/></not>
+        </preConditions>
+        <comment>Caption mới nhất của bài (title/description/hashtags từ API nền tảng), gửi AI tính độ hợp ngách.</comment>
+
+        <sql>
+            CREATE TABLE post_captions (
+                post_id     uuid,
+                koc_id      uuid,
+                title       varchar(500),
+                description varchar(5000),
+                hashtags    varchar(2000),
+                created_at  timestamptz,
+                created_by  varchar(255),
+                updated_at  timestamptz,
+                updated_by  varchar(255)
+            );
+            CREATE INDEX idx_post_captions_post_id ON post_captions (post_id);
+            CREATE INDEX idx_post_captions_koc_id ON post_captions (koc_id);
+        </sql>
+
+        <rollback>
+            <sql>DROP TABLE post_captions;</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="027-2-create-table-ai_sync_cursors" author="PhamPhucThien">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="ai_sync_cursors"/></not>
+        </preConditions>
+        <comment>Vị trí đã đẩy sang AI chấm điểm thành công, theo tên luồng.</comment>
+
+        <sql>
+            CREATE TABLE ai_sync_cursors (
+                name       varchar(100),
+                cursor_at  timestamptz,
+                cursor_id  uuid,
+                created_at timestamptz,
+                created_by varchar(255),
+                updated_at timestamptz,
+                updated_by varchar(255)
+            );
+            CREATE INDEX idx_ai_sync_cursors_name ON ai_sync_cursors (name);
+        </sql>
+
+        <rollback>
+            <sql>DROP TABLE ai_sync_cursors;</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="027-3-index-snapshots-daily-checked_at" author="PhamPhucThien">
+        <preConditions onFail="MARK_RAN">
+            <not><indexExists indexName="idx_pps_type_checked_at_id"/></not>
+        </preConditions>
+        <comment>Keyset pagination cho job AI ingest: WHERE snapshot_type = 'DAILY' ORDER BY checked_at, id.</comment>
+
+        <sql>
+            CREATE INDEX idx_pps_type_checked_at_id ON post_performance_snapshots (snapshot_type, checked_at, id);
+        </sql>
+
+        <rollback>
+            <sql>DROP INDEX idx_pps_type_checked_at_id;</sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>
