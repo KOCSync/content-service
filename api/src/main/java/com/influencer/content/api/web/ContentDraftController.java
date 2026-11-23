@@ -8,7 +8,6 @@ import com.influencer.content.api.web.dto.DraftVideoUploadUrlRequest;
 import com.influencer.content.api.web.dto.DraftVideoUploadUrlResponse;
 import com.influencer.content.api.web.dto.ReviewDraftRequest;
 import com.influencer.content.api.web.dto.ResubmitDraftRequest;
-import com.influencer.content.api.web.dto.SubmitDraftRequest;
 import com.influencer.content.core.application.port.in.ManageDraftUseCase;
 import com.influencer.content.core.application.port.out.FileStoragePort;
 import com.influencer.content.core.domain.exception.BadRequestException;
@@ -61,11 +60,16 @@ public class ContentDraftController {
     @PostMapping
     @PreAuthorize("hasRole('KOC')")
     @ResponseStatus(HttpStatus.CREATED)
-    public ContentDraftResponse submit(@Valid @RequestBody SubmitDraftRequest request,
-                                       @AuthenticationPrincipal Jwt jwt) {
+    public ContentDraftResponse submit(@RequestParam("campaignId") UUID campaignId,
+                                       @RequestParam(value = "taskId", required = false) UUID taskId,
+                                       @RequestParam("file") MultipartFile file,
+                                       @AuthenticationPrincipal Jwt jwt) throws IOException {
         return ContentDraftResponse.from(useCase.submit(TokenRoles.userId(jwt),
                 new ManageDraftUseCase.SubmitCommand(
-                        request.campaignId(), request.taskId(), request.mediaUrl())));
+                        campaignId, taskId,
+                        file.getBytes(),
+                        file.getOriginalFilename(),
+                        file.getContentType())));
     }
 
     /** KOC gửi lại một draft bị yêu cầu sửa thành version mới có lineage. */

@@ -16,7 +16,9 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -68,13 +70,11 @@ class ContentDraftControllerTest {
 
     @Test
     void submit_koc_tra201VaTruyenUserId() throws Exception {
-        mockMvc.perform(post("/api/v1/content-drafts")
-                        .with(TestTokens.koc())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"campaignId":"%s","taskId":null,
-                                 "mediaUrl":"https://cdn.example.com/d.mp4"}
-                                """.formatted(CAMPAIGN_ID).replace("\n", "")))
+        MockMultipartFile file = new MockMultipartFile("file", "draft.mp4", "video/mp4", new byte[]{'f','t','y','p','i','s','o','m'});
+        mockMvc.perform(MockMvcRequestBuilders.multipart("/api/v1/content-drafts")
+                        .file(file)
+                        .param("campaignId", CAMPAIGN_ID.toString())
+                        .with(TestTokens.koc()))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(useCase.draft.getId().toString()));
 
@@ -84,12 +84,11 @@ class ContentDraftControllerTest {
 
     @Test
     void submit_business_biChan403() throws Exception {
-        mockMvc.perform(post("/api/v1/content-drafts")
-                        .with(TestTokens.business(BIZ_A))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"campaignId":"%s","mediaUrl":"https://cdn.example.com/d.mp4"}
-                                """.formatted(CAMPAIGN_ID).replace("\n", "")))
+        MockMultipartFile file = new MockMultipartFile("file", "draft.mp4", "video/mp4", new byte[]{'f','t','y','p','i','s','o','m'});
+        mockMvc.perform(MockMvcRequestBuilders.multipart("/api/v1/content-drafts")
+                        .file(file)
+                        .param("campaignId", CAMPAIGN_ID.toString())
+                        .with(TestTokens.business(BIZ_A)))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("CNT_002"));
     }

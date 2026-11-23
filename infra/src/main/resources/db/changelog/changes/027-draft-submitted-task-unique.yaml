@@ -1,0 +1,21 @@
+databaseChangeLog:
+  - changeSet:
+      id: 027-draft-submitted-task-unique
+      author: content-service
+      changes:
+        - createIndex:
+            tableName: content_drafts
+            indexName: uq_content_drafts_submitted_task
+            unique: true
+            columns:
+              - column:
+                  name: task_id
+        - sql:
+            sql: >
+              COMMENT ON INDEX uq_content_drafts_submitted_task IS
+              'partial unique — chi ap dung cho task_id IS NOT NULL va status = SUBMITTED
+               (chong nap dup cho cung task). Postgres bo qua row NULL va status khac.'
+      rollback:
+        - dropIndex:
+            tableName: content_drafts
+            indexName: uq_content_drafts_submitted_task

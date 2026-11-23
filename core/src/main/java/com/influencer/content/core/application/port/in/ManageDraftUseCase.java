@@ -13,7 +13,7 @@ import java.util.UUID;
  */
 public interface ManageDraftUseCase {
 
-    record SubmitCommand(UUID campaignId, UUID taskId, String mediaUrl) {
+    record SubmitCommand(UUID campaignId, UUID taskId, byte[] fileData, String filename, String contentType) {
     }
 
     record ResubmitCommand(String mediaUrl) {

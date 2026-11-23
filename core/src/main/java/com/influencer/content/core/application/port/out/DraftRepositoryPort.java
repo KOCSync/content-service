@@ -37,6 +37,11 @@ public interface DraftRepositoryPort {
     /** Còn draft đang chờ review (SUBMITTED) cho campaign + KOC này? */
     boolean existsSubmitted(UUID campaignId, UUID kocId);
 
+    /** Còn draft SUBMITTED cho task này? taskId null → luôn false. */
+    default boolean existsSubmittedByTaskId(UUID taskId) {
+        return false;
+    }
+
     /** Một draft chỉ được có tối đa một bản kế tiếp. */
     default boolean existsByPreviousDraftId(UUID previousDraftId) {
         return false;

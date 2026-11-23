@@ -49,3 +49,7 @@ databaseChangeLog:
       file: db/changelog/changes/025-published-posts-url-not-parseable.yaml
   - include:
       file: db/changelog/changes/026-task-view-support.yaml
+  - include:
+      file: db/changelog/changes/027-ai-scoring-sync.xml
+  - include:
+      file: db/changelog/changes/027-draft-submitted-task-unique.yaml

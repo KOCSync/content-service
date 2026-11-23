@@ -19,6 +19,7 @@ import com.influencer.content.core.domain.model.ContentDraft;
 import com.influencer.content.core.domain.model.DraftStatus;
 import com.influencer.content.core.domain.model.DraftFeedback;
 import com.influencer.content.core.domain.model.FeedbackDecision;
+import com.influencer.content.core.domain.model.SampleShipment;
 import com.influencer.content.core.domain.service.FileValidator;
 
 import java.io.ByteArrayInputStream;
@@ -91,36 +92,76 @@ public class DraftService implements ManageDraftUseCase {
     public ContentDraft submit(UUID callerUserId, SubmitCommand command) {
         UUID kocId = kocResolve.resolveKocId(callerUserId);
 
+        // 1. Gate nghiệp vụ — không ghi file trước
         assertSubmissionGates(command.campaignId(), kocId);
-        if (drafts.existsSubmitted(command.campaignId(), kocId)) {
-            throw new ConflictException(
-                    "Còn draft đang chờ review — chờ Business xử lý rồi mới nộp tiếp");
+
+        // 2. Validate file: định dạng, kích thước, magic bytes
+        if (command.fileData() == null || command.fileData().length == 0) {
+            throw new BadRequestException("File không được để trống");
+        }
+        if (command.fileData().length > MAX_VIDEO_BYTES) {
+            throw new BadRequestException("Video tối đa 200MB");
+        }
+        String ext = command.filename() == null ? "" : command.filename().toLowerCase(Locale.ROOT);
+        if (!ext.endsWith(".mp4")) {
+            throw new BadRequestException("Chỉ chấp nhận file .mp4");
+        }
+        FileValidator.validateMp4(command.fileData(), command.filename());
+
+        // 3. Virus scan
+        VirusScanPort.ScanResult scan = virusScan.scan(command.fileData());
+        if (scan.status() == VirusScanPort.Status.INFECTED) {
+            throw new BadRequestException(
+                    "Video chứa mã độc (" + scan.signature() + ") — bị từ chối");
         }
 
-        List<ContentDraft> history = drafts.findByCampaignIdAndKocId(command.campaignId(), kocId);
-        if (!history.isEmpty() && history.get(0).getStatus() == DraftStatus.REVISION_REQUESTED) {
-            throw new ConflictException(
-                    "Draft mới nhất đang yêu cầu sửa; hãy dùng POST /content-drafts/{id}/resubmit");
+        // 4. Ghi file lên storage
+        UUID draftId = UUID.randomUUID();
+        String safeName = sanitizeFilename(command.filename());
+        String relativePath = draftId + "/" + safeName;
+        fileStorage.save(relativePath, new ByteArrayInputStream(command.fileData()), command.fileData().length);
+
+        try {
+            // 5. Transaction: kiểm tra nộp đúp → tạo draft → save → audit
+            List<ContentDraft> history = drafts.findByCampaignIdAndKocId(command.campaignId(), kocId);
+            if (!history.isEmpty() && history.get(0).getStatus() == DraftStatus.REVISION_REQUESTED) {
+                throw new ConflictException(
+                        "Draft mới nhất đang yêu cầu sửa; hãy dùng POST /content-drafts/{id}/resubmit");
+            }
+            // Chống nộp đúp theo taskId (nếu có), fallback về campaign+koc
+            if (command.taskId() != null) {
+                if (drafts.existsSubmittedByTaskId(command.taskId())) {
+                    throw new ConflictException("Đã có draft đang chờ review cho nhiệm vụ này");
+                }
+            } else if (drafts.existsSubmitted(command.campaignId(), kocId)) {
+                throw new ConflictException(
+                        "Còn draft đang chờ review — chờ Business xử lý rồi mới nộp tiếp");
+            }
+
+            // Tenant: suy businessId từ lô hàng của campaign + KOC (campaign-service chưa có).
+            UUID businessId = shipments.findFirstByCampaignIdAndKocId(command.campaignId(), kocId)
+                    .map(SampleShipment::getBusinessId)
+                    .orElse(null);
+
+            ContentDraft draft = ContentDraft.create(
+                    command.campaignId(), command.taskId(), businessId, kocId,
+                    drafts.findMaxVersion(command.campaignId(), kocId) + 1,
+                    relativePath, Instant.now());
+            draft.storeVideo(relativePath, command.fileData().length);
+            draft.recordVideoActivity(Instant.now(), videoInactivityRetention);
+            ContentDraft saved = drafts.save(draft);
+            auditLog.append(ContentAuditLog.append(businessId, kocId,
+                    ContentAuditLog.ENTITY_DRAFT, saved.getId(),
+                    ContentAuditEventType.DRAFT_SUBMITTED, null,
+                    saved.getStatus().name(), callerUserId,
+                    ContentAuditLog.json("campaignId", saved.getCampaignId()),
+                    Instant.now()));
+            return saved;
+        } catch (Exception e) {
+            // Rollback: xoá file đã ghi, ném lại exception
+            fileStorage.delete(relativePath);
+            throw e;
         }
-
-        // Tenant: suy businessId từ lô hàng của campaign + KOC (campaign-service chưa có).
-        UUID businessId = shipments.findFirstByCampaignIdAndKocId(command.campaignId(), kocId)
-                .map(com.influencer.content.core.domain.model.SampleShipment::getBusinessId)
-                .orElse(null);
-
-        ContentDraft draft = ContentDraft.create(
-                command.campaignId(), command.taskId(), businessId, kocId,
-                drafts.findMaxVersion(command.campaignId(), kocId) + 1,
-                command.mediaUrl(), Instant.now());
-        draft.recordVideoActivity(Instant.now(), videoInactivityRetention);
-        ContentDraft saved = drafts.save(draft);
-        auditLog.append(ContentAuditLog.append(businessId, kocId,
-                ContentAuditLog.ENTITY_DRAFT, saved.getId(),
-                ContentAuditEventType.DRAFT_SUBMITTED, null,
-                saved.getStatus().name(), callerUserId,
-                ContentAuditLog.json("campaignId", saved.getCampaignId()),
-                Instant.now()));
-        return saved;
     }
 
     @Override

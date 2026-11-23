@@ -1,46 +1,46 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.influencer.content.core.application.service.DraftServiceTest" tests="42" skipped="0" failures="0" errors="0" timestamp="2026-11-23T07:52:16.298Z" hostname="MAY01" time="0.128">
+<testsuite name="com.influencer.content.core.application.service.DraftServiceTest" tests="42" skipped="0" failures="0" errors="0" timestamp="2026-11-23T14:21:50.100Z" hostname="MAY01" time="0.149">
   <properties/>
-  <testcase name="completeVideo_magicBytesKhongMp4_biXoaObject()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.011"/>
+  <testcase name="completeVideo_magicBytesKhongMp4_biXoaObject()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.008"/>
   <testcase name="presignVideo_kocKhac_tra404()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.002"/>
-  <testcase name="completeVideo_50MB_hopLe()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.004"/>
-  <testcase name="presignVideo_kocChu_hopLe_capUrlVaObjectPath()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.002"/>
-  <testcase name="presignVideo_fileKhongMp4_biChan()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.001"/>
-  <testcase name="presignVideo_localStorage_biChanRangBuoc()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.001"/>
-  <testcase name="resubmit_mediaUrlTrong_biChan()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.009"/>
-  <testcase name="uploadVideo_scanInfected_biChanKhongLuu()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.004"/>
-  <testcase name="uploadVideo_scanTat_boQuaVanLuuDuoc()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.004"/>
+  <testcase name="completeVideo_50MB_hopLe()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.003"/>
+  <testcase name="presignVideo_kocChu_hopLe_capUrlVaObjectPath()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.003"/>
+  <testcase name="presignVideo_fileKhongMp4_biChan()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.002"/>
+  <testcase name="presignVideo_localStorage_biChanRangBuoc()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.002"/>
+  <testcase name="resubmit_mediaUrlTrong_biChan()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.011"/>
+  <testcase name="uploadVideo_scanInfected_biChanKhongLuu()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.007"/>
+  <testcase name="uploadVideo_scanTat_boQuaVanLuuDuoc()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.005"/>
   <testcase name="review_businessKhac_tra403()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.002"/>
-  <testcase name="deleteVideo_kocKhac_tra404()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.001"/>
-  <testcase name="completeVideo_mimeKhongMp4_hiHatKhongLuu()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.001"/>
+  <testcase name="deleteVideo_kocKhac_tra404()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.002"/>
+  <testcase name="completeVideo_mimeKhongMp4_hiHatKhongLuu()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.002"/>
   <testcase name="resubmit_hopLe_taoVersionMoiVaKhongCopyVideo()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.003"/>
-  <testcase name="list_kocChu_thayDraft()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.002"/>
-  <testcase name="submit_coShipment_suyBusinessIdTuShipment()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.004"/>
+  <testcase name="list_kocChu_thayDraft()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.003"/>
+  <testcase name="submit_coShipment_suyBusinessIdTuShipment()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.006"/>
   <testcase name="resubmit_draftCuHoacDaResubmit_tra409()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.002"/>
   <testcase name="getById_kocKhac_tra404()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.002"/>
   <testcase name="completeVideo_virusInfected_biXoaObjectVaChan()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.002"/>
   <testcase name="completeVideo_1MB_hopLe_capNhatVideoVaXoaFileCu()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.002"/>
-  <testcase name="completeVideo_201MB_vuotNguong_biXoaObjectVaChan()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.004"/>
+  <testcase name="completeVideo_201MB_vuotNguong_biXoaObjectVaChan()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.005"/>
   <testcase name="uploadVideo_thayVideo_xoaFileCu()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.002"/>
   <testcase name="review_businessChu_pass()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.001"/>
   <testcase name="deleteVideo_draftAPPROVED_biChan409()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.002"/>
-  <testcase name="presignVideo_draftAPPROVED_biChan409()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.002"/>
+  <testcase name="presignVideo_draftAPPROVED_biChan409()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.004"/>
   <testcase name="list_admin_khongLocThayTatCa()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.002"/>
   <testcase name="resubmit_kocKhac_tra404()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.002"/>
   <testcase name="completeVideo_chuaUpHoacHetHan_biChan()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.002"/>
   <testcase name="feedbacksOf_businessKhac_tra404()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.002"/>
-  <testcase name="list_kocKhac_khongThayDraft()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.001"/>
+  <testcase name="list_kocKhac_khongThayDraft()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.002"/>
   <testcase name="submitThuong_khongTheNeLineageRevisionRequested()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.002"/>
   <testcase name="deleteVideo_kocChu_xoaFileVaClearDB()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.001"/>
-  <testcase name="getById_businessKhac_tra404()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.002"/>
+  <testcase name="getById_businessKhac_tra404()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.001"/>
   <testcase name="getById_businessChu_pass()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.001"/>
-  <testcase name="review_admin_khongLocTenant_pass()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.001"/>
-  <testcase name="submit_chuaCoShipment_businessIdNull()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.001"/>
-  <testcase name="uploadVideo_scanLoiKetNoi_boQuaVanLuuDuoc()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.001"/>
-  <testcase name="completeVideo_objectPathKhacToken_biChan()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.001"/>
+  <testcase name="review_admin_khongLocTenant_pass()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.002"/>
+  <testcase name="submit_chuaCoShipment_businessIdNull()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.002"/>
+  <testcase name="uploadVideo_scanLoiKetNoi_boQuaVanLuuDuoc()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.003"/>
+  <testcase name="completeVideo_objectPathKhacToken_biChan()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.003"/>
   <testcase name="submit_coShipmentChuaDelivered_biChanBR32()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.002"/>
   <testcase name="list_businessChu_thayDraft()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.002"/>
-  <testcase name="uploadVideo_duoiMp4NhungMagicSai_biChan()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.002"/>
+  <testcase name="uploadVideo_duoiMp4NhungMagicSai_biChan()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.001"/>
   <testcase name="resubmit_saiTrangThai_tra409()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.001"/>
   <testcase name="list_businessKhac_khongThayDraft()" classname="com.influencer.content.core.application.service.DraftServiceTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>

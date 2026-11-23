@@ -201,7 +201,7 @@ class DraftServiceTest {
 
         ContentDraft draft = service().submit(USER_ID,
                 new ManageDraftUseCase.SubmitCommand(CAMPAIGN_ID, null,
-                        "https://cdn.example.com/d.mp4"));
+                        mp4(), "draft.mp4", "video/mp4"));
 
         assertThat(draft.getBusinessId()).isEqualTo(BUSINESS_ID);
         assertThat(draft.getKocId()).isEqualTo(KOC_ID);
@@ -211,7 +211,7 @@ class DraftServiceTest {
     void submit_chuaCoShipment_businessIdNull() {
         ContentDraft draft = service().submit(USER_ID,
                 new ManageDraftUseCase.SubmitCommand(CAMPAIGN_ID, null,
-                        "https://cdn.example.com/d.mp4"));
+                        mp4(), "draft.mp4", "video/mp4"));
 
         assertThat(draft.getBusinessId()).isNull();
     }
@@ -223,7 +223,7 @@ class DraftServiceTest {
 
         assertThatThrownBy(() -> service().submit(USER_ID,
                 new ManageDraftUseCase.SubmitCommand(CAMPAIGN_ID, null,
-                        "https://cdn.example.com/d.mp4")))
+                        mp4(), "draft.mp4", "video/mp4")))
                 .isInstanceOf(OperationNotPermittedException.class);
     }
 
@@ -308,7 +308,7 @@ class DraftServiceTest {
 
         assertThatThrownBy(() -> service().submit(USER_ID,
                 new ManageDraftUseCase.SubmitCommand(CAMPAIGN_ID, null,
-                        "https://cdn.example.com/independent.mp4")))
+                        mp4(), "draft.mp4", "video/mp4")))
                 .isInstanceOf(ConflictException.class)
                 .hasMessageContaining("resubmit");
     }
