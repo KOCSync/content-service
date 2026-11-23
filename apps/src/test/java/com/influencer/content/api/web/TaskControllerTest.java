@@ -4,6 +4,7 @@ import com.influencer.content.api.security.SecurityConfig;
 import com.influencer.content.api.security.WebSecurityProperties;
 import com.influencer.content.core.application.port.in.GetTaskViewQuery;
 import com.influencer.content.core.application.port.in.GetTaskViewQuery.TaskPage;
+import com.influencer.content.core.application.port.out.DraftRepositoryPort;
 import com.influencer.content.core.application.port.out.KocResolvePort;
 import com.influencer.content.core.domain.model.TaskStatus;
 import com.influencer.content.core.domain.model.TaskView;
@@ -96,6 +97,26 @@ class TaskControllerTest {
         @Bean
         KocResolvePort kocResolvePort() {
             return userId -> KOC_ID;
+        }
+
+        @Bean
+        DraftRepositoryPort draftRepositoryPort() {
+            return new DraftRepositoryPort() {
+                @Override
+                public java.util.List<com.influencer.content.core.domain.model.ContentDraft> findByTaskId(UUID taskId) {
+                    return java.util.List.of();
+                }
+                @Override public com.influencer.content.core.domain.model.ContentDraft save(com.influencer.content.core.domain.model.ContentDraft d) { return d; }
+                @Override public java.util.Optional<com.influencer.content.core.domain.model.ContentDraft> findById(UUID id) { return java.util.Optional.empty(); }
+                @Override public java.util.List<com.influencer.content.core.domain.model.ContentDraft> findByCampaignIdAndKocId(UUID c, UUID k) { return java.util.List.of(); }
+                @Override public java.util.List<com.influencer.content.core.domain.model.ContentDraft> findByCampaignId(UUID c) { return java.util.List.of(); }
+                @Override public java.util.List<com.influencer.content.core.domain.model.ContentDraft> findByBusinessId(UUID b) { return java.util.List.of(); }
+                @Override public java.util.List<com.influencer.content.core.domain.model.ContentDraft> findByBusinessIdAndCampaignId(UUID b, UUID c) { return java.util.List.of(); }
+                @Override public java.util.List<com.influencer.content.core.domain.model.ContentDraft> findByKocId(UUID k) { return java.util.List.of(); }
+                @Override public java.util.List<com.influencer.content.core.domain.model.ContentDraft> findAll() { return java.util.List.of(); }
+                @Override public int findMaxVersion(UUID c, UUID k) { return 0; }
+                @Override public boolean existsSubmitted(UUID c, UUID k) { return false; }
+            };
         }
     }
 

@@ -23,6 +23,8 @@ public interface ContentDraftJpaRepository extends JpaRepository<ContentDraftEnt
 
     List<ContentDraftEntity> findByKocId(UUID kocId);
 
+    List<ContentDraftEntity> findByTaskId(UUID taskId);
+
     ContentDraftEntity findTopByCampaignIdAndKocIdOrderByVersionDesc(UUID campaignId, UUID kocId);
 
     boolean existsByCampaignIdAndKocIdAndStatus(UUID campaignId, UUID kocId, DraftStatus status);

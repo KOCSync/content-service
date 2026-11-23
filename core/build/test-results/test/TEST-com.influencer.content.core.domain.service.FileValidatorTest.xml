@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.influencer.content.core.domain.service.FileValidatorTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-03T14:04:32.693Z" hostname="MAY01" time="0.012">
+<testsuite name="com.influencer.content.core.domain.service.FileValidatorTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-23T07:52:16.852Z" hostname="MAY01" time="0.01">
   <properties/>
-  <testcase name="validateMp4_ftypIpodBrand_pass()" classname="com.influencer.content.core.domain.service.FileValidatorTest" time="0.002"/>
+  <testcase name="validateMp4_ftypIpodBrand_pass()" classname="com.influencer.content.core.domain.service.FileValidatorTest" time="0.001"/>
   <testcase name="validateMp4_ftypIsom_pass()" classname="com.influencer.content.core.domain.service.FileValidatorTest" time="0.001"/>
   <testcase name="validateMp4_exeDoiExtension_biChan()" classname="com.influencer.content.core.domain.service.FileValidatorTest" time="0.001"/>
   <testcase name="validateMp4_fileQuaNho_biChan()" classname="com.influencer.content.core.domain.service.FileValidatorTest" time="0.001"/>
-  <testcase name="validateMp4_null_biChan()" classname="com.influencer.content.core.domain.service.FileValidatorTest" time="0.002"/>
+  <testcase name="validateMp4_null_biChan()" classname="com.influencer.content.core.domain.service.FileValidatorTest" time="0.001"/>
   <testcase name="validateMp4_brandBua_biChan()" classname="com.influencer.content.core.domain.service.FileValidatorTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>

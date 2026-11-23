@@ -1,2 +1,2 @@
-«22:19:38.869 [Test worker] INFO com.influencer.content.infra.storage.S3FileStorageAdapter -- S3FileStorageAdapter â€“ endpoint=http://localhost:9000, bucket=draft-videos
-«22:19:39.455 [Test worker] INFO com.influencer.content.infra.storage.S3FileStorageAdapter -- S3FileStorageAdapter â€“ endpoint=http://localhost:9000, bucket=draft-videos
+«14:52:20.010 [Test worker] INFO com.influencer.content.infra.storage.S3FileStorageAdapter -- S3FileStorageAdapter â€“ endpoint=http://localhost:9000, bucket=draft-videos
+«14:52:20.211 [Test worker] INFO com.influencer.content.infra.storage.S3FileStorageAdapter -- S3FileStorageAdapter â€“ endpoint=http://localhost:9000, bucket=draft-videos

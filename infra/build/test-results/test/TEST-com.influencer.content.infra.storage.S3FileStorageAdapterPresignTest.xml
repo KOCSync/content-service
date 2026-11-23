@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.influencer.content.infra.storage.S3FileStorageAdapterPresignTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-11-04T15:19:36.263Z" hostname="MAY01" time="3.211">
+<testsuite name="com.influencer.content.infra.storage.S3FileStorageAdapterPresignTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-11-23T07:52:18.939Z" hostname="MAY01" time="1.276">
   <properties/>
-  <testcase name="presignPutUrl_contentTypeNamTrongChuKy()" classname="com.influencer.content.infra.storage.S3FileStorageAdapterPresignTest" time="3.172"/>
-  <testcase name="presignPutUrl_moiKey_moiChuKy()" classname="com.influencer.content.infra.storage.S3FileStorageAdapterPresignTest" time="0.034"/>
-  <system-out><![CDATA[22:19:38.869 [Test worker] INFO com.influencer.content.infra.storage.S3FileStorageAdapter -- S3FileStorageAdapter – endpoint=http://localhost:9000, bucket=draft-videos
-22:19:39.455 [Test worker] INFO com.influencer.content.infra.storage.S3FileStorageAdapter -- S3FileStorageAdapter – endpoint=http://localhost:9000, bucket=draft-videos
+  <testcase name="presignPutUrl_contentTypeNamTrongChuKy()" classname="com.influencer.content.infra.storage.S3FileStorageAdapterPresignTest" time="1.258"/>
+  <testcase name="presignPutUrl_moiKey_moiChuKy()" classname="com.influencer.content.infra.storage.S3FileStorageAdapterPresignTest" time="0.017"/>
+  <system-out><![CDATA[14:52:20.010 [Test worker] INFO com.influencer.content.infra.storage.S3FileStorageAdapter -- S3FileStorageAdapter – endpoint=http://localhost:9000, bucket=draft-videos
+14:52:20.211 [Test worker] INFO com.influencer.content.infra.storage.S3FileStorageAdapter -- S3FileStorageAdapter – endpoint=http://localhost:9000, bucket=draft-videos
 ]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

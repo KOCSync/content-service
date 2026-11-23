@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.influencer.content.api.web.CampaignKpiControllerTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-20T06:48:42.605Z" hostname="MAY01" time="0.759">
+<testsuite name="com.influencer.content.api.web.CampaignKpiControllerTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-23T07:52:02.360Z" hostname="MAY01" time="0.827">
   <properties/>
-  <testcase name="refreshKpi_koc_biChan403()" classname="com.influencer.content.api.web.CampaignKpiControllerTest" time="0.425"/>
-  <testcase name="getKpi_koc_biChan403()" classname="com.influencer.content.api.web.CampaignKpiControllerTest" time="0.018"/>
-  <testcase name="getKpi_chuaCo_tra204()" classname="com.influencer.content.api.web.CampaignKpiControllerTest" time="0.084"/>
+  <testcase name="refreshKpi_koc_biChan403()" classname="com.influencer.content.api.web.CampaignKpiControllerTest" time="0.486"/>
+  <testcase name="getKpi_koc_biChan403()" classname="com.influencer.content.api.web.CampaignKpiControllerTest" time="0.023"/>
+  <testcase name="getKpi_chuaCo_tra204()" classname="com.influencer.content.api.web.CampaignKpiControllerTest" time="0.097"/>
   <testcase name="refreshKpi_rateLimited_tra429VaRetryAfter()" classname="com.influencer.content.api.web.CampaignKpiControllerTest" time="0.152"/>
-  <testcase name="getKpi_business_coKpi_tra200VaJson()" classname="com.influencer.content.api.web.CampaignKpiControllerTest" time="0.044"/>
-  <testcase name="refreshKpi_business_tra200()" classname="com.influencer.content.api.web.CampaignKpiControllerTest" time="0.02"/>
-  <system-out><![CDATA[13:48:32.743 [Test worker] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.influencer.content.api.web.CampaignKpiControllerTest]: CampaignKpiControllerTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
-13:48:33.214 [Test worker] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.influencer.content.ContentApplication for test class com.influencer.content.api.web.CampaignKpiControllerTest
+  <testcase name="getKpi_business_coKpi_tra200VaJson()" classname="com.influencer.content.api.web.CampaignKpiControllerTest" time="0.034"/>
+  <testcase name="refreshKpi_business_tra200()" classname="com.influencer.content.api.web.CampaignKpiControllerTest" time="0.018"/>
+  <system-out><![CDATA[14:51:55.238 [Test worker] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.influencer.content.api.web.CampaignKpiControllerTest]: CampaignKpiControllerTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+14:51:55.546 [Test worker] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.influencer.content.ContentApplication for test class com.influencer.content.api.web.CampaignKpiControllerTest
 
   .   ____          _            __ _ _
  /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
@@ -19,12 +19,12 @@
 
  :: Spring Boot ::                (v3.5.3)
 
-2026-11-20T13:48:34.836+07:00  INFO 5472 --- [    Test worker] c.i.c.api.web.CampaignKpiControllerTest  : Starting CampaignKpiControllerTest using Java 21.0.12.1 with PID 5472 (started by Thanh An in D:\AI_POWERED_INFLUENCER_MARKETING_CAMPAIGN\content-service\apps)
-2026-11-20T13:48:34.840+07:00  INFO 5472 --- [    Test worker] c.i.c.api.web.CampaignKpiControllerTest  : No active profile set, falling back to 1 default profile: "default"
-2026-11-20T13:48:42.512+07:00  INFO 5472 --- [    Test worker] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
-2026-11-20T13:48:42.512+07:00  INFO 5472 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
-2026-11-20T13:48:42.518+07:00  INFO 5472 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 4 ms
-2026-11-20T13:48:42.589+07:00  INFO 5472 --- [    Test worker] c.i.c.api.web.CampaignKpiControllerTest  : Started CampaignKpiControllerTest in 9.085 seconds (process running for 12.808)
+2026-11-23T14:51:56.493+07:00  INFO 9552 --- [    Test worker] c.i.c.api.web.CampaignKpiControllerTest  : Starting CampaignKpiControllerTest using Java 21.0.12.1 with PID 9552 (started by Thanh An in D:\AI_POWERED_INFLUENCER_MARKETING_CAMPAIGN\content-service\apps)
+2026-11-23T14:51:56.493+07:00  INFO 9552 --- [    Test worker] c.i.c.api.web.CampaignKpiControllerTest  : No active profile set, falling back to 1 default profile: "default"
+2026-11-23T14:52:02.263+07:00  INFO 9552 --- [    Test worker] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-11-23T14:52:02.265+07:00  INFO 9552 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-11-23T14:52:02.269+07:00  INFO 9552 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
+2026-11-23T14:52:02.341+07:00  INFO 9552 --- [    Test worker] c.i.c.api.web.CampaignKpiControllerTest  : Started CampaignKpiControllerTest in 6.664 seconds (process running for 9.01)
 ]]></system-out>
   <system-err><![CDATA[Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
 WARNING: A Java agent has been loaded dynamically (C:\Users\Thanh An\.gradle\caches\modules-2\files-2.1\net.bytebuddy\byte-buddy-agent\1.17.6\17b32fd9f57deef02842f7f05abc4ad8127fe34e\byte-buddy-agent-1.17.6.jar)

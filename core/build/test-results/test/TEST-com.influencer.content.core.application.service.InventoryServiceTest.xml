@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.influencer.content.core.application.service.InventoryServiceTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-11-03T14:04:32.139Z" hostname="MAY01" time="0.031">
+<testsuite name="com.influencer.content.core.application.service.InventoryServiceTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-11-23T07:52:16.444Z" hostname="MAY01" time="0.031">
   <properties/>
   <testcase name="update_admin_khongLocTenant_pass()" classname="com.influencer.content.core.application.service.InventoryServiceTest" time="0.004"/>
-  <testcase name="delete_businessKhac_tra403()" classname="com.influencer.content.core.application.service.InventoryServiceTest" time="0.009"/>
+  <testcase name="delete_businessKhac_tra403()" classname="com.influencer.content.core.application.service.InventoryServiceTest" time="0.01"/>
   <testcase name="update_businessChu_pass()" classname="com.influencer.content.core.application.service.InventoryServiceTest" time="0.001"/>
   <testcase name="create_ganTenantCuaCallerVaoBanGhi()" classname="com.influencer.content.core.application.service.InventoryServiceTest" time="0.002"/>
-  <testcase name="delete_businessChu_pass()" classname="com.influencer.content.core.application.service.InventoryServiceTest" time="0.0"/>
+  <testcase name="delete_businessChu_pass()" classname="com.influencer.content.core.application.service.InventoryServiceTest" time="0.001"/>
   <testcase name="list_admin_khongLocThayTatCa()" classname="com.influencer.content.core.application.service.InventoryServiceTest" time="0.002"/>
   <testcase name="list_businessKhac_khongThayTonKho()" classname="com.influencer.content.core.application.service.InventoryServiceTest" time="0.002"/>
   <testcase name="create_trungSanPhamTrongCungChienDich_tra409()" classname="com.influencer.content.core.application.service.InventoryServiceTest" time="0.002"/>
   <testcase name="list_businessChu_thayTonKho()" classname="com.influencer.content.core.application.service.InventoryServiceTest" time="0.001"/>
-  <testcase name="update_businessKhac_tra403()" classname="com.influencer.content.core.application.service.InventoryServiceTest" time="0.001"/>
+  <testcase name="update_businessKhac_tra403()" classname="com.influencer.content.core.application.service.InventoryServiceTest" time="0.002"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

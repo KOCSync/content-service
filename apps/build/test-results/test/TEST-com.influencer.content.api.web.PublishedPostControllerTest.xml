@@ -1,24 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.influencer.content.api.web.PublishedPostControllerTest" tests="17" skipped="0" failures="0" errors="0" timestamp="2026-11-20T06:48:49.009Z" hostname="MAY01" time="0.354">
+<testsuite name="com.influencer.content.api.web.PublishedPostControllerTest" tests="17" skipped="0" failures="0" errors="0" timestamp="2026-11-23T07:52:08.147Z" hostname="MAY01" time="0.255">
   <properties/>
-  <testcase name="getById_business_truyenClaim()" classname="com.influencer.content.api.web.PublishedPostControllerTest" time="0.035"/>
-  <testcase name="publish_business_biChan403()" classname="com.influencer.content.api.web.PublishedPostControllerTest" time="0.038"/>
-  <testcase name="list_business_truyenClaim()" classname="com.influencer.content.api.web.PublishedPostControllerTest" time="0.021"/>
-  <testcase name="publish_koc_tra201VaTruyenUserId()" classname="com.influencer.content.api.web.PublishedPostControllerTest" time="0.024"/>
-  <testcase name="confirmPublish_koc_truyenUserIdVaPostUrl()" classname="com.influencer.content.api.web.PublishedPostControllerTest" time="0.033"/>
-  <testcase name="finalVerify_thieuClaim_tra403()" classname="com.influencer.content.api.web.PublishedPostControllerTest" time="0.019"/>
-  <testcase name="complianceChecks_business_biChan403()" classname="com.influencer.content.api.web.PublishedPostControllerTest" time="0.029"/>
-  <testcase name="finalVerify_admin_tra200KhongLocTenant()" classname="com.influencer.content.api.web.PublishedPostControllerTest" time="0.014"/>
-  <testcase name="complianceChecks_admin_tra201VaKhongLocTenant()" classname="com.influencer.content.api.web.PublishedPostControllerTest" time="0.031"/>
+  <testcase name="getById_business_truyenClaim()" classname="com.influencer.content.api.web.PublishedPostControllerTest" time="0.023"/>
+  <testcase name="publish_business_biChan403()" classname="com.influencer.content.api.web.PublishedPostControllerTest" time="0.028"/>
+  <testcase name="list_business_truyenClaim()" classname="com.influencer.content.api.web.PublishedPostControllerTest" time="0.015"/>
+  <testcase name="publish_koc_tra201VaTruyenUserId()" classname="com.influencer.content.api.web.PublishedPostControllerTest" time="0.013"/>
+  <testcase name="confirmPublish_koc_truyenUserIdVaPostUrl()" classname="com.influencer.content.api.web.PublishedPostControllerTest" time="0.023"/>
+  <testcase name="finalVerify_thieuClaim_tra403()" classname="com.influencer.content.api.web.PublishedPostControllerTest" time="0.014"/>
+  <testcase name="complianceChecks_business_biChan403()" classname="com.influencer.content.api.web.PublishedPostControllerTest" time="0.021"/>
+  <testcase name="finalVerify_admin_tra200KhongLocTenant()" classname="com.influencer.content.api.web.PublishedPostControllerTest" time="0.007"/>
+  <testcase name="complianceChecks_admin_tra201VaKhongLocTenant()" classname="com.influencer.content.api.web.PublishedPostControllerTest" time="0.027"/>
   <testcase name="confirmPublish_business_biChan403()" classname="com.influencer.content.api.web.PublishedPostControllerTest" time="0.009"/>
-  <testcase name="republish_koc_truyenUserId()" classname="com.influencer.content.api.web.PublishedPostControllerTest" time="0.014"/>
-  <testcase name="list_moderator_xemTatCaKhongLocTenant()" classname="com.influencer.content.api.web.PublishedPostControllerTest" time="0.011"/>
-  <testcase name="list_koc_truyenIsKocVaUserId()" classname="com.influencer.content.api.web.PublishedPostControllerTest" time="0.009"/>
-  <testcase name="finalVerify_koc_biChan403()" classname="com.influencer.content.api.web.PublishedPostControllerTest" time="0.01"/>
-  <testcase name="list_thieuClaim_tra403()" classname="com.influencer.content.api.web.PublishedPostControllerTest" time="0.012"/>
-  <testcase name="complianceChecks_moderator_tra201VaXemTatCa()" classname="com.influencer.content.api.web.PublishedPostControllerTest" time="0.013"/>
-  <testcase name="finalVerify_business_tra200VaTruyenClaimKeyword()" classname="com.influencer.content.api.web.PublishedPostControllerTest" time="0.011"/>
-  <system-out><![CDATA[2026-11-20T13:48:48.094+07:00  INFO 5472 --- [    Test worker] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.influencer.content.ContentApplication for test class com.influencer.content.api.web.PublishedPostControllerTest
+  <testcase name="republish_koc_truyenUserId()" classname="com.influencer.content.api.web.PublishedPostControllerTest" time="0.009"/>
+  <testcase name="list_moderator_xemTatCaKhongLocTenant()" classname="com.influencer.content.api.web.PublishedPostControllerTest" time="0.008"/>
+  <testcase name="list_koc_truyenIsKocVaUserId()" classname="com.influencer.content.api.web.PublishedPostControllerTest" time="0.008"/>
+  <testcase name="finalVerify_koc_biChan403()" classname="com.influencer.content.api.web.PublishedPostControllerTest" time="0.007"/>
+  <testcase name="list_thieuClaim_tra403()" classname="com.influencer.content.api.web.PublishedPostControllerTest" time="0.009"/>
+  <testcase name="complianceChecks_moderator_tra201VaXemTatCa()" classname="com.influencer.content.api.web.PublishedPostControllerTest" time="0.009"/>
+  <testcase name="finalVerify_business_tra200VaTruyenClaimKeyword()" classname="com.influencer.content.api.web.PublishedPostControllerTest" time="0.006"/>
+  <system-out><![CDATA[2026-11-23T14:52:07.344+07:00  INFO 9552 --- [    Test worker] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.influencer.content.ContentApplication for test class com.influencer.content.api.web.PublishedPostControllerTest
 
   .   ____          _            __ _ _
  /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
@@ -29,12 +29,12 @@
 
  :: Spring Boot ::                (v3.5.3)
 
-2026-11-20T13:48:48.146+07:00  INFO 5472 --- [    Test worker] c.i.c.a.web.PublishedPostControllerTest  : Starting PublishedPostControllerTest using Java 21.0.12.1 with PID 5472 (started by Thanh An in D:\AI_POWERED_INFLUENCER_MARKETING_CAMPAIGN\content-service\apps)
-2026-11-20T13:48:48.146+07:00  INFO 5472 --- [    Test worker] c.i.c.a.web.PublishedPostControllerTest  : No active profile set, falling back to 1 default profile: "default"
-2026-11-20T13:48:48.983+07:00  INFO 5472 --- [    Test worker] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
-2026-11-20T13:48:48.985+07:00  INFO 5472 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
-2026-11-20T13:48:48.985+07:00  INFO 5472 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 0 ms
-2026-11-20T13:48:49.001+07:00  INFO 5472 --- [    Test worker] c.i.c.a.web.PublishedPostControllerTest  : Started PublishedPostControllerTest in 0.895 seconds (process running for 19.224)
+2026-11-23T14:52:07.408+07:00  INFO 9552 --- [    Test worker] c.i.c.a.web.PublishedPostControllerTest  : Starting PublishedPostControllerTest using Java 21.0.12.1 with PID 9552 (started by Thanh An in D:\AI_POWERED_INFLUENCER_MARKETING_CAMPAIGN\content-service\apps)
+2026-11-23T14:52:07.408+07:00  INFO 9552 --- [    Test worker] c.i.c.a.web.PublishedPostControllerTest  : No active profile set, falling back to 1 default profile: "default"
+2026-11-23T14:52:08.127+07:00  INFO 9552 --- [    Test worker] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-11-23T14:52:08.127+07:00  INFO 9552 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-11-23T14:52:08.127+07:00  INFO 9552 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 0 ms
+2026-11-23T14:52:08.142+07:00  INFO 9552 --- [    Test worker] c.i.c.a.web.PublishedPostControllerTest  : Started PublishedPostControllerTest in 0.787 seconds (process running for 14.813)
 ]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

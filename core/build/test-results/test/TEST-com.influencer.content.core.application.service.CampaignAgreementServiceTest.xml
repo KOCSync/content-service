@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.influencer.content.core.application.service.CampaignAgreementServiceTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-11-03T14:04:31.833Z" hostname="MAY01" time="0.115">
+<testsuite name="com.influencer.content.core.application.service.CampaignAgreementServiceTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-11-23T07:52:16.162Z" hostname="MAY01" time="0.111">
   <properties/>
-  <testcase name="confirmTerms_createsOneIdempotentCoupon()" classname="com.influencer.content.core.application.service.CampaignAgreementServiceTest" time="0.111"/>
+  <testcase name="confirmTerms_createsOneIdempotentCoupon()" classname="com.influencer.content.core.application.service.CampaignAgreementServiceTest" time="0.107"/>
   <testcase name="legacyTerm_confirmsWithoutGuessingTenantOrCoupon()" classname="com.influencer.content.core.application.service.CampaignAgreementServiceTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>

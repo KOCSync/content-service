@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.influencer.content.core.application.service.KpiServiceTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-11-03T14:04:32.174Z" hostname="MAY01" time="0.013">
+<testsuite name="com.influencer.content.core.application.service.KpiServiceTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-11-23T07:52:16.478Z" hostname="MAY01" time="0.015">
   <properties/>
-  <testcase name="refreshKpi_businessNull_biChan()" classname="com.influencer.content.core.application.service.KpiServiceTest" time="0.001"/>
+  <testcase name="refreshKpi_businessNull_biChan()" classname="com.influencer.content.core.application.service.KpiServiceTest" time="0.002"/>
   <testcase name="getKpi_coSnapshot_traSnapshot()" classname="com.influencer.content.core.application.service.KpiServiceTest" time="0.002"/>
   <testcase name="getKpi_chuaCo_traNull()" classname="com.influencer.content.core.application.service.KpiServiceTest" time="0.001"/>
-  <testcase name="refreshKpi_conTrongRateLimit_biChan429()" classname="com.influencer.content.core.application.service.KpiServiceTest" time="0.001"/>
-  <testcase name="refreshKpi_tinhToanDung()" classname="com.influencer.content.core.application.service.KpiServiceTest" time="0.004"/>
+  <testcase name="refreshKpi_conTrongRateLimit_biChan429()" classname="com.influencer.content.core.application.service.KpiServiceTest" time="0.002"/>
+  <testcase name="refreshKpi_tinhToanDung()" classname="com.influencer.content.core.application.service.KpiServiceTest" time="0.005"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

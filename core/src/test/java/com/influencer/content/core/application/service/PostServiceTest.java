@@ -910,6 +910,9 @@ class PostServiceTest {
             return findByCampaignIdAndKocId(campaignId, kocId).stream()
                     .anyMatch(d -> d.getStatus() == DraftStatus.SUBMITTED);
         }
+        @Override public List<ContentDraft> findByTaskId(UUID taskId) {
+            return rows.values().stream().filter(d -> taskId.equals(d.getTaskId())).toList();
+        }
     }
 
     private static final class FakePostRepo implements PostRepositoryPort {

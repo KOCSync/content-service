@@ -232,6 +232,7 @@ class TaskViewServiceTest {
         @Override public List<ContentDraft> findDueVideos(java.time.Instant n, UUID lastId, int l) { return List.of(); }
         @Override public List<ContentDraft> findVideosByCampaignId(UUID c) { return List.of(); }
         @Override public List<ContentDraft> findVideosByKocId(UUID k) { return List.of(); }
+        @Override public List<ContentDraft> findByTaskId(UUID t) { return all.stream().filter(d -> t.equals(d.getTaskId())).toList(); }
     }
 
     private static final class FakePostRepo implements PostRepositoryPort {

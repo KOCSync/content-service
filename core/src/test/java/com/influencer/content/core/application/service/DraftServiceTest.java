@@ -639,6 +639,9 @@ class DraftServiceTest {
         @Override public boolean existsByPreviousDraftId(UUID previousDraftId) {
             return rows.values().stream().anyMatch(d -> previousDraftId.equals(d.getPreviousDraftId()));
         }
+        @Override public List<ContentDraft> findByTaskId(UUID taskId) {
+            return rows.values().stream().filter(d -> taskId.equals(d.getTaskId())).toList();
+        }
     }
 
     private static final class FakeFeedbackRepo implements FeedbackRepositoryPort {

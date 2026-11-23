@@ -26,6 +26,9 @@ public interface DraftRepositoryPort {
     /** KOC xem draft của chính mình (GET /content-drafts không kèm campaign). */
     List<ContentDraft> findByKocId(UUID kocId);
 
+    /** Draft của một task — mỗi task có nhiều version draft. */
+    List<ContentDraft> findByTaskId(UUID taskId);
+
     List<ContentDraft> findAll();
 
     /** Version lớn nhất đã nộp (0 nếu chưa có) — cấp version mới = max + 1. */

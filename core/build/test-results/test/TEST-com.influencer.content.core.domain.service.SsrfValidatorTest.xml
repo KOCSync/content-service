@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.influencer.content.core.domain.service.SsrfValidatorTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-11-03T14:04:32.717Z" hostname="MAY01" time="0.051">
+<testsuite name="com.influencer.content.core.domain.service.SsrfValidatorTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-11-23T07:52:16.874Z" hostname="MAY01" time="0.026">
   <properties/>
   <testcase name="allowSubdomainOfAllowedDomain()" classname="com.influencer.content.core.domain.service.SsrfValidatorTest" time="0.001"/>
   <testcase name="allowTikTokUrl()" classname="com.influencer.content.core.domain.service.SsrfValidatorTest" time="0.001"/>
-  <testcase name="blockBlankAndNull()" classname="com.influencer.content.core.domain.service.SsrfValidatorTest" time="0.002"/>
-  <testcase name="blockSubstringDomainSpoof()" classname="com.influencer.content.core.domain.service.SsrfValidatorTest" time="0.009"/>
-  <testcase name="blockLoopbackIp()" classname="com.influencer.content.core.domain.service.SsrfValidatorTest" time="0.007"/>
-  <testcase name="blockHttpScheme()" classname="com.influencer.content.core.domain.service.SsrfValidatorTest" time="0.001"/>
-  <testcase name="blockDomainNotInAllowlist()" classname="com.influencer.content.core.domain.service.SsrfValidatorTest" time="0.01"/>
-  <testcase name="blockCloudMetadataService()" classname="com.influencer.content.core.domain.service.SsrfValidatorTest" time="0.001"/>
-  <testcase name="blockPrivateNetworkRanges()" classname="com.influencer.content.core.domain.service.SsrfValidatorTest" time="0.002"/>
+  <testcase name="blockBlankAndNull()" classname="com.influencer.content.core.domain.service.SsrfValidatorTest" time="0.001"/>
+  <testcase name="blockSubstringDomainSpoof()" classname="com.influencer.content.core.domain.service.SsrfValidatorTest" time="0.001"/>
+  <testcase name="blockLoopbackIp()" classname="com.influencer.content.core.domain.service.SsrfValidatorTest" time="0.001"/>
+  <testcase name="blockHttpScheme()" classname="com.influencer.content.core.domain.service.SsrfValidatorTest" time="0.002"/>
+  <testcase name="blockDomainNotInAllowlist()" classname="com.influencer.content.core.domain.service.SsrfValidatorTest" time="0.002"/>
+  <testcase name="blockCloudMetadataService()" classname="com.influencer.content.core.domain.service.SsrfValidatorTest" time="0.002"/>
+  <testcase name="blockPrivateNetworkRanges()" classname="com.influencer.content.core.domain.service.SsrfValidatorTest" time="0.003"/>
   <testcase name="blockLoopbackHostname()" classname="com.influencer.content.core.domain.service.SsrfValidatorTest" time="0.002"/>
   <testcase name="blockFtpScheme()" classname="com.influencer.content.core.domain.service.SsrfValidatorTest" time="0.002"/>
   <testcase name="blockGoogleMetadataHostname()" classname="com.influencer.content.core.domain.service.SsrfValidatorTest" time="0.001"/>

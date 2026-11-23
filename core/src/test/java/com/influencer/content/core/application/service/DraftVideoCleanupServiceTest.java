@@ -154,6 +154,7 @@ class DraftVideoCleanupServiceTest {
                     .limit(limit)
                     .toList();
         }
+        @Override public List<ContentDraft> findByTaskId(UUID taskId) { return List.of(); }
     }
 
     private static final class FakeFileStoragePort implements FileStoragePort {

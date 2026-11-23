@@ -79,6 +79,13 @@ public class ContentDraftPersistenceAdapter implements DraftRepositoryPort {
     }
 
     @Override
+    public List<ContentDraft> findByTaskId(UUID taskId) {
+        return jpaRepository.findByTaskId(taskId).stream()
+                .map(ContentDraftEntity::toDomain)
+                .toList();
+    }
+
+    @Override
     public List<ContentDraft> findAll() {
         return jpaRepository.findAll().stream()
                 .map(ContentDraftEntity::toDomain)
