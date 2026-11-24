@@ -8,8 +8,14 @@ import com.influencer.content.api.web.dto.PublishPostRequest;
 import com.influencer.content.api.web.dto.PublishedPostDetailResponse;
 import com.influencer.content.api.web.dto.PublishedPostResponse;
 import com.influencer.content.api.web.dto.PostPerformanceResponse;
+import com.influencer.content.api.web.dto.ResolveFlagRequest;
 import com.influencer.content.api.web.dto.RunComplianceCheckRequest;
 import com.influencer.content.core.application.port.in.ManagePostUseCase;
+import com.influencer.content.core.application.port.out.ComplianceFlagResolutionRepositoryPort;
+import com.influencer.content.core.domain.model.ComplianceCheck;
+import com.influencer.content.core.domain.model.ComplianceFlagResolution;
+import com.influencer.content.core.domain.model.ComplianceRuleType;
+import com.influencer.content.core.domain.model.FlagResolution;
 import com.influencer.content.core.domain.model.PlatformType;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -38,9 +44,12 @@ import java.util.UUID;
 public class PublishedPostController {
 
     private final ManagePostUseCase useCase;
+    private final ComplianceFlagResolutionRepositoryPort flagResolutions;
 
-    public PublishedPostController(ManagePostUseCase useCase) {
+    public PublishedPostController(ManagePostUseCase useCase,
+                                   ComplianceFlagResolutionRepositoryPort flagResolutions) {
         this.useCase = useCase;
+        this.flagResolutions = flagResolutions;
     }
 
     /** KOC tao post cho compliance check (khong postUrl). */
@@ -79,6 +88,24 @@ public class PublishedPostController {
         return PublishedPostDetailResponse.from(
                 useCase.getById(null, TokenRoles.userId(jwt), false, id),
                 useCase.checksOf(null, TokenRoles.userId(jwt), false, id));
+    }
+
+    /** Moderator gỡ/giữ cờ vi phạm — trả về post detail kèm resolution. */
+    @PostMapping("/{id}/flag-resolutions")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MODERATOR')")
+    @ResponseStatus(HttpStatus.CREATED)
+    public PublishedPostDetailResponse resolveFlag(@PathVariable UUID id,
+                                                    @Valid @RequestBody ResolveFlagRequest request,
+                                                    @AuthenticationPrincipal Jwt jwt) {
+        useCase.resolveFlag(id,
+                ComplianceRuleType.valueOf(request.ruleType()),
+                TokenRoles.userId(jwt),
+                FlagResolution.valueOf(request.resolution()),
+                request.reason());
+        PublishedPostDetailResponse detail = PublishedPostDetailResponse.from(
+                useCase.getById(null, TokenRoles.userId(jwt), false, id),
+                useCase.checksOf(null, TokenRoles.userId(jwt), false, id));
+        return detail;
     }
 
     /** KOC xac nhan da dang len MXH that (chi goi duoc khi post VERIFIED). */

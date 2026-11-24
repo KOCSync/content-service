@@ -12,20 +12,16 @@ import com.influencer.content.core.domain.model.PostStatus;
 import com.influencer.content.core.domain.model.PublishedPost;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 /**
- * MOCK AI compliance (BR-4.2/4.4) — he thong tu dong chay sau publish.
+ * MOCK AI compliance (BR-4.2/4.4) — deterministic rules, khong phai AI that.
  *
- * <p>Hien tai chua co AI that — mock dua tren rule deterministic de demo duoc
- * ca 2 canh (PASS/INVALID):</p>
- * <ul>
- *   <li>Post da co FAIL o lan check truoc (KOC republish sau sua) -> PASS het
- *       (gia dinh KOC da sua loi).</li>
- *   <li>Draft mediaUrl chua "bad" -> INAPPROPRIATE_CONTENT FAIL (flagReason cu the)
- *       -> post INVALID (BR-4.3). Con lai -> PASS het -> VERIFIED.</li>
- * </ul>
+ * <p>5 rule co ban (BR-4.2) luon chay. 4 rule violation (BR-4.4) chi ghi row khi co FAIL
+ * (MISSING_REQUIRED_ELEMENT, DUPLICATE_CONTENT, UNAUTHORIZED_AI_CONTENT luon PASS -> khong ghi).
+ * INAPPROPRIATE_CONTENT FAIL neu draft mediaUrl chua "bad".</p>
  *
  * <p>Sau nay thay bang AI that chi can doi phan thuc thi trong method nay —
  * port/chu ky GUI event khong doi.</p>
@@ -61,13 +57,19 @@ public class ComplianceService implements RunComplianceUseCase {
                 .map(url -> url.contains("bad"))
                 .orElse(false);
 
-        List<ComplianceCheck> rows = List.of(
-                rule(postId, ComplianceRuleType.MANDATORY_HASHTAG, badContent, now),
-                rule(postId, ComplianceRuleType.BRAND_TAG, false, now),
-                rule(postId, ComplianceRuleType.PROMO_LINK, false, now),
-                rule(postId, ComplianceRuleType.DISCOUNT_CODE, false, now),
-                rule(postId, ComplianceRuleType.PUBLISH_DEADLINE, false, now)
-        );
+        List<ComplianceCheck> rows = new ArrayList<>();
+        rows.add(rule(postId, ComplianceRuleType.MANDATORY_HASHTAG, badContent, now));
+        rows.add(rule(postId, ComplianceRuleType.BRAND_TAG, false, now));
+        rows.add(rule(postId, ComplianceRuleType.PROMO_LINK, false, now));
+        rows.add(rule(postId, ComplianceRuleType.DISCOUNT_CODE, false, now));
+        rows.add(rule(postId, ComplianceRuleType.PUBLISH_DEADLINE, false, now));
+
+        if (badContent) {
+            rows.add(ComplianceCheck.create(postId, ComplianceRuleType.INAPPROPRIATE_CONTENT,
+                    CheckResult.FAIL,
+                    "Mock AI: phat hien noi dung media co dau hieu khong phu hop (mediaUrl chua 'bad')",
+                    now));
+        }
 
         boolean allPass = rows.stream().allMatch(r -> r.getResult() == CheckResult.PASS);
         post.markChecked(allPass ? PostStatus.VERIFIED : PostStatus.INVALID);

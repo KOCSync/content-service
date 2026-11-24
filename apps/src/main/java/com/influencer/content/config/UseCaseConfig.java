@@ -126,6 +126,7 @@ public class UseCaseConfig {
                                         com.influencer.content.core.application.port.out.BatchTransactionPort batchTransactions,
                                         com.influencer.content.core.application.port.out.PostCaptionPort captions,
                                         ContentAuditLogPort auditLog,
+                                        com.influencer.content.core.application.port.out.ComplianceFlagResolutionRepositoryPort flagResolutions,
                                         @Value("${app.post-verification.anomaly-min-age-days:7}")
                                         long anomalyMinAgeDays,
                                         @Value("${app.draft-video.published-days:30}")
@@ -139,7 +140,8 @@ public class UseCaseConfig {
         return new PostService(drafts, posts, checks, kocResolve, eventBus, obligations,
                 registry, shipments, agreements, performance, reputation, auditLog, clock,
                 platformCapabilities, java.time.Duration.ofDays(anomalyMinAgeDays), rateLimiter,
-                batchTransactions, java.time.Duration.ofDays(videoPublishedDays), captions);
+                batchTransactions, java.time.Duration.ofDays(videoPublishedDays), captions,
+                flagResolutions);
     }
 
     @Bean

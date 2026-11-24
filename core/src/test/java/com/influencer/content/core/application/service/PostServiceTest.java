@@ -2,6 +2,7 @@ package com.influencer.content.core.application.service;
 
 import com.influencer.content.core.application.port.in.ManagePostUseCase;
 import com.influencer.content.core.application.port.out.ComplianceCheckRepositoryPort;
+import com.influencer.content.core.application.port.out.ComplianceFlagResolutionRepositoryPort;
 import com.influencer.content.core.application.port.out.ContentAuditLogPort;
 import com.influencer.content.core.application.port.out.DraftRepositoryPort;
 import com.influencer.content.core.application.port.out.EventBusPort;
@@ -15,7 +16,9 @@ import com.influencer.content.core.application.port.out.PlatformVideoQueryPort;
 import com.influencer.content.core.application.port.out.PlatformCapabilityPort;
 import com.influencer.content.core.domain.exception.ConflictException;
 import com.influencer.content.core.domain.exception.OperationNotPermittedException;
+import com.influencer.content.core.domain.model.CheckResult;
 import com.influencer.content.core.domain.model.ComplianceCheck;
+import com.influencer.content.core.domain.model.ComplianceRuleType;
 import com.influencer.content.core.domain.model.ContentDraft;
 import com.influencer.content.core.domain.model.DraftStatus;
 import com.influencer.content.core.domain.model.ObligationStatus;
@@ -1013,6 +1016,13 @@ class PostServiceTest {
 
         @Override public List<ComplianceCheck> saveAll(List<ComplianceCheck> checks) { saved.addAll(checks); return checks; }
         @Override public List<ComplianceCheck> findByPostId(UUID postId) { return List.copyOf(saved); }
+        @Override public java.util.Optional<ComplianceCheck> findLatestFail(UUID postId, ComplianceRuleType ruleType) {
+            return saved.stream()
+                    .filter(c -> c.getPostId().equals(postId)
+                            && c.getRuleType() == ruleType
+                            && c.getResult() == CheckResult.FAIL)
+                    .max(java.util.Comparator.comparing(ComplianceCheck::getCheckedAt));
+        }
     }
 
     private static final class FakeObligationRepo implements ObligationRepositoryPort {

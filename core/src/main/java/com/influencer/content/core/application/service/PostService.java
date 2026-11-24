@@ -13,6 +13,7 @@ import com.influencer.content.core.application.port.out.PlatformCapabilityPort;
 import com.influencer.content.core.application.port.out.PlatformApiRateLimiterPort;
 import com.influencer.content.core.application.port.out.BatchTransactionPort;
 import com.influencer.content.core.application.port.out.CampaignAgreementPort;
+import com.influencer.content.core.application.port.out.ComplianceFlagResolutionRepositoryPort;
 import com.influencer.content.core.domain.exception.BadRequestException;
 import com.influencer.content.core.domain.exception.ConflictException;
 import com.influencer.content.core.domain.exception.DraftNotFoundException;
@@ -21,12 +22,15 @@ import com.influencer.content.core.domain.exception.PostNotFoundException;
 import com.influencer.content.core.domain.exception.SocialVerificationUnavailableException;
 import com.influencer.content.core.domain.exception.OwnershipVerificationException;
 import com.influencer.content.core.domain.exception.VerificationTemporarilyUnavailableException;
-import com.influencer.content.core.domain.model.CheckResult;
 import com.influencer.content.core.domain.model.ComplianceCheck;
+import com.influencer.content.core.domain.model.ComplianceFlagResolution;
+import com.influencer.content.core.domain.model.ComplianceRuleType;
+import com.influencer.content.core.domain.model.CheckResult;
 import com.influencer.content.core.domain.model.ContentAuditEventType;
 import com.influencer.content.core.domain.model.ContentAuditLog;
 import com.influencer.content.core.domain.model.ContentDraft;
 import com.influencer.content.core.domain.model.DraftStatus;
+import com.influencer.content.core.domain.model.FlagResolution;
 import com.influencer.content.core.domain.model.PostStatus;
 import com.influencer.content.core.domain.model.PublishedPost;
 import com.influencer.content.core.domain.model.PlatformType;
@@ -73,6 +77,7 @@ public class PostService implements ManagePostUseCase {
     private final java.time.Duration videoPublishedRetention;
     /** Caption mới nhất của bài, gửi sang AI tính độ hợp ngách. */
     private final com.influencer.content.core.application.port.out.PostCaptionPort captions;
+    private final ComplianceFlagResolutionRepositoryPort flagResolutions;
 
     public PostService(DraftRepositoryPort drafts,
                        PostRepositoryPort posts,
@@ -208,7 +213,31 @@ public class PostService implements ManagePostUseCase {
                        BatchTransactionPort batchTransactions,
                        java.time.Duration videoPublishedRetention,
                        com.influencer.content.core.application.port.out.PostCaptionPort captions) {
+        this(drafts, posts, checks, kocResolve, eventBus, obligations, videoQueries, shipments,
+                agreements, performance, reputation, auditLog, clock, platformCapabilities,
+                anomalyMinimumPostAge, rateLimiter, batchTransactions, videoPublishedRetention,
+                captions, ComplianceFlagResolutionRepositoryPort.NO_OP);
+    }
+
+    public PostService(DraftRepositoryPort drafts, PostRepositoryPort posts,
+                       ComplianceCheckRepositoryPort checks, KocResolvePort kocResolve,
+                       EventBusPort eventBus,
+                       com.influencer.content.core.application.port.out.ObligationRepositoryPort obligations,
+                       java.util.Map<PlatformType, PlatformVideoQueryPort> videoQueries,
+                       com.influencer.content.core.application.port.out.ShipmentRepositoryPort shipments,
+                       CampaignAgreementPort agreements,
+                       com.influencer.content.core.application.port.out.PostPerformanceRepositoryPort performance,
+                       com.influencer.content.core.application.port.out.KocReputationPort reputation,
+                       ContentAuditLogPort auditLog, java.time.Clock clock,
+                       PlatformCapabilityPort platformCapabilities,
+                       java.time.Duration anomalyMinimumPostAge,
+                       PlatformApiRateLimiterPort rateLimiter,
+                       BatchTransactionPort batchTransactions,
+                       java.time.Duration videoPublishedRetention,
+                       com.influencer.content.core.application.port.out.PostCaptionPort captions,
+                       ComplianceFlagResolutionRepositoryPort flagResolutions) {
         this.captions = Objects.requireNonNull(captions, "captions");
+        this.flagResolutions = Objects.requireNonNull(flagResolutions, "flagResolutions");
         this.drafts = drafts;
         this.posts = posts;
         this.checks = checks;
@@ -403,6 +432,56 @@ public class PostService implements ManagePostUseCase {
                 ContentAuditLog.json("rules", commands.size(), "allPass", allPass),
                 clock.instant()));
         return checks.saveAll(rows);
+    }
+
+    @Override
+    public ComplianceFlagResolution resolveFlag(UUID postId, ComplianceRuleType ruleType,
+                                                  UUID moderatorId, FlagResolution resolution,
+                                                  String reason) {
+        Objects.requireNonNull(postId, "postId");
+        Objects.requireNonNull(ruleType, "ruleType");
+        Objects.requireNonNull(moderatorId, "moderatorId");
+        Objects.requireNonNull(resolution, "resolution");
+        Instant now = clock.instant();
+
+        ComplianceFlagResolution saved = flagResolutions.save(
+                ComplianceFlagResolution.create(postId, ruleType, moderatorId, resolution, reason, now));
+
+        ComplianceCheck latestFail = checks.findLatestFail(postId, ruleType).orElse(null);
+
+        boolean currentlyHasOpenFlag = latestFail != null
+                && (saved.getResolvedAt() == null || saved.getResolvedAt().isBefore(latestFail.getCheckedAt()));
+
+        if (resolution == FlagResolution.UPHELD) {
+            PublishedPost post = requirePost(postId);
+            post.markChecked(PostStatus.INVALID);
+            posts.save(post);
+        } else if (resolution == FlagResolution.OVERRULED) {
+            if (!currentlyHasOpenFlag) {
+                boolean anyOpenFlag = checks.findByPostId(postId).stream()
+                        .filter(c -> c.getResult() == CheckResult.FAIL)
+                        .anyMatch(c -> {
+                            ComplianceFlagResolution latest = flagResolutions
+                                    .findLatest(postId, c.getRuleType()).orElse(null);
+                            return latest == null || latest.getResolvedAt().isBefore(c.getCheckedAt());
+                        });
+                if (!anyOpenFlag) {
+                    PublishedPost post = requirePost(postId);
+                    post.markChecked(PostStatus.VERIFIED);
+                    posts.save(post);
+                }
+            }
+        }
+
+        auditLog.append(ContentAuditLog.append(null, null,
+                ContentAuditLog.ENTITY_POST, postId,
+                ContentAuditEventType.POST_FLAG_RESOLVED,
+                null,
+                resolution.name(),
+                moderatorId,
+                ContentAuditLog.json("ruleType", ruleType, "reason", reason),
+                clock.instant()));
+        return saved;
     }
 
     @Override

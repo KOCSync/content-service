@@ -3,8 +3,11 @@ package com.influencer.content.api.web;
 import com.influencer.content.api.security.SecurityConfig;
 import com.influencer.content.api.security.WebSecurityProperties;
 import com.influencer.content.core.application.port.in.ManagePostUseCase;
+import com.influencer.content.core.application.port.out.ComplianceFlagResolutionRepositoryPort;
 import com.influencer.content.core.domain.model.ComplianceCheck;
+import com.influencer.content.core.domain.model.ComplianceFlagResolution;
 import com.influencer.content.core.domain.model.ComplianceRuleType;
+import com.influencer.content.core.domain.model.FlagResolution;
 import com.influencer.content.core.domain.model.PlatformType;
 import com.influencer.content.core.domain.model.PostStatus;
 import com.influencer.content.core.domain.model.PublishedPost;
@@ -60,6 +63,11 @@ class PublishedPostControllerTest {
         @Bean
         FakePostUseCase fakePostUseCase() {
             return new FakePostUseCase();
+        }
+
+        @Bean
+        ComplianceFlagResolutionRepositoryPort flagResolutionRepo() {
+            return ComplianceFlagResolutionRepositoryPort.NO_OP;
         }
     }
 
@@ -365,6 +373,13 @@ class PublishedPostControllerTest {
             capturedFinalVerifyCampaignId = campaignId;
             capturedFinalVerifyKeyword = keyword;
             return new FinalVerifyResult(2, 1, 1, 0);
+        }
+
+        @Override
+        public ComplianceFlagResolution resolveFlag(UUID postId, ComplianceRuleType ruleType,
+                                                     UUID moderatorId, FlagResolution resolution,
+                                                     String reason) {
+            return null;
         }
     }
 }

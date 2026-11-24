@@ -1,8 +1,10 @@
 package com.influencer.content.core.application.port.in;
 
 import com.influencer.content.core.domain.model.ComplianceCheck;
+import com.influencer.content.core.domain.model.ComplianceFlagResolution;
 import com.influencer.content.core.domain.model.ComplianceRuleType;
 import com.influencer.content.core.domain.model.CheckResult;
+import com.influencer.content.core.domain.model.FlagResolution;
 import com.influencer.content.core.domain.model.PlatformType;
 import com.influencer.content.core.domain.model.PostPerformanceSnapshot;
 import com.influencer.content.core.domain.model.PublishedPost;
@@ -52,6 +54,10 @@ public interface ManagePostUseCase {
 
     /** Ghi kết quả AI check — post chuyển VERIFIED (đủ điều kiện) hoặc INVALID (BR-4.3). */
     List<ComplianceCheck> runComplianceCheck(UUID postId, List<CheckCommand> commands);
+
+    /** Moderator gỡ/giữ cờ vi phạm — post chuyển INVALID/VERIFIED nếu trạng thái thay đổi. */
+    ComplianceFlagResolution resolveFlag(UUID postId, ComplianceRuleType ruleType,
+                                          UUID moderatorId, FlagResolution resolution, String reason);
 
     List<PublishedPost> list(UUID businessId, UUID callerUserId, boolean isKoc, UUID campaignId);
 
