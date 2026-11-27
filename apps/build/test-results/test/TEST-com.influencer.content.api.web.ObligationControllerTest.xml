@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.influencer.content.api.web.ObligationControllerTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-11-23T14:25:58.201Z" hostname="MAY01" time="0.113">
+<testsuite name="com.influencer.content.api.web.ObligationControllerTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-11-27T12:14:50.004Z" hostname="MAY01" time="0.095">
   <properties/>
-  <testcase name="getById_koc_truyenIsKocVaBusinessNull()" classname="com.influencer.content.api.web.ObligationControllerTest" time="0.026"/>
+  <testcase name="getById_koc_truyenIsKocVaBusinessNull()" classname="com.influencer.content.api.web.ObligationControllerTest" time="0.022"/>
   <testcase name="mine_khongDangNhap_tra401()" classname="com.influencer.content.api.web.ObligationControllerTest" time="0.01"/>
   <testcase name="getById_admin_khongLocTenant()" classname="com.influencer.content.api.web.ObligationControllerTest" time="0.008"/>
-  <testcase name="getById_thieuClaim_tra403()" classname="com.influencer.content.api.web.ObligationControllerTest" time="0.016"/>
-  <testcase name="mine_business_biChan403()" classname="com.influencer.content.api.web.ObligationControllerTest" time="0.01"/>
-  <testcase name="mine_koc_truyenUserIdVaTraDanhSach()" classname="com.influencer.content.api.web.ObligationControllerTest" time="0.013"/>
-  <testcase name="getById_business_truyenClaimVaIsKocFalse()" classname="com.influencer.content.api.web.ObligationControllerTest" time="0.021"/>
-  <system-out><![CDATA[2026-11-23T21:25:57.252+07:00  INFO 22260 --- [    Test worker] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.influencer.content.ContentApplication for test class com.influencer.content.api.web.ObligationControllerTest
+  <testcase name="getById_thieuClaim_tra403()" classname="com.influencer.content.api.web.ObligationControllerTest" time="0.014"/>
+  <testcase name="mine_business_biChan403()" classname="com.influencer.content.api.web.ObligationControllerTest" time="0.009"/>
+  <testcase name="mine_koc_truyenUserIdVaTraDanhSach()" classname="com.influencer.content.api.web.ObligationControllerTest" time="0.016"/>
+  <testcase name="getById_business_truyenClaimVaIsKocFalse()" classname="com.influencer.content.api.web.ObligationControllerTest" time="0.008"/>
+  <system-out><![CDATA[2026-11-27T19:14:49.308+07:00  INFO 26344 --- [    Test worker] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.influencer.content.ContentApplication for test class com.influencer.content.api.web.ObligationControllerTest
 
   .   ____          _            __ _ _
  /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
@@ -19,12 +19,12 @@
 
  :: Spring Boot ::                (v3.5.3)
 
-2026-11-23T21:25:57.308+07:00  INFO 22260 --- [    Test worker] c.i.c.api.web.ObligationControllerTest   : Starting ObligationControllerTest using Java 21.0.12.1 with PID 22260 (started by Thanh An in D:\AI_POWERED_INFLUENCER_MARKETING_CAMPAIGN\content-service\apps)
-2026-11-23T21:25:57.310+07:00  INFO 22260 --- [    Test worker] c.i.c.api.web.ObligationControllerTest   : No active profile set, falling back to 1 default profile: "default"
-2026-11-23T21:25:58.180+07:00  INFO 22260 --- [    Test worker] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
-2026-11-23T21:25:58.180+07:00  INFO 22260 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
-2026-11-23T21:25:58.180+07:00  INFO 22260 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 0 ms
-2026-11-23T21:25:58.196+07:00  INFO 22260 --- [    Test worker] c.i.c.api.web.ObligationControllerTest   : Started ObligationControllerTest in 0.935 seconds (process running for 25.346)
+2026-11-27T19:14:49.353+07:00  INFO 26344 --- [    Test worker] c.i.c.api.web.ObligationControllerTest   : Starting ObligationControllerTest using Java 21.0.12.1 with PID 26344 (started by Thanh An in D:\AI_POWERED_INFLUENCER_MARKETING_CAMPAIGN\content-service\apps)
+2026-11-27T19:14:49.353+07:00  INFO 26344 --- [    Test worker] c.i.c.api.web.ObligationControllerTest   : No active profile set, falling back to 1 default profile: "default"
+2026-11-27T19:14:49.987+07:00  INFO 26344 --- [    Test worker] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-11-27T19:14:49.987+07:00  INFO 26344 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-11-27T19:14:49.989+07:00  INFO 26344 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+2026-11-27T19:14:50.001+07:00  INFO 26344 --- [    Test worker] c.i.c.api.web.ObligationControllerTest   : Started ObligationControllerTest in 0.684 seconds (process running for 13.369)
 ]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

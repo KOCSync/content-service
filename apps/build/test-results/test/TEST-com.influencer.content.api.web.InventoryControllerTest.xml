@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.influencer.content.api.web.InventoryControllerTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-11-23T14:25:57.026Z" hostname="MAY01" time="0.22">
+<testsuite name="com.influencer.content.api.web.InventoryControllerTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-11-27T12:14:49.105Z" hostname="MAY01" time="0.194">
   <properties/>
-  <testcase name="delete_thieuClaim_tra403()" classname="com.influencer.content.api.web.InventoryControllerTest" time="0.038"/>
-  <testcase name="create_business_ganTenantVaoUseCase()" classname="com.influencer.content.api.web.InventoryControllerTest" time="0.08"/>
-  <testcase name="list_business_truyenClaim()" classname="com.influencer.content.api.web.InventoryControllerTest" time="0.024"/>
-  <testcase name="update_business_truyenClaimVaSoLuong()" classname="com.influencer.content.api.web.InventoryControllerTest" time="0.023"/>
-  <testcase name="create_koc_biChan403()" classname="com.influencer.content.api.web.InventoryControllerTest" time="0.013"/>
-  <testcase name="list_admin_khongLocTenant()" classname="com.influencer.content.api.web.InventoryControllerTest" time="0.01"/>
-  <testcase name="create_thieuClaim_tra403()" classname="com.influencer.content.api.web.InventoryControllerTest" time="0.013"/>
-  <testcase name="delete_business_tra204VaTruyenClaim()" classname="com.influencer.content.api.web.InventoryControllerTest" time="0.009"/>
-  <system-out><![CDATA[2026-11-23T21:25:55.480+07:00  INFO 22260 --- [    Test worker] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.influencer.content.ContentApplication for test class com.influencer.content.api.web.InventoryControllerTest
+  <testcase name="delete_thieuClaim_tra403()" classname="com.influencer.content.api.web.InventoryControllerTest" time="0.028"/>
+  <testcase name="create_business_ganTenantVaoUseCase()" classname="com.influencer.content.api.web.InventoryControllerTest" time="0.065"/>
+  <testcase name="list_business_truyenClaim()" classname="com.influencer.content.api.web.InventoryControllerTest" time="0.019"/>
+  <testcase name="update_business_truyenClaimVaSoLuong()" classname="com.influencer.content.api.web.InventoryControllerTest" time="0.019"/>
+  <testcase name="create_koc_biChan403()" classname="com.influencer.content.api.web.InventoryControllerTest" time="0.012"/>
+  <testcase name="list_admin_khongLocTenant()" classname="com.influencer.content.api.web.InventoryControllerTest" time="0.013"/>
+  <testcase name="create_thieuClaim_tra403()" classname="com.influencer.content.api.web.InventoryControllerTest" time="0.016"/>
+  <testcase name="delete_business_tra204VaTruyenClaim()" classname="com.influencer.content.api.web.InventoryControllerTest" time="0.012"/>
+  <system-out><![CDATA[2026-11-27T19:14:48.168+07:00  INFO 26344 --- [    Test worker] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.influencer.content.ContentApplication for test class com.influencer.content.api.web.InventoryControllerTest
 
   .   ____          _            __ _ _
  /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
@@ -20,12 +20,12 @@
 
  :: Spring Boot ::                (v3.5.3)
 
-2026-11-23T21:25:55.552+07:00  INFO 22260 --- [    Test worker] c.i.c.api.web.InventoryControllerTest    : Starting InventoryControllerTest using Java 21.0.12.1 with PID 22260 (started by Thanh An in D:\AI_POWERED_INFLUENCER_MARKETING_CAMPAIGN\content-service\apps)
-2026-11-23T21:25:55.552+07:00  INFO 22260 --- [    Test worker] c.i.c.api.web.InventoryControllerTest    : No active profile set, falling back to 1 default profile: "default"
-2026-11-23T21:25:56.992+07:00  INFO 22260 --- [    Test worker] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
-2026-11-23T21:25:56.994+07:00  INFO 22260 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
-2026-11-23T21:25:56.996+07:00  INFO 22260 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
-2026-11-23T21:25:57.017+07:00  INFO 22260 --- [    Test worker] c.i.c.api.web.InventoryControllerTest    : Started InventoryControllerTest in 1.531 seconds (process running for 24.165)
+2026-11-27T19:14:48.221+07:00  INFO 26344 --- [    Test worker] c.i.c.api.web.InventoryControllerTest    : Starting InventoryControllerTest using Java 21.0.12.1 with PID 26344 (started by Thanh An in D:\AI_POWERED_INFLUENCER_MARKETING_CAMPAIGN\content-service\apps)
+2026-11-27T19:14:48.222+07:00  INFO 26344 --- [    Test worker] c.i.c.api.web.InventoryControllerTest    : No active profile set, falling back to 1 default profile: "default"
+2026-11-27T19:14:49.084+07:00  INFO 26344 --- [    Test worker] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-11-27T19:14:49.084+07:00  INFO 26344 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-11-27T19:14:49.085+07:00  INFO 26344 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+2026-11-27T19:14:49.099+07:00  INFO 26344 --- [    Test worker] c.i.c.api.web.InventoryControllerTest    : Started InventoryControllerTest in 0.925 seconds (process running for 12.467)
 ]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

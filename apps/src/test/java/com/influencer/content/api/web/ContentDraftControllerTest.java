@@ -321,6 +321,12 @@ class ContentDraftControllerTest {
             capturedDraftId = draftId;
             return draft;
         }
+
+        @Override
+        public ContentDraft submitFromUpload(UUID callerUserId, SubmitFromUploadCommand command) {
+            capturedUserId = callerUserId;
+            return draft;
+        }
     }
 
     // ===== presigned upload-url + complete =====

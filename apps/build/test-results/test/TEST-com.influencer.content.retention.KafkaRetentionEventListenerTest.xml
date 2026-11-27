@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.influencer.content.retention.KafkaRetentionEventListenerTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-11-23T14:26:02.869Z" hostname="MAY01" time="0.263">
+<testsuite name="com.influencer.content.retention.KafkaRetentionEventListenerTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-11-27T12:14:54.690Z" hostname="MAY01" time="0.268">
   <properties/>
-  <testcase name="campaignEventMoiDuocXuLy()" classname="com.influencer.content.retention.KafkaRetentionEventListenerTest" time="0.211"/>
-  <testcase name="eventKocXoaDuocXuLy()" classname="com.influencer.content.retention.KafkaRetentionEventListenerTest" time="0.012"/>
-  <testcase name="eventTrungTuHaiDuongBiInboxBoQua()" classname="com.influencer.content.retention.KafkaRetentionEventListenerTest" time="0.009"/>
-  <testcase name="keyLaXeDuocChuyenSangXuLyLoi()" classname="com.influencer.content.retention.KafkaRetentionEventListenerTest" time="0.017"/>
-  <system-out><![CDATA[2026-11-23T21:26:03.017+07:00  INFO 22260 --- [    Test worker] c.i.c.r.KafkaRetentionEventListener      : Processed: eventId=649eb4b2-d2ed-47bb-91f4-9b62a3adbf87 type=CAMPAIGN_TERMINAL source=kafka
-2026-11-23T21:26:03.099+07:00  INFO 22260 --- [    Test worker] c.i.c.r.KafkaRetentionEventListener      : Processed: eventId=9f697235-8d1b-4d6b-977b-17031946688f type=KOC_PROFILE_DELETED source=kafka
-2026-11-23T21:26:03.109+07:00  INFO 22260 --- [    Test worker] c.i.c.r.KafkaRetentionEventListener      : Processed: eventId=40b91354-ba9e-4f06-8fb4-e1074d16ebe3 type=CAMPAIGN_TERMINAL source=kafka
-2026-11-23T21:26:03.113+07:00  INFO 22260 --- [    Test worker] c.i.c.r.KafkaRetentionEventListener      : Dedupe: eventId=40b91354-ba9e-4f06-8fb4-e1074d16ebe3 type=CAMPAIGN_TERMINAL source=kafka (bo qua luong den lap)
+  <testcase name="campaignEventMoiDuocXuLy()" classname="com.influencer.content.retention.KafkaRetentionEventListenerTest" time="0.214"/>
+  <testcase name="eventKocXoaDuocXuLy()" classname="com.influencer.content.retention.KafkaRetentionEventListenerTest" time="0.006"/>
+  <testcase name="eventTrungTuHaiDuongBiInboxBoQua()" classname="com.influencer.content.retention.KafkaRetentionEventListenerTest" time="0.016"/>
+  <testcase name="keyLaXeDuocChuyenSangXuLyLoi()" classname="com.influencer.content.retention.KafkaRetentionEventListenerTest" time="0.015"/>
+  <system-out><![CDATA[2026-11-27T19:14:54.844+07:00  INFO 26344 --- [    Test worker] c.i.c.r.KafkaRetentionEventListener      : Processed: eventId=08d4b3dc-06d9-4bda-bc9d-76bb027f0fa8 type=CAMPAIGN_TERMINAL source=kafka
+2026-11-27T19:14:54.920+07:00  INFO 26344 --- [    Test worker] c.i.c.r.KafkaRetentionEventListener      : Processed: eventId=4c26ea88-6790-4aeb-a49e-fa6b446b6b00 type=KOC_PROFILE_DELETED source=kafka
+2026-11-27T19:14:54.934+07:00  INFO 26344 --- [    Test worker] c.i.c.r.KafkaRetentionEventListener      : Processed: eventId=ce18ae80-0f01-4e9c-941b-309b589d889d type=CAMPAIGN_TERMINAL source=kafka
+2026-11-27T19:14:54.938+07:00  INFO 26344 --- [    Test worker] c.i.c.r.KafkaRetentionEventListener      : Dedupe: eventId=ce18ae80-0f01-4e9c-941b-309b589d889d type=CAMPAIGN_TERMINAL source=kafka (bo qua luong den lap)
 ]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

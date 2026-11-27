@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.influencer.content.api.web.CampaignKpiControllerTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-23T14:25:51.532Z" hostname="MAY01" time="1.231">
+<testsuite name="com.influencer.content.api.web.CampaignKpiControllerTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-27T12:14:45.332Z" hostname="MAY01" time="0.8">
   <properties/>
-  <testcase name="refreshKpi_koc_biChan403()" classname="com.influencer.content.api.web.CampaignKpiControllerTest" time="0.706"/>
-  <testcase name="getKpi_koc_biChan403()" classname="com.influencer.content.api.web.CampaignKpiControllerTest" time="0.025"/>
-  <testcase name="getKpi_chuaCo_tra204()" classname="com.influencer.content.api.web.CampaignKpiControllerTest" time="0.111"/>
-  <testcase name="refreshKpi_rateLimited_tra429VaRetryAfter()" classname="com.influencer.content.api.web.CampaignKpiControllerTest" time="0.21"/>
-  <testcase name="getKpi_business_coKpi_tra200VaJson()" classname="com.influencer.content.api.web.CampaignKpiControllerTest" time="0.098"/>
-  <testcase name="refreshKpi_business_tra200()" classname="com.influencer.content.api.web.CampaignKpiControllerTest" time="0.042"/>
-  <system-out><![CDATA[21:25:37.443 [Test worker] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.influencer.content.api.web.CampaignKpiControllerTest]: CampaignKpiControllerTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
-21:25:38.060 [Test worker] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.influencer.content.ContentApplication for test class com.influencer.content.api.web.CampaignKpiControllerTest
+  <testcase name="refreshKpi_koc_biChan403()" classname="com.influencer.content.api.web.CampaignKpiControllerTest" time="0.465"/>
+  <testcase name="getKpi_koc_biChan403()" classname="com.influencer.content.api.web.CampaignKpiControllerTest" time="0.02"/>
+  <testcase name="getKpi_chuaCo_tra204()" classname="com.influencer.content.api.web.CampaignKpiControllerTest" time="0.084"/>
+  <testcase name="refreshKpi_rateLimited_tra429VaRetryAfter()" classname="com.influencer.content.api.web.CampaignKpiControllerTest" time="0.145"/>
+  <testcase name="getKpi_business_coKpi_tra200VaJson()" classname="com.influencer.content.api.web.CampaignKpiControllerTest" time="0.05"/>
+  <testcase name="refreshKpi_business_tra200()" classname="com.influencer.content.api.web.CampaignKpiControllerTest" time="0.021"/>
+  <system-out><![CDATA[19:14:38.138 [Test worker] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.influencer.content.api.web.CampaignKpiControllerTest]: CampaignKpiControllerTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+19:14:38.441 [Test worker] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.influencer.content.ContentApplication for test class com.influencer.content.api.web.CampaignKpiControllerTest
 
   .   ____          _            __ _ _
  /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
@@ -19,12 +19,12 @@
 
  :: Spring Boot ::                (v3.5.3)
 
-2026-11-23T21:25:39.599+07:00  INFO 22260 --- [    Test worker] c.i.c.api.web.CampaignKpiControllerTest  : Starting CampaignKpiControllerTest using Java 21.0.12.1 with PID 22260 (started by Thanh An in D:\AI_POWERED_INFLUENCER_MARKETING_CAMPAIGN\content-service\apps)
-2026-11-23T21:25:39.599+07:00  INFO 22260 --- [    Test worker] c.i.c.api.web.CampaignKpiControllerTest  : No active profile set, falling back to 1 default profile: "default"
-2026-11-23T21:25:51.441+07:00  INFO 22260 --- [    Test worker] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
-2026-11-23T21:25:51.441+07:00  INFO 22260 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
-2026-11-23T21:25:51.447+07:00  INFO 22260 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 4 ms
-2026-11-23T21:25:51.515+07:00  INFO 22260 --- [    Test worker] c.i.c.api.web.CampaignKpiControllerTest  : Started CampaignKpiControllerTest in 13.172 seconds (process running for 18.662)
+2026-11-27T19:14:39.134+07:00  INFO 26344 --- [    Test worker] c.i.c.api.web.CampaignKpiControllerTest  : Starting CampaignKpiControllerTest using Java 21.0.12.1 with PID 26344 (started by Thanh An in D:\AI_POWERED_INFLUENCER_MARKETING_CAMPAIGN\content-service\apps)
+2026-11-27T19:14:39.136+07:00  INFO 26344 --- [    Test worker] c.i.c.api.web.CampaignKpiControllerTest  : No active profile set, falling back to 1 default profile: "default"
+2026-11-27T19:14:45.244+07:00  INFO 26344 --- [    Test worker] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-11-27T19:14:45.245+07:00  INFO 26344 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-11-27T19:14:45.248+07:00  INFO 26344 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 3 ms
+2026-11-27T19:14:45.313+07:00  INFO 26344 --- [    Test worker] c.i.c.api.web.CampaignKpiControllerTest  : Started CampaignKpiControllerTest in 6.759 seconds (process running for 8.682)
 ]]></system-out>
   <system-err><![CDATA[Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
 WARNING: A Java agent has been loaded dynamically (C:\Users\Thanh An\.gradle\caches\modules-2\files-2.1\net.bytebuddy\byte-buddy-agent\1.17.6\17b32fd9f57deef02842f7f05abc4ad8127fe34e\byte-buddy-agent-1.17.6.jar)

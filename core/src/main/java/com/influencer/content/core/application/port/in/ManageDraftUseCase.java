@@ -16,6 +16,10 @@ public interface ManageDraftUseCase {
     record SubmitCommand(UUID campaignId, UUID taskId, byte[] fileData, String filename, String contentType) {
     }
 
+    /** Nộp draft qua upload-service: FE upload file lên Cloudinary trước, gửi fileId. */
+    record SubmitFromUploadCommand(UUID campaignId, UUID taskId, UUID fileId) {
+    }
+
     record ResubmitCommand(String mediaUrl) {
     }
 
@@ -32,6 +36,9 @@ public interface ManageDraftUseCase {
 
     /** KOC nộp draft — chỉ khi campaign đã có shipment và KOC đã DELIVERED (BR-3.2). */
     ContentDraft submit(UUID callerUserId, SubmitCommand command);
+
+    /** KOC nộp draft qua upload-service (Cloudinary). */
+    ContentDraft submitFromUpload(UUID callerUserId, SubmitFromUploadCommand command);
 
     /** KOC gửi lại một draft REVISION_REQUESTED thành row/version mới có lineage. */
     ContentDraft resubmit(UUID callerUserId, UUID previousDraftId, ResubmitCommand command);

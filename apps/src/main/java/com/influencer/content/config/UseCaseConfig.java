@@ -20,6 +20,7 @@ import com.influencer.content.core.application.port.out.DraftRepositoryPort;
 import com.influencer.content.core.application.port.out.EventBusPort;
 import com.influencer.content.core.application.port.out.FeedbackRepositoryPort;
 import com.influencer.content.core.application.port.out.FileStoragePort;
+import com.influencer.content.core.application.port.out.FileUploadServicePort;
 import com.influencer.content.core.application.port.out.InventoryRepositoryPort;
 import com.influencer.content.core.application.port.out.KocResolvePort;
 import com.influencer.content.core.application.port.out.KpiRepositoryPort;
@@ -85,11 +86,12 @@ public class UseCaseConfig {
                                           KocResolvePort kocResolve,
                                           CampaignAgreementPort agreements,
                                           FileStoragePort fileStorage,
+                                          FileUploadServicePort fileUploadService,
                                           VirusScanPort virusScan,
                                           ContentAuditLogPort auditLog,
                                           @Value("${app.draft-video.inactivity-days:90}") long inactivityDays) {
         return new DraftService(drafts, feedbacks, shipments, kocResolve, agreements, fileStorage,
-                virusScan, auditLog, java.time.Duration.ofDays(inactivityDays));
+                fileUploadService, virusScan, auditLog, java.time.Duration.ofDays(inactivityDays));
     }
 
     /** Scheduler video retention dùng riêng port này (service rieng, khong danh nhau bean). */

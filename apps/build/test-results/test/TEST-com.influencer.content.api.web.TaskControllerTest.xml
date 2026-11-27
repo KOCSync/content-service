@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.influencer.content.api.web.TaskControllerTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-11-23T14:26:01.722Z" hostname="MAY01" time="0.233">
+<testsuite name="com.influencer.content.api.web.TaskControllerTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-11-27T12:14:53.639Z" hostname="MAY01" time="0.086">
   <properties/>
-  <testcase name="kocXemMine_traVeTaskList()" classname="com.influencer.content.api.web.TaskControllerTest" time="0.174"/>
-  <testcase name="phanTrang_macDinh0_20()" classname="com.influencer.content.api.web.TaskControllerTest" time="0.022"/>
-  <testcase name="locTheoCampaign_traVeSubset()" classname="com.influencer.content.api.web.TaskControllerTest" time="0.012"/>
-  <system-out><![CDATA[2026-11-23T21:26:00.573+07:00  INFO 22260 --- [    Test worker] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.influencer.content.ContentApplication for test class com.influencer.content.api.web.TaskControllerTest
+  <testcase name="kocXemMine_traVeTaskList()" classname="com.influencer.content.api.web.TaskControllerTest" time="0.052"/>
+  <testcase name="phanTrang_macDinh0_20()" classname="com.influencer.content.api.web.TaskControllerTest" time="0.01"/>
+  <testcase name="locTheoCampaign_traVeSubset()" classname="com.influencer.content.api.web.TaskControllerTest" time="0.02"/>
+  <system-out><![CDATA[2026-11-27T19:14:52.584+07:00  INFO 26344 --- [    Test worker] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.influencer.content.ContentApplication for test class com.influencer.content.api.web.TaskControllerTest
 
   .   ____          _            __ _ _
  /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
@@ -15,12 +15,12 @@
 
  :: Spring Boot ::                (v3.5.3)
 
-2026-11-23T21:26:00.623+07:00  INFO 22260 --- [    Test worker] c.i.content.api.web.TaskControllerTest   : Starting TaskControllerTest using Java 21.0.12.1 with PID 22260 (started by Thanh An in D:\AI_POWERED_INFLUENCER_MARKETING_CAMPAIGN\content-service\apps)
-2026-11-23T21:26:00.623+07:00  INFO 22260 --- [    Test worker] c.i.content.api.web.TaskControllerTest   : No active profile set, falling back to 1 default profile: "default"
-2026-11-23T21:26:01.590+07:00  INFO 22260 --- [    Test worker] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
-2026-11-23T21:26:01.605+07:00  INFO 22260 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
-2026-11-23T21:26:01.689+07:00  INFO 22260 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
-2026-11-23T21:26:01.708+07:00  INFO 22260 --- [    Test worker] c.i.content.api.web.TaskControllerTest   : Started TaskControllerTest in 1.125 seconds (process running for 28.855)
+2026-11-27T19:14:52.634+07:00  INFO 26344 --- [    Test worker] c.i.content.api.web.TaskControllerTest   : Starting TaskControllerTest using Java 21.0.12.1 with PID 26344 (started by Thanh An in D:\AI_POWERED_INFLUENCER_MARKETING_CAMPAIGN\content-service\apps)
+2026-11-27T19:14:52.635+07:00  INFO 26344 --- [    Test worker] c.i.content.api.web.TaskControllerTest   : No active profile set, falling back to 1 default profile: "default"
+2026-11-27T19:14:53.570+07:00  INFO 26344 --- [    Test worker] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-11-27T19:14:53.573+07:00  INFO 26344 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-11-27T19:14:53.587+07:00  INFO 26344 --- [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 5 ms
+2026-11-27T19:14:53.632+07:00  INFO 26344 --- [    Test worker] c.i.content.api.web.TaskControllerTest   : Started TaskControllerTest in 1.043 seconds (process running for 17.0)
 ]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

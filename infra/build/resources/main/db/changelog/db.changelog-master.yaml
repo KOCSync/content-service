@@ -53,3 +53,5 @@ databaseChangeLog:
       file: db/changelog/changes/027-ai-scoring-sync.xml
   - include:
       file: db/changelog/changes/027-draft-submitted-task-unique.yaml
+  - include:
+      file: db/changelog/changes/028-compliance-flag-resolutions.yaml

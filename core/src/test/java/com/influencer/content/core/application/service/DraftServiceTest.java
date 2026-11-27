@@ -6,6 +6,7 @@ import com.influencer.content.core.application.port.out.ContentAuditLogPort;
 import com.influencer.content.core.application.port.out.DraftRepositoryPort;
 import com.influencer.content.core.application.port.out.FeedbackRepositoryPort;
 import com.influencer.content.core.application.port.out.FileStoragePort;
+import com.influencer.content.core.application.port.out.FileUploadServicePort;
 import com.influencer.content.core.application.port.out.KocResolvePort;
 import com.influencer.content.core.application.port.out.ShipmentRepositoryPort;
 import com.influencer.content.core.application.port.out.VirusScanPort;
@@ -53,12 +54,13 @@ class DraftServiceTest {
     private final FakeKocResolve kocResolve = new FakeKocResolve(USER_ID, KOC_ID);
     private final FakeAgreementPort agreements = new FakeAgreementPort();
     private final FakeFileStoragePort fileStorage = new FakeFileStoragePort();
+    private final FakeFileUploadService fileUploadService = new FakeFileUploadService();
     private final FakeVirusScan virusScan = new FakeVirusScan();
     private final FakeAuditLog auditLog = new FakeAuditLog();
 
     private ManageDraftUseCase service() {
         return new DraftService(drafts, feedbacks, shipments, kocResolve, agreements, fileStorage,
-                virusScan, auditLog);
+                fileUploadService, virusScan, auditLog);
     }
 
     /** Video mẫu có chữ ký MP4 hợp lệ (ftyp + major brand isom). */
@@ -752,5 +754,14 @@ class DraftServiceTest {
     private static final class FakeAuditLog implements ContentAuditLogPort {
         final java.util.ArrayList<ContentAuditLog> logs = new java.util.ArrayList<>();
         @Override public void append(ContentAuditLog log) { logs.add(log); }
+    }
+
+    /** Không dùng trong test hiện tại — mock đơn giản. */
+    private static final class FakeFileUploadService implements FileUploadServicePort {
+        @Override
+        public UploadedFileInfo getAttachedFile(UUID fileId, UUID kocId, UUID campaignId) {
+            return new UploadedFileInfo(fileId, "https://cdn.example.com/task_image.jpg",
+                    "image.jpg", "image/jpeg", 102400);
+        }
     }
 }

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.influencer.content.scheduler.DraftVideoCleanupSchedulerTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-11-23T14:26:06.946Z" hostname="MAY01" time="0.159">
+<testsuite name="com.influencer.content.scheduler.DraftVideoCleanupSchedulerTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-11-27T12:14:58.817Z" hostname="MAY01" time="0.191">
   <properties/>
-  <testcase name="diQuaTatCaTrangKeysetMoiBatchMotTransaction()" classname="com.influencer.content.scheduler.DraftVideoCleanupSchedulerTest" time="0.159"/>
-  <system-out><![CDATA[2026-11-23T21:26:07.100+07:00  INFO 22260 --- [    Test worker] c.i.c.s.DraftVideoCleanupScheduler       : Video retention run: mode=DRY_RUN, scanned=3, removed=0, failed=0
+  <testcase name="diQuaTatCaTrangKeysetMoiBatchMotTransaction()" classname="com.influencer.content.scheduler.DraftVideoCleanupSchedulerTest" time="0.191"/>
+  <system-out><![CDATA[2026-11-27T19:14:59.003+07:00  INFO 26344 --- [    Test worker] c.i.c.s.DraftVideoCleanupScheduler       : Video retention run: mode=DRY_RUN, scanned=3, removed=0, failed=0
 ]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.influencer.content.retention.RetentionKafkaConfigContextTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-11-23T14:26:03.192Z" hostname="MAY01" time="0.824">
+<testsuite name="com.influencer.content.retention.RetentionKafkaConfigContextTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-11-27T12:14:55.015Z" hostname="MAY01" time="0.827">
   <properties/>
-  <testcase name="khiBatProperty_contextKhongCrashMacDuKhongCoBroker()" classname="com.influencer.content.retention.RetentionKafkaConfigContextTest" time="0.749"/>
-  <testcase name="khiKhongSetProperty_cacBeanKafkaKhongTonTai()" classname="com.influencer.content.retention.RetentionKafkaConfigContextTest" time="0.068"/>
+  <testcase name="khiBatProperty_contextKhongCrashMacDuKhongCoBroker()" classname="com.influencer.content.retention.RetentionKafkaConfigContextTest" time="0.737"/>
+  <testcase name="khiKhongSetProperty_cacBeanKafkaKhongTonTai()" classname="com.influencer.content.retention.RetentionKafkaConfigContextTest" time="0.081"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

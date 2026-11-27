@@ -15,6 +15,7 @@ import com.influencer.content.core.domain.model.ContentDraft;
 import com.influencer.content.core.domain.model.DraftStatus;
 import com.influencer.content.core.domain.model.FeedbackDecision;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -42,6 +43,10 @@ import java.util.UUID;
  * Không có DELETE bản ghi draft (BR-3.4 — append version). Video draft có riêng
  * DELETE /{id}/video (KOC, chưa APPROVED) theo chính sách lưu trữ + GDPR.
  */
+/** Request body cho submit draft qua upload-service (fileId thay vì multipart file). */
+record DraftSubmitFromUploadRequest(@NotNull UUID campaignId, UUID taskId, @NotNull UUID fileId) {
+}
+
 @RestController
 @RequestMapping("/api/v1/content-drafts")
 public class ContentDraftController {
@@ -54,6 +59,17 @@ public class ContentDraftController {
     public ContentDraftController(ManageDraftUseCase useCase, FileStoragePort fileStorage) {
         this.useCase = useCase;
         this.fileStorage = fileStorage;
+    }
+
+    /** KOC nộp draft qua upload-service (Cloudinary) — fileId từ POST /upload/api/v1/uploads + complete. */
+    @PostMapping("/from-upload")
+    @PreAuthorize("hasRole('KOC')")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ContentDraftResponse submitFromUpload(@Valid @RequestBody DraftSubmitFromUploadRequest request,
+                                                  @AuthenticationPrincipal Jwt jwt) {
+        return ContentDraftResponse.from(useCase.submitFromUpload(TokenRoles.userId(jwt),
+                new ManageDraftUseCase.SubmitFromUploadCommand(
+                        request.campaignId(), request.taskId(), request.fileId())));
     }
 
     /** KOC nộp draft — hệ thống tự resolve kocProfileId từ JWT. */

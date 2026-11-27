@@ -5,6 +5,7 @@ import com.influencer.content.core.application.port.out.ContentAuditLogPort;
 import com.influencer.content.core.application.port.out.DraftRepositoryPort;
 import com.influencer.content.core.application.port.out.FeedbackRepositoryPort;
 import com.influencer.content.core.application.port.out.FileStoragePort;
+import com.influencer.content.core.application.port.out.FileUploadServicePort;
 import com.influencer.content.core.application.port.out.KocResolvePort;
 import com.influencer.content.core.application.port.out.ShipmentRepositoryPort;
 import com.influencer.content.core.application.port.out.CampaignAgreementPort;
@@ -52,6 +53,7 @@ public class DraftService implements ManageDraftUseCase {
     private final KocResolvePort kocResolve;
     private final CampaignAgreementPort agreements;
     private final FileStoragePort fileStorage;
+    private final FileUploadServicePort fileUploadService;
     private final VirusScanPort virusScan;
     private final ContentAuditLogPort auditLog;
     private final Duration videoInactivityRetention;
@@ -62,9 +64,10 @@ public class DraftService implements ManageDraftUseCase {
                         KocResolvePort kocResolve,
                         CampaignAgreementPort agreements,
                         FileStoragePort fileStorage,
+                        FileUploadServicePort fileUploadService,
                         VirusScanPort virusScan,
                         ContentAuditLogPort auditLog) {
-        this(drafts, feedbacks, shipments, kocResolve, agreements, fileStorage, virusScan,
+        this(drafts, feedbacks, shipments, kocResolve, agreements, fileStorage, fileUploadService, virusScan,
                 auditLog, Duration.ofDays(90));
     }
 
@@ -74,6 +77,7 @@ public class DraftService implements ManageDraftUseCase {
                         KocResolvePort kocResolve,
                         CampaignAgreementPort agreements,
                         FileStoragePort fileStorage,
+                        FileUploadServicePort fileUploadService,
                         VirusScanPort virusScan,
                         ContentAuditLogPort auditLog,
                         Duration videoInactivityRetention) {
@@ -83,9 +87,22 @@ public class DraftService implements ManageDraftUseCase {
         this.kocResolve = kocResolve;
         this.agreements = agreements;
         this.fileStorage = fileStorage;
+        this.fileUploadService = fileUploadService;
         this.virusScan = virusScan;
         this.auditLog = auditLog;
         this.videoInactivityRetention = videoInactivityRetention;
+    }
+
+    @Override
+    public ContentDraft submitFromUpload(UUID callerUserId, SubmitFromUploadCommand command) {
+        UUID kocId = kocResolve.resolveKocId(callerUserId);
+        assertSubmissionGates(command.campaignId(), kocId);
+
+        FileUploadServicePort.UploadedFileInfo info = fileUploadService.getAttachedFile(
+                command.fileId(), kocId, command.campaignId());
+
+        return submitDraftInternal(command.campaignId(), command.taskId(), kocId,
+                info.url(), info.filename(), info.contentType(), callerUserId);
     }
 
     @Override
@@ -115,50 +132,16 @@ public class DraftService implements ManageDraftUseCase {
                     "Video chứa mã độc (" + scan.signature() + ") — bị từ chối");
         }
 
-        // 4. Ghi file lên storage
+        // 4. Ghi file lên storage (legacy — video multipart)
         UUID draftId = UUID.randomUUID();
         String safeName = sanitizeFilename(command.filename());
         String relativePath = draftId + "/" + safeName;
         fileStorage.save(relativePath, new ByteArrayInputStream(command.fileData()), command.fileData().length);
 
         try {
-            // 5. Transaction: kiểm tra nộp đúp → tạo draft → save → audit
-            List<ContentDraft> history = drafts.findByCampaignIdAndKocId(command.campaignId(), kocId);
-            if (!history.isEmpty() && history.get(0).getStatus() == DraftStatus.REVISION_REQUESTED) {
-                throw new ConflictException(
-                        "Draft mới nhất đang yêu cầu sửa; hãy dùng POST /content-drafts/{id}/resubmit");
-            }
-            // Chống nộp đúp theo taskId (nếu có), fallback về campaign+koc
-            if (command.taskId() != null) {
-                if (drafts.existsSubmittedByTaskId(command.taskId())) {
-                    throw new ConflictException("Đã có draft đang chờ review cho nhiệm vụ này");
-                }
-            } else if (drafts.existsSubmitted(command.campaignId(), kocId)) {
-                throw new ConflictException(
-                        "Còn draft đang chờ review — chờ Business xử lý rồi mới nộp tiếp");
-            }
-
-            // Tenant: suy businessId từ lô hàng của campaign + KOC (campaign-service chưa có).
-            UUID businessId = shipments.findFirstByCampaignIdAndKocId(command.campaignId(), kocId)
-                    .map(SampleShipment::getBusinessId)
-                    .orElse(null);
-
-            ContentDraft draft = ContentDraft.create(
-                    command.campaignId(), command.taskId(), businessId, kocId,
-                    drafts.findMaxVersion(command.campaignId(), kocId) + 1,
-                    relativePath, Instant.now());
-            draft.storeVideo(relativePath, command.fileData().length);
-            draft.recordVideoActivity(Instant.now(), videoInactivityRetention);
-            ContentDraft saved = drafts.save(draft);
-            auditLog.append(ContentAuditLog.append(businessId, kocId,
-                    ContentAuditLog.ENTITY_DRAFT, saved.getId(),
-                    ContentAuditEventType.DRAFT_SUBMITTED, null,
-                    saved.getStatus().name(), callerUserId,
-                    ContentAuditLog.json("campaignId", saved.getCampaignId()),
-                    Instant.now()));
-            return saved;
+            return persistDraft(command.campaignId(), command.taskId(), kocId,
+                    relativePath, command.fileData().length, command.filename(), callerUserId);
         } catch (Exception e) {
-            // Rollback: xoá file đã ghi, ném lại exception
             fileStorage.delete(relativePath);
             throw e;
         }
@@ -497,6 +480,51 @@ public class DraftService implements ManageDraftUseCase {
             base = base.substring(lastSlash + 1);
         }
         return base.replaceAll("[^a-z0-9._-]", "_");
+    }
+
+    private ContentDraft submitDraftInternal(UUID campaignId, UUID taskId, UUID kocId,
+                                              String url, String filename, String contentType,
+                                              UUID callerUserId) {
+        return persistDraft(campaignId, taskId, kocId, url, 0, filename, callerUserId);
+    }
+
+    private ContentDraft persistDraft(UUID campaignId, UUID taskId, UUID kocId,
+                                       String mediaUrl, long fileSize, String filename,
+                                       UUID callerUserId) {
+        List<ContentDraft> history = drafts.findByCampaignIdAndKocId(campaignId, kocId);
+        if (!history.isEmpty() && history.get(0).getStatus() == DraftStatus.REVISION_REQUESTED) {
+            throw new ConflictException(
+                    "Draft mới nhất đang yêu cầu sửa; hãy dùng POST /content-drafts/{id}/resubmit");
+        }
+        if (taskId != null) {
+            if (drafts.existsSubmittedByTaskId(taskId)) {
+                throw new ConflictException("Đã có draft đang chờ review cho nhiệm vụ này");
+            }
+        } else if (drafts.existsSubmitted(campaignId, kocId)) {
+            throw new ConflictException(
+                    "Còn draft đang chờ review — chờ Business xử lý rồi mới nộp tiếp");
+        }
+
+        UUID businessId = shipments.findFirstByCampaignIdAndKocId(campaignId, kocId)
+                .map(SampleShipment::getBusinessId)
+                .orElse(null);
+
+        ContentDraft draft = ContentDraft.create(
+                campaignId, taskId, businessId, kocId,
+                drafts.findMaxVersion(campaignId, kocId) + 1,
+                mediaUrl, Instant.now());
+        if (fileSize > 0) {
+            draft.storeVideo(mediaUrl, fileSize);
+        }
+        draft.recordVideoActivity(Instant.now(), videoInactivityRetention);
+        ContentDraft saved = drafts.save(draft);
+        auditLog.append(ContentAuditLog.append(businessId, kocId,
+                ContentAuditLog.ENTITY_DRAFT, saved.getId(),
+                ContentAuditEventType.DRAFT_SUBMITTED, null,
+                saved.getStatus().name(), callerUserId,
+                ContentAuditLog.json("campaignId", saved.getCampaignId()),
+                Instant.now()));
+        return saved;
     }
 
     private ContentDraft requireDraft(UUID draftId) {

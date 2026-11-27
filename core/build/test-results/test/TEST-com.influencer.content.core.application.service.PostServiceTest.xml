@@ -1,60 +1,60 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.influencer.content.core.application.service.PostServiceTest" tests="54" skipped="0" failures="0" errors="0" timestamp="2026-11-23T14:21:50.334Z" hostname="MAY01" time="0.19">
+<testsuite name="com.influencer.content.core.application.service.PostServiceTest" tests="54" skipped="0" failures="0" errors="0" timestamp="2026-11-27T12:16:23.704Z" hostname="MAY01" time="0.238">
   <properties/>
-  <testcase name="payoutCheck_baiNguonVanSong_ok_khongDoiStatus()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.022"/>
-  <testcase name="publish_draftChuaApproved_blok()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.004"/>
-  <testcase name="list_businessChu_thayPost()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.003"/>
-  <testcase name="confirmPublish_obligationDaBreached_blok()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.005"/>
-  <testcase name="payoutCheck_unlink_chanChiTienVaInvalidate()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.003"/>
-  <testcase name="finalVerify_baiConTonTai_mentionKeyword_pass()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.01"/>
+  <testcase name="payoutCheck_baiNguonVanSong_ok_khongDoiStatus()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.033"/>
+  <testcase name="publish_draftChuaApproved_blok()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.005"/>
+  <testcase name="list_businessChu_thayPost()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
+  <testcase name="confirmPublish_obligationDaBreached_blok()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.007"/>
+  <testcase name="payoutCheck_unlink_chanChiTienVaInvalidate()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
+  <testcase name="finalVerify_baiConTonTai_mentionKeyword_pass()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.015"/>
   <testcase name="list_kocKhac_khongThayPost()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
-  <testcase name="confirmPublish_taoTrackingUrl_theoRefKocCampaign()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.003"/>
-  <testcase name="payoutCheck_tokenHetHan_khongDoiTrangThai()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.001"/>
-  <testcase name="reverify_unlinkTheoR9_chuyenInvalidAccountUnlinked()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.004"/>
+  <testcase name="confirmPublish_taoTrackingUrl_theoRefKocCampaign()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.004"/>
+  <testcase name="payoutCheck_tokenHetHan_khongDoiTrangThai()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
+  <testcase name="reverify_unlinkTheoR9_chuyenInvalidAccountUnlinked()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.008"/>
   <testcase name="finalVerify_baiDaXoa_invalid()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
-  <testcase name="list_businessKhac_khongThayPost()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.001"/>
-  <testcase name="list_kocChu_thayPost()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.001"/>
+  <testcase name="list_businessKhac_khongThayPost()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
+  <testcase name="list_kocChu_thayPost()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
   <testcase name="payoutCheck_baiDaBiXoa_chanChiTienVaInvalidate()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
-  <testcase name="reverify_keysetDiQuaTatCaTrangVaKhongFindAll()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.005"/>
+  <testcase name="reverify_keysetDiQuaTatCaTrangVaKhongFindAll()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.006"/>
   <testcase name="finalVerify_engagementDuoiNguong_vanVerified()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
   <testcase name="finalVerify_motBaiUrlHong_motBaiOk_demDung()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
-  <testcase name="dailyPerformance_keysetDiQuaTatCaTrangVaKhongFindAll()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.007"/>
+  <testcase name="dailyPerformance_keysetDiQuaTatCaTrangVaKhongFindAll()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.006"/>
   <testcase name="finalVerify_chuaLinkTikTokOAth_fail()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
-  <testcase name="finalVerify_tokenHetHan_loiTamThoi_giuVerified()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.003"/>
-  <testcase name="publish_platformDisabled_khongGhiPost()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.004"/>
+  <testcase name="finalVerify_tokenHetHan_loiTamThoi_giuVerified()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.004"/>
+  <testcase name="publish_platformDisabled_khongGhiPost()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.007"/>
   <testcase name="finalVerify_businessKhac_khongAnhHuong()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.001"/>
-  <testcase name="getById_kocKhac_tra404()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.001"/>
+  <testcase name="getById_kocKhac_tra404()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.003"/>
   <testcase name="reverify_success_chiCapNhatLastVerifiedAt()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
-  <testcase name="reverify_tokenHetHan_giuVerified()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
-  <testcase name="dailySnapshot_baiChuaDuBayNgay_vanLuuNhungKhongDanhGiaAnomaly()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.001"/>
+  <testcase name="reverify_tokenHetHan_giuVerified()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.003"/>
+  <testcase name="dailySnapshot_baiChuaDuBayNgay_vanLuuNhungKhongDanhGiaAnomaly()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
   <testcase name="reverify_outage_giuVerifiedDeRetry()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.003"/>
-  <testcase name="confirmPublish_khongCoShipment_productUrlNull()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.004"/>
+  <testcase name="confirmPublish_khongCoShipment_productUrlNull()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.003"/>
   <testcase name="confirmPublish_khongCoObligation_vanChay()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.001"/>
   <testcase name="finalVerify_outage_loiTamThoi_giuVerified()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
-  <testcase name="dailyPerformance_tokenHetHan_changDoiTrangThai()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
-  <testcase name="reverify_deleted_chuyenInvalidVaLuuReason()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
+  <testcase name="dailyPerformance_tokenHetHan_changDoiTrangThai()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.001"/>
+  <testcase name="reverify_deleted_chuyenInvalidVaLuuReason()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.001"/>
   <testcase name="list_admin_khongLocThayTatCa()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.001"/>
-  <testcase name="reverify_urlHong_urlNotParseable_invalid()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.001"/>
+  <testcase name="reverify_urlHong_urlNotParseable_invalid()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
   <testcase name="finalVerify_khongMentionSanPham_invalid()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
-  <testcase name="getById_admin_khongLocTenant_pass()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.001"/>
-  <testcase name="confirmPublish_obligationDaFulfilled_blok()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
-  <testcase name="finalVerify_unlinkR9_invalidAccountUnlinked()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.001"/>
-  <testcase name="finalVerify_postChuaConfirmPublish_boQua()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.001"/>
+  <testcase name="getById_admin_khongLocTenant_pass()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
+  <testcase name="confirmPublish_obligationDaFulfilled_blok()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.003"/>
+  <testcase name="finalVerify_unlinkR9_invalidAccountUnlinked()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
+  <testcase name="finalVerify_postChuaConfirmPublish_boQua()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
   <testcase name="confirmPublish_hopLe_tangCountLenObligation()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
   <testcase name="confirmPublish_traProductUrlTuShipmentQuaObligation()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
   <testcase name="reverify_loiMotBaiKhongDungCaLuot()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
   <testcase name="confirmPublish_urlCoSanQuery_dungAmpersand()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
-  <testcase name="getById_businessKhac_tra404()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
-  <testcase name="payoutCheck_urlHong_urlNotParseable()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
+  <testcase name="getById_businessKhac_tra404()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.001"/>
+  <testcase name="payoutCheck_urlHong_urlNotParseable()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.001"/>
   <testcase name="confirmPublish_khongPhaiKocCuaMinh_throws()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
   <testcase name="confirmPublish_datSoBai_obligationFulfilled()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.001"/>
-  <testcase name="dailyPerformance_loiMotBaiKhongDungCaLuot()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.003"/>
-  <testcase name="dailyBaseline_loaiBaiDangDuocDanhGia()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.001"/>
-  <testcase name="finalVerify_urlHong_urlNotParseable_invalid()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.001"/>
+  <testcase name="dailyPerformance_loiMotBaiKhongDungCaLuot()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.004"/>
+  <testcase name="dailyBaseline_loaiBaiDangDuocDanhGia()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
+  <testcase name="finalVerify_urlHong_urlNotParseable_invalid()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
   <testcase name="confirm_unsupportedPlatform_luuUrlNhungKhongExternalId()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
-  <testcase name="publish_ganObligationTheoCampaignKoc()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.004"/>
+  <testcase name="publish_ganObligationTheoCampaignKoc()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.009"/>
   <testcase name="publish_khongCoObligation_obligationIdNull_vanChay()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.001"/>
-  <testcase name="confirmPublish_urlDaDuocPostKhac_claim_blok()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.001"/>
+  <testcase name="confirmPublish_urlDaDuocPostKhac_claim_blok()" classname="com.influencer.content.core.application.service.PostServiceTest" time="0.002"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>
