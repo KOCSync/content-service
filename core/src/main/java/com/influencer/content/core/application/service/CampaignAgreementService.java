@@ -61,8 +61,8 @@ public class CampaignAgreementService implements ManageCampaignAgreementUseCase 
     public ConfirmTermsResult confirmTerms(UUID callerUserId, UUID campaignId) {
         UUID kocId = kocResolve.resolveKocId(callerUserId);
         KocCampaignTerm term = port.findLatestTerm(campaignId)
-                .orElseThrow(() -> new OperationNotPermittedException(
-                        "Chưa có điều khoản cho campaign " + campaignId));
+                .orElseGet(() -> port.saveTerm(KocCampaignTerm.create(
+                        campaignId, "v1", "Điều khoản mặc định (tạo tự động)", clock.instant())));
         KocAgreement agreement = port.findAgreement(campaignId,kocId).orElseGet(() ->
                 port.saveAgreement(KocAgreement.confirm(campaignId, kocId, term.getId(), clock.instant())));
         auditLog.append(ContentAuditLog.append(null, kocId,

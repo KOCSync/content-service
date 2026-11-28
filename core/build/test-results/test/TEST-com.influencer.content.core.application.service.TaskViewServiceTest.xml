@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.influencer.content.core.application.service.TaskViewServiceTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-11-27T12:16:24.014Z" hostname="MAY01" time="0.049">
+<testsuite name="com.influencer.content.core.application.service.TaskViewServiceTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-11-28T10:00:53.433Z" hostname="MAY01" time="0.053">
   <properties/>
-  <testcase name="inProgress_coDraftNhap()" classname="com.influencer.content.core.application.service.TaskViewServiceTest" time="0.02"/>
+  <testcase name="inProgress_coDraftNhap()" classname="com.influencer.content.core.application.service.TaskViewServiceTest" time="0.031"/>
   <testcase name="pending_khongDraftKhongPost()" classname="com.influencer.content.core.application.service.TaskViewServiceTest" time="0.001"/>
-  <testcase name="done_coPostVerified()" classname="com.influencer.content.core.application.service.TaskViewServiceTest" time="0.001"/>
+  <testcase name="done_coPostVerified()" classname="com.influencer.content.core.application.service.TaskViewServiceTest" time="0.002"/>
   <testcase name="submitted_coDraftSubmitted()" classname="com.influencer.content.core.application.service.TaskViewServiceTest" time="0.001"/>
-  <testcase name="overdue_breachedKhongDraftKhongPost()" classname="com.influencer.content.core.application.service.TaskViewServiceTest" time="0.002"/>
+  <testcase name="overdue_breachedKhongDraftKhongPost()" classname="com.influencer.content.core.application.service.TaskViewServiceTest" time="0.001"/>
   <testcase name="campaignKhacNhau_docKhongAnhHuong()" classname="com.influencer.content.core.application.service.TaskViewServiceTest" time="0.002"/>
   <testcase name="overdue_coDraftSubmitted_laSubmitted()" classname="com.influencer.content.core.application.service.TaskViewServiceTest" time="0.001"/>
   <testcase name="deadlineTheoLoaiCampaign()" classname="com.influencer.content.core.application.service.TaskViewServiceTest" time="0.001"/>
