@@ -641,6 +641,32 @@ class DraftServiceTest {
     }
 
     @Test
+    void submitFromUpload_khongCoDungLuong_baoLoiRieng() {
+        var fake = (FakeFileUploadService) fileUploadService;
+        fake.nextInfo = new FileUploadServicePort.UploadedFileInfo(
+                UUID.randomUUID(), "https://cdn.example.com/a.jpg",
+                "a.jpg", "image/jpeg", 0, "TASK_SUBMISSION");
+
+        assertThatThrownBy(() -> service().submitFromUpload(USER_ID,
+                new ManageDraftUseCase.SubmitFromUploadCommand(CAMPAIGN_ID, UUID.randomUUID(), UUID.randomUUID())))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Không đọc được dung lượng");
+    }
+
+    @Test
+    void submitFromUpload_videoKhongCoDungLuong_baoLoiRieng() {
+        var fake = (FakeFileUploadService) fileUploadService;
+        fake.nextInfo = new FileUploadServicePort.UploadedFileInfo(
+                UUID.randomUUID(), "https://cdn.example.com/d.mp4",
+                "d.mp4", "video/mp4", 0, "CONTENT_DRAFT");
+
+        assertThatThrownBy(() -> service().submitFromUpload(USER_ID,
+                new ManageDraftUseCase.SubmitFromUploadCommand(CAMPAIGN_ID, UUID.randomUUID(), UUID.randomUUID())))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Không đọc được dung lượng");
+    }
+
+    @Test
     void submitFromUpload_videoMp4_contentDraft_ok() {
         var fake = (FakeFileUploadService) fileUploadService;
         fake.nextInfo = new FileUploadServicePort.UploadedFileInfo(

@@ -217,18 +217,23 @@ public class DraftService implements ManageDraftUseCase {
         if ("CONTENT_DRAFT".equals(purpose)) {
             if (!VIDEO_MIME.equals(mime))
                 throw new BadRequestException("Bản nháp video chỉ chấp nhận video/mp4");
-            if (size <= 0 || size > MAX_VIDEO_BYTES)
-                throw new BadRequestException("Video tối đa 200 MB");
+            assertSize(size, MAX_VIDEO_BYTES, "Video tối đa 200 MB");
             return;
         }
         if ("TASK_SUBMISSION".equals(purpose)) {
             if (!"image/jpeg".equals(mime) && !"image/png".equals(mime))
                 throw new BadRequestException("Ảnh bản nháp chỉ chấp nhận JPG, PNG");
-            if (size <= 0 || size > MAX_IMAGE_BYTES)
-                throw new BadRequestException("Ảnh tối đa 10 MB");
+            assertSize(size, MAX_IMAGE_BYTES, "Ảnh tối đa 10 MB");
             return;
         }
         throw new BadRequestException("Purpose không hợp lệ cho bản nháp: " + purpose);
+    }
+
+    private static void assertSize(long size, long max, String tooLargeMessage) {
+        if (size <= 0)
+            throw new BadRequestException("Không đọc được dung lượng file từ upload-service");
+        if (size > max)
+            throw new BadRequestException(tooLargeMessage);
     }
 
     @Override

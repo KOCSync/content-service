@@ -1,6 +1,5 @@
 package com.influencer.content.infra.upload;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.influencer.content.core.application.port.out.FileUploadServicePort;
 import com.influencer.content.core.domain.exception.OperationNotPermittedException;
@@ -36,20 +35,9 @@ public class UploadServiceAdapter implements FileUploadServicePort {
                     .uri("/api/v1/internal/files/{fileId}", fileId)
                     .retrieve()
                     .body(String.class);
-            JsonNode root = objectMapper.readTree(body);
-            String ownerUserId = root.path("ownerUserId").asText(null);
-            String purpose = root.path("purpose").asText(null);
-
-            String entityType = root.path("entityType").asText(null);
-            String entityId = root.path("entityId").asText(null);
-
-            String filename = root.path("filename").asText("file");
-            String contentType = root.path("contentType").asText("application/octet-stream");
-            long size = root.path("size").asLong(0);
-
+            UploadFileResponse file = parseFile(body);
             String url = fetchSignedUrl(fileId, 300);
-
-            return new UploadedFileInfo(fileId, url, filename, contentType, size, purpose);
+            return toInfo(fileId, file, url);
         } catch (RestClientResponseException ex) {
             HttpStatusCode status = ex.getStatusCode();
             if (status.value() == 404) {
@@ -64,13 +52,25 @@ public class UploadServiceAdapter implements FileUploadServicePort {
         }
     }
 
+    UploadFileResponse parseFile(String body) throws java.io.IOException {
+        return objectMapper.readValue(body, UploadFileResponse.class);
+    }
+
+    /** bytes null (upload-service chưa đọc được dung lượng) → 0, DraftService báo lỗi riêng. */
+    static UploadedFileInfo toInfo(UUID fileId, UploadFileResponse file, String url) {
+        String filename = file.originalFilename() == null ? "file" : file.originalFilename();
+        String contentType = file.contentType() == null ? "application/octet-stream" : file.contentType();
+        long bytes = file.bytes() == null ? 0 : file.bytes();
+        return new UploadedFileInfo(fileId, url, filename, contentType, bytes, file.purpose());
+    }
+
     private String fetchSignedUrl(UUID fileId, long ttlSeconds) {
         try {
             String body = restClient.get()
                     .uri("/api/v1/internal/files/{fileId}/url?ttl={ttl}", fileId, ttlSeconds)
                     .retrieve()
                     .body(String.class);
-            return objectMapper.readTree(body).path("url").asText(null);
+            return objectMapper.readValue(body, UploadSignedUrlResponse.class).url();
         } catch (Exception ex) {
             throw new OperationNotPermittedException("Không lấy được signed URL từ upload-service");
         }
