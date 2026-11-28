@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.influencer.content.core.domain.model.PublishingObligationTest" tests="15" skipped="0" failures="0" errors="0" timestamp="2026-11-28T10:00:53.498Z" hostname="MAY01" time="0.026">
+<testsuite name="com.influencer.content.core.domain.model.PublishingObligationTest" tests="15" skipped="0" failures="0" errors="0" timestamp="2026-11-28T12:39:42.624Z" hostname="MAY01" time="0.083">
   <properties/>
-  <testcase name="taoMoi_requiredPostsAm1_throws()" classname="com.influencer.content.core.domain.model.PublishingObligationTest" time="0.001"/>
-  <testcase name="confirmPost_datRequiredPosts_chuyenFulfilled()" classname="com.influencer.content.core.domain.model.PublishingObligationTest" time="0.001"/>
-  <testcase name="restore_docDung()" classname="com.influencer.content.core.domain.model.PublishingObligationTest" time="0.001"/>
+  <testcase name="taoMoi_requiredPostsAm1_throws()" classname="com.influencer.content.core.domain.model.PublishingObligationTest" time="0.005"/>
+  <testcase name="confirmPost_datRequiredPosts_chuyenFulfilled()" classname="com.influencer.content.core.domain.model.PublishingObligationTest" time="0.006"/>
+  <testcase name="restore_docDung()" classname="com.influencer.content.core.domain.model.PublishingObligationTest" time="0.002"/>
   <testcase name="confirmPost_bangDeadline_vanChoPhep()" classname="com.influencer.content.core.domain.model.PublishingObligationTest" time="0.001"/>
   <testcase name="confirmPost_truocDeadline_tangCountVanOpen()" classname="com.influencer.content.core.domain.model.PublishingObligationTest" time="0.001"/>
   <testcase name="taoMoi_deadlineBangCongDurationDays()" classname="com.influencer.content.core.domain.model.PublishingObligationTest" time="0.001"/>
   <testcase name="markBreached_quaHanVanOpen_true()" classname="com.influencer.content.core.domain.model.PublishingObligationTest" time="0.001"/>
-  <testcase name="markBreached_daBreached_lanNua_false()" classname="com.influencer.content.core.domain.model.PublishingObligationTest" time="0.001"/>
-  <testcase name="taoMoi_durationAm1_throws()" classname="com.influencer.content.core.domain.model.PublishingObligationTest" time="0.001"/>
-  <testcase name="confirmPost_vuotDeadline_throws()" classname="com.influencer.content.core.domain.model.PublishingObligationTest" time="0.002"/>
-  <testcase name="confirmPost_khiDaBreached_throws()" classname="com.influencer.content.core.domain.model.PublishingObligationTest" time="0.002"/>
-  <testcase name="markBreached_daFulfilled_false()" classname="com.influencer.content.core.domain.model.PublishingObligationTest" time="0.001"/>
-  <testcase name="confirmPost_khiDaFulfilled_throws()" classname="com.influencer.content.core.domain.model.PublishingObligationTest" time="0.001"/>
+  <testcase name="markBreached_daBreached_lanNua_false()" classname="com.influencer.content.core.domain.model.PublishingObligationTest" time="0.002"/>
+  <testcase name="taoMoi_durationAm1_throws()" classname="com.influencer.content.core.domain.model.PublishingObligationTest" time="0.008"/>
+  <testcase name="confirmPost_vuotDeadline_throws()" classname="com.influencer.content.core.domain.model.PublishingObligationTest" time="0.008"/>
+  <testcase name="confirmPost_khiDaBreached_throws()" classname="com.influencer.content.core.domain.model.PublishingObligationTest" time="0.008"/>
+  <testcase name="markBreached_daFulfilled_false()" classname="com.influencer.content.core.domain.model.PublishingObligationTest" time="0.002"/>
+  <testcase name="confirmPost_khiDaFulfilled_throws()" classname="com.influencer.content.core.domain.model.PublishingObligationTest" time="0.002"/>
   <testcase name="confirmPost_baiThuHaiMoiFulfilled()" classname="com.influencer.content.core.domain.model.PublishingObligationTest" time="0.001"/>
   <testcase name="markBreached_chuaQuaHan_false()" classname="com.influencer.content.core.domain.model.PublishingObligationTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>

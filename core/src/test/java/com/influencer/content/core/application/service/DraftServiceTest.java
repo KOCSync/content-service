@@ -603,6 +603,70 @@ class DraftServiceTest {
                 .hasMessageContaining("objectPath");
     }
 
+    // ===== submitFromUpload =====
+
+    @Test
+    void submitFromUpload_taskSubmission_imageOk() {
+        ContentDraft draft = service().submitFromUpload(USER_ID,
+                new ManageDraftUseCase.SubmitFromUploadCommand(CAMPAIGN_ID, UUID.randomUUID(), UUID.randomUUID()));
+
+        assertThat(draft.getStatus()).isEqualTo(DraftStatus.SUBMITTED);
+        assertThat(draft.getMediaUrl()).isEqualTo("https://cdn.example.com/task_image.jpg");
+    }
+
+    @Test
+    void submitFromUpload_taiLieuPdf_biTuChoi() {
+        var fake = (FakeFileUploadService) fileUploadService;
+        fake.nextInfo = new FileUploadServicePort.UploadedFileInfo(
+                UUID.randomUUID(), "https://cdn.example.com/doc.pdf",
+                "doc.pdf", "application/pdf", 500000, "TASK_SUBMISSION");
+
+        assertThatThrownBy(() -> service().submitFromUpload(USER_ID,
+                new ManageDraftUseCase.SubmitFromUploadCommand(CAMPAIGN_ID, UUID.randomUUID(), UUID.randomUUID())))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("chỉ chấp nhận JPG, PNG");
+    }
+
+    @Test
+    void submitFromUpload_anhQua10MB_biTuChoi() {
+        var fake = (FakeFileUploadService) fileUploadService;
+        fake.nextInfo = new FileUploadServicePort.UploadedFileInfo(
+                UUID.randomUUID(), "https://cdn.example.com/big.jpg",
+                "big.jpg", "image/jpeg", 11L * 1024 * 1024, "TASK_SUBMISSION");
+
+        assertThatThrownBy(() -> service().submitFromUpload(USER_ID,
+                new ManageDraftUseCase.SubmitFromUploadCommand(CAMPAIGN_ID, UUID.randomUUID(), UUID.randomUUID())))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("tối đa 10 MB");
+    }
+
+    @Test
+    void submitFromUpload_videoMp4_contentDraft_ok() {
+        var fake = (FakeFileUploadService) fileUploadService;
+        fake.nextInfo = new FileUploadServicePort.UploadedFileInfo(
+                UUID.randomUUID(), "https://cdn.example.com/draft.mp4",
+                "draft.mp4", "video/mp4", 50L * 1024 * 1024, "CONTENT_DRAFT");
+
+        ContentDraft draft = service().submitFromUpload(USER_ID,
+                new ManageDraftUseCase.SubmitFromUploadCommand(CAMPAIGN_ID, UUID.randomUUID(), UUID.randomUUID()));
+
+        assertThat(draft.getStatus()).isEqualTo(DraftStatus.SUBMITTED);
+        assertThat(draft.getMediaUrl()).isEqualTo("https://cdn.example.com/draft.mp4");
+    }
+
+    @Test
+    void submitFromUpload_videoKhacMp4_biTuChoi() {
+        var fake = (FakeFileUploadService) fileUploadService;
+        fake.nextInfo = new FileUploadServicePort.UploadedFileInfo(
+                UUID.randomUUID(), "https://cdn.example.com/draft.mov",
+                "draft.mov", "video/quicktime", 50L * 1024 * 1024, "CONTENT_DRAFT");
+
+        assertThatThrownBy(() -> service().submitFromUpload(USER_ID,
+                new ManageDraftUseCase.SubmitFromUploadCommand(CAMPAIGN_ID, UUID.randomUUID(), UUID.randomUUID())))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("chỉ chấp nhận video/mp4");
+    }
+
     // ===== fakes =====
 
     private static final class FakeDraftRepo implements DraftRepositoryPort {
@@ -756,12 +820,15 @@ class DraftServiceTest {
         @Override public void append(ContentAuditLog log) { logs.add(log); }
     }
 
-    /** Không dùng trong test hiện tại — mock đơn giản. */
+/** Không dùng trong test hiện tại — mock đơn giản. */
     private static final class FakeFileUploadService implements FileUploadServicePort {
+        FileUploadServicePort.UploadedFileInfo nextInfo = new UploadedFileInfo(
+                UUID.randomUUID(), "https://cdn.example.com/task_image.jpg",
+                "image.jpg", "image/jpeg", 102400, "TASK_SUBMISSION");
+
         @Override
         public UploadedFileInfo getAttachedFile(UUID fileId, UUID kocId, UUID campaignId) {
-            return new UploadedFileInfo(fileId, "https://cdn.example.com/task_image.jpg",
-                    "image.jpg", "image/jpeg", 102400);
+            return nextInfo;
         }
     }
 }

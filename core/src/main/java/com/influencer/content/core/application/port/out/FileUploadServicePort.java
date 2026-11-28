@@ -4,8 +4,8 @@ import java.util.UUID;
 
 public interface FileUploadServicePort {
 
-    record UploadedFileInfo(UUID id, String url, String filename, String contentType, long size) {
-    }
+record UploadedFileInfo(UUID id, String url, String filename, String contentType, long size, String purpose) {
+}
 
     UploadedFileInfo getAttachedFile(UUID fileId, UUID kocId, UUID campaignId);
 }

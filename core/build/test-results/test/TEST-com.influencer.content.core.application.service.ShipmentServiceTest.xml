@@ -1,28 +1,28 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.influencer.content.core.application.service.ShipmentServiceTest" tests="25" skipped="0" failures="0" errors="0" timestamp="2026-11-28T10:00:53.330Z" hostname="MAY01" time="0.096">
+<testsuite name="com.influencer.content.core.application.service.ShipmentServiceTest" tests="25" skipped="0" failures="0" errors="0" timestamp="2026-11-28T12:39:42.447Z" hostname="MAY01" time="0.078">
   <properties/>
-  <testcase name="deliver_khongPhaiKocCuaMinh_throws()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.005"/>
-  <testcase name="create_khaiBaoProductUrl_luuVaoShipment()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.008"/>
-  <testcase name="getObligation_kocChu_pass()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.008"/>
-  <testcase name="checkOverdue_quaHanVanOpen_chuyenBreachedVaLuu()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.004"/>
-  <testcase name="ship_trackingNo_roundTripVaAudit()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.003"/>
+  <testcase name="deliver_khongPhaiKocCuaMinh_throws()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.006"/>
+  <testcase name="create_khaiBaoProductUrl_luuVaoShipment()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.003"/>
+  <testcase name="getObligation_kocChu_pass()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.004"/>
+  <testcase name="checkOverdue_quaHanVanOpen_chuyenBreachedVaLuu()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.002"/>
+  <testcase name="ship_trackingNo_roundTripVaAudit()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.002"/>
   <testcase name="list_businessChu_thayShipment()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.003"/>
-  <testcase name="create_tonKhoCuaDoanhNghiepKhac_tra403()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.002"/>
-  <testcase name="deliver_kocKhacDaCo_thu2_throws()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.003"/>
-  <testcase name="getObligation_businessChuDung_pass()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.002"/>
-  <testcase name="list_admin_khongLocThayTatCa()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.004"/>
-  <testcase name="create_khongTruyenProductUrl_null()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.002"/>
-  <testcase name="listMine_resolveKocId_locTheoChu()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.003"/>
+  <testcase name="create_tonKhoCuaDoanhNghiepKhac_tra403()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.001"/>
+  <testcase name="deliver_kocKhacDaCo_thu2_throws()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.002"/>
+  <testcase name="getObligation_businessChuDung_pass()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.001"/>
+  <testcase name="list_admin_khongLocThayTatCa()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.001"/>
+  <testcase name="create_khongTruyenProductUrl_null()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.001"/>
+  <testcase name="listMine_resolveKocId_locTheoChu()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.002"/>
   <testcase name="deliver_admin_khongCanKetQua()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.001"/>
   <testcase name="getById_businessKhac_tra404()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.002"/>
   <testcase name="ship_businessKhac_tra403()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.002"/>
   <testcase name="create_macDinhRequiredPosts1Duration7()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.002"/>
   <testcase name="checkOverdue_chuaQuaHan_khongDoi()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.001"/>
-  <testcase name="deliver_taoObligationVoiDeadlineTheoDuration()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.001"/>
+  <testcase name="deliver_taoObligationVoiDeadlineTheoDuration()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.002"/>
   <testcase name="getObligation_businessKhac_throws()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.002"/>
-  <testcase name="cancel_businessKhac_tra403()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.001"/>
-  <testcase name="create_truyenRequiredPostsDuration_custom()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.001"/>
-  <testcase name="getObligation_kocKhac_throws()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.003"/>
+  <testcase name="cancel_businessKhac_tra403()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.002"/>
+  <testcase name="create_truyenRequiredPostsDuration_custom()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.002"/>
+  <testcase name="getObligation_kocKhac_throws()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.004"/>
   <testcase name="list_businessKhac_khongThayShipment()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.001"/>
   <testcase name="checkOverdue_daFulfilled_khongChamVao()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.001"/>
   <testcase name="deliver_daDelivered_throws()" classname="com.influencer.content.core.application.service.ShipmentServiceTest" time="0.002"/>

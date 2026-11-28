@@ -43,6 +43,7 @@ import java.util.UUID;
 public class DraftService implements ManageDraftUseCase {
 
     private static final long MAX_VIDEO_BYTES = 200L * 1024 * 1024;
+    private static final long MAX_IMAGE_BYTES = 10L * 1024 * 1024;
     private static final Duration SIGNED_URL_TTL = Duration.ofMinutes(15);
     private static final Duration PRESIGN_TTL = Duration.ofMinutes(15);
     private static final String VIDEO_MIME = "video/mp4";
@@ -100,6 +101,8 @@ public class DraftService implements ManageDraftUseCase {
 
         FileUploadServicePort.UploadedFileInfo info = fileUploadService.getAttachedFile(
                 command.fileId(), kocId, command.campaignId());
+
+        assertDraftFileAllowed(info);
 
         return submitDraftInternal(command.campaignId(), command.taskId(), kocId,
                 info.url(), info.filename(), info.contentType(), callerUserId);
@@ -199,6 +202,33 @@ public class DraftService implements ManageDraftUseCase {
             throw new OperationNotPermittedException(
                     "BR-3.2: phải xác nhận đã nhận sản phẩm mẫu (receivedAt) trước khi nộp draft");
         }
+    }
+
+    /** Kiểm tra campaign có gửi mẫu ship cho KOC không — true = không gửi, không áp gate */
+    private boolean noSampleRequired(UUID campaignId, UUID kocId) {
+        return shipments.findFirstByCampaignIdAndKocId(campaignId, kocId).isEmpty();
+    }
+
+    /** Kiểm tra file từ upload-service khớp purpose (CONTENT_DRAFT = video, TASK_SUBMISSION = ảnh) */
+    private void assertDraftFileAllowed(FileUploadServicePort.UploadedFileInfo info) {
+        String purpose = info.purpose();
+        String mime = info.contentType() == null ? "" : info.contentType().toLowerCase(Locale.ROOT);
+        long size = info.size();
+        if ("CONTENT_DRAFT".equals(purpose)) {
+            if (!VIDEO_MIME.equals(mime))
+                throw new BadRequestException("Bản nháp video chỉ chấp nhận video/mp4");
+            if (size <= 0 || size > MAX_VIDEO_BYTES)
+                throw new BadRequestException("Video tối đa 200 MB");
+            return;
+        }
+        if ("TASK_SUBMISSION".equals(purpose)) {
+            if (!"image/jpeg".equals(mime) && !"image/png".equals(mime))
+                throw new BadRequestException("Ảnh bản nháp chỉ chấp nhận JPG, PNG");
+            if (size <= 0 || size > MAX_IMAGE_BYTES)
+                throw new BadRequestException("Ảnh tối đa 10 MB");
+            return;
+        }
+        throw new BadRequestException("Purpose không hợp lệ cho bản nháp: " + purpose);
     }
 
     @Override

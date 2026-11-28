@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.influencer.content.core.application.service.DraftVideoCleanupServiceTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-28T10:00:52.992Z" hostname="MAY01" time="0.02">
+<testsuite name="com.influencer.content.core.application.service.DraftVideoCleanupServiceTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-28T12:39:41.892Z" hostname="MAY01" time="0.032">
   <properties/>
-  <testcase name="cleanup_loiMotVideoKhongDungBatch()" classname="com.influencer.content.core.application.service.DraftVideoCleanupServiceTest" time="0.007"/>
-  <testcase name="deadline_hoatDongGiaHanNhungKhongVuotTriggerSomHon()" classname="com.influencer.content.core.application.service.DraftVideoCleanupServiceTest" time="0.002"/>
-  <testcase name="cleanup_khongCoVideoQuaHan_tra0()" classname="com.influencer.content.core.application.service.DraftVideoCleanupServiceTest" time="0.002"/>
-  <testcase name="cleanup_dryRunKhongXoa()" classname="com.influencer.content.core.application.service.DraftVideoCleanupServiceTest" time="0.001"/>
-  <testcase name="cleanup_xoaMoiTrangThaiKhiDeadlineQuaHan()" classname="com.influencer.content.core.application.service.DraftVideoCleanupServiceTest" time="0.001"/>
-  <testcase name="cleanup_legalHoldConHanBiBoQua()" classname="com.influencer.content.core.application.service.DraftVideoCleanupServiceTest" time="0.002"/>
+  <testcase name="cleanup_loiMotVideoKhongDungBatch()" classname="com.influencer.content.core.application.service.DraftVideoCleanupServiceTest" time="0.012"/>
+  <testcase name="deadline_hoatDongGiaHanNhungKhongVuotTriggerSomHon()" classname="com.influencer.content.core.application.service.DraftVideoCleanupServiceTest" time="0.003"/>
+  <testcase name="cleanup_khongCoVideoQuaHan_tra0()" classname="com.influencer.content.core.application.service.DraftVideoCleanupServiceTest" time="0.001"/>
+  <testcase name="cleanup_dryRunKhongXoa()" classname="com.influencer.content.core.application.service.DraftVideoCleanupServiceTest" time="0.002"/>
+  <testcase name="cleanup_xoaMoiTrangThaiKhiDeadlineQuaHan()" classname="com.influencer.content.core.application.service.DraftVideoCleanupServiceTest" time="0.004"/>
+  <testcase name="cleanup_legalHoldConHanBiBoQua()" classname="com.influencer.content.core.application.service.DraftVideoCleanupServiceTest" time="0.003"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

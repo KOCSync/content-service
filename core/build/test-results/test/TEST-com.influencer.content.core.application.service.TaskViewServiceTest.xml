@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.influencer.content.core.application.service.TaskViewServiceTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-11-28T10:00:53.433Z" hostname="MAY01" time="0.053">
+<testsuite name="com.influencer.content.core.application.service.TaskViewServiceTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-11-28T12:39:42.541Z" hostname="MAY01" time="0.048">
   <properties/>
-  <testcase name="inProgress_coDraftNhap()" classname="com.influencer.content.core.application.service.TaskViewServiceTest" time="0.031"/>
-  <testcase name="pending_khongDraftKhongPost()" classname="com.influencer.content.core.application.service.TaskViewServiceTest" time="0.001"/>
-  <testcase name="done_coPostVerified()" classname="com.influencer.content.core.application.service.TaskViewServiceTest" time="0.002"/>
-  <testcase name="submitted_coDraftSubmitted()" classname="com.influencer.content.core.application.service.TaskViewServiceTest" time="0.001"/>
-  <testcase name="overdue_breachedKhongDraftKhongPost()" classname="com.influencer.content.core.application.service.TaskViewServiceTest" time="0.001"/>
-  <testcase name="campaignKhacNhau_docKhongAnhHuong()" classname="com.influencer.content.core.application.service.TaskViewServiceTest" time="0.002"/>
-  <testcase name="overdue_coDraftSubmitted_laSubmitted()" classname="com.influencer.content.core.application.service.TaskViewServiceTest" time="0.001"/>
+  <testcase name="inProgress_coDraftNhap()" classname="com.influencer.content.core.application.service.TaskViewServiceTest" time="0.016"/>
+  <testcase name="pending_khongDraftKhongPost()" classname="com.influencer.content.core.application.service.TaskViewServiceTest" time="0.003"/>
+  <testcase name="done_coPostVerified()" classname="com.influencer.content.core.application.service.TaskViewServiceTest" time="0.001"/>
+  <testcase name="submitted_coDraftSubmitted()" classname="com.influencer.content.core.application.service.TaskViewServiceTest" time="0.003"/>
+  <testcase name="overdue_breachedKhongDraftKhongPost()" classname="com.influencer.content.core.application.service.TaskViewServiceTest" time="0.002"/>
+  <testcase name="campaignKhacNhau_docKhongAnhHuong()" classname="com.influencer.content.core.application.service.TaskViewServiceTest" time="0.003"/>
+  <testcase name="overdue_coDraftSubmitted_laSubmitted()" classname="com.influencer.content.core.application.service.TaskViewServiceTest" time="0.002"/>
   <testcase name="deadlineTheoLoaiCampaign()" classname="com.influencer.content.core.application.service.TaskViewServiceTest" time="0.001"/>
-  <testcase name="doneKhiCoPostVerified_daOverduePost()" classname="com.influencer.content.core.application.service.TaskViewServiceTest" time="0.001"/>
-  <testcase name="doneBienRaInvalid_laInProgress()" classname="com.influencer.content.core.application.service.TaskViewServiceTest" time="0.001"/>
-  <testcase name="overdueNoiMuonRoiVerified_laDone()" classname="com.influencer.content.core.application.service.TaskViewServiceTest" time="0.001"/>
+  <testcase name="doneKhiCoPostVerified_daOverduePost()" classname="com.influencer.content.core.application.service.TaskViewServiceTest" time="0.002"/>
+  <testcase name="doneBienRaInvalid_laInProgress()" classname="com.influencer.content.core.application.service.TaskViewServiceTest" time="0.004"/>
+  <testcase name="overdueNoiMuonRoiVerified_laDone()" classname="com.influencer.content.core.application.service.TaskViewServiceTest" time="0.002"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

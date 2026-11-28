@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.influencer.content.core.application.service.DailyPerformanceTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-11-28T10:00:52.786Z" hostname="MAY01" time="0.014">
+<testsuite name="com.influencer.content.core.application.service.DailyPerformanceTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-11-28T12:39:41.542Z" hostname="MAY01" time="0.02">
   <properties/>
-  <testcase name="dailySnapshot_zeroViewsAndMissingFieldsYieldNullRates()" classname="com.influencer.content.core.application.service.DailyPerformanceTest" time="0.006"/>
-  <testcase name="anomaly_requiresFivePostsWithMetricAndStrictlyMoreThanThreeTimesMedian()" classname="com.influencer.content.core.application.service.DailyPerformanceTest" time="0.007"/>
+  <testcase name="dailySnapshot_zeroViewsAndMissingFieldsYieldNullRates()" classname="com.influencer.content.core.application.service.DailyPerformanceTest" time="0.008"/>
+  <testcase name="anomaly_requiresFivePostsWithMetricAndStrictlyMoreThanThreeTimesMedian()" classname="com.influencer.content.core.application.service.DailyPerformanceTest" time="0.01"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

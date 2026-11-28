@@ -46,10 +46,11 @@ public class UploadServiceAdapter implements FileUploadServicePort {
             String filename = root.path("filename").asText("file");
             String contentType = root.path("contentType").asText("application/octet-stream");
             long size = root.path("size").asLong(0);
+            String purpose = root.path("purpose").asText(null);
 
             String url = fetchSignedUrl(fileId, 300);
 
-            return new UploadedFileInfo(fileId, url, filename, contentType, size);
+            return new UploadedFileInfo(fileId, url, filename, contentType, size, purpose);
         } catch (RestClientResponseException ex) {
             HttpStatusCode status = ex.getStatusCode();
             if (status.value() == 404) {
