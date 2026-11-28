@@ -46,7 +46,6 @@ public class UploadServiceAdapter implements FileUploadServicePort {
             String filename = root.path("filename").asText("file");
             String contentType = root.path("contentType").asText("application/octet-stream");
             long size = root.path("size").asLong(0);
-            String purpose = root.path("purpose").asText(null);
 
             String url = fetchSignedUrl(fileId, 300);
 
