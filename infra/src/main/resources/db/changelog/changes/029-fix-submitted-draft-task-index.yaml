@@ -1,0 +1,19 @@
+databaseChangeLog:
+  - changeSet:
+      id: 029-fix-submitted-draft-task-index
+      author: content-service
+      changes:
+        - sql:
+            sql: |
+              CREATE UNIQUE INDEX uq_content_drafts_submitted_task_partial
+                  ON content_drafts (task_id)
+                  WHERE task_id IS NOT NULL AND status = 'SUBMITTED';
+              DROP INDEX uq_content_drafts_submitted_task;
+              ALTER INDEX uq_content_drafts_submitted_task_partial
+                  RENAME TO uq_content_drafts_submitted_task;
+      rollback:
+        - sql:
+            sql: |
+              CREATE UNIQUE INDEX uq_content_drafts_task_all_versions ON content_drafts (task_id);
+              DROP INDEX uq_content_drafts_submitted_task;
+              ALTER INDEX uq_content_drafts_task_all_versions RENAME TO uq_content_drafts_submitted_task;

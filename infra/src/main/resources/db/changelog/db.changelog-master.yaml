@@ -55,3 +55,5 @@ databaseChangeLog:
       file: db/changelog/changes/027-draft-submitted-task-unique.yaml
   - include:
       file: db/changelog/changes/028-compliance-flag-resolutions.yaml
+  - include:
+      file: db/changelog/changes/029-fix-submitted-draft-task-index.yaml
