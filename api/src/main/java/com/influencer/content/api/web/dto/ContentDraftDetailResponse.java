@@ -19,7 +19,11 @@ public record ContentDraftDetailResponse(
         Instant submittedAt,
         List<FeedbackResponse> feedbacks,
         String videoFileUrl,
-        long videoFileSize) {
+        long videoFileSize,
+        PreviewResponse preview) {
+
+    public record PreviewResponse(String url, String contentType, String fileName, long size) {
+    }
 
     public record FeedbackResponse(UUID id, UUID reviewerId, String decision,
                                    String comment, Instant createdAt) {

@@ -214,6 +214,10 @@ class ContentDraftControllerTest {
 
     /** Fake ghi nhan tham so controller truyen xuong de assert claim/tenant. */
     static class FakeDraftUseCase implements ManageDraftUseCase {
+        @Override
+        public DraftPreview preview(ContentDraft draft) {
+            return null;
+        }
         UUID capturedBusinessId;
         UUID capturedUserId;
         UUID capturedDraftId;

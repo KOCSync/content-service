@@ -32,6 +32,9 @@ public class ContentDraftEntity {
     @Column(name = "task_id")
     private UUID taskId;
 
+    @Column(name = "upload_file_id")
+    private UUID uploadFileId;
+
     @Column(name = "business_id")
     private UUID businessId;
 
@@ -84,6 +87,7 @@ public class ContentDraftEntity {
         entity.id = draft.getId();
         entity.campaignId = draft.getCampaignId();
         entity.taskId = draft.getTaskId();
+        entity.uploadFileId = draft.getUploadFileId();
         entity.businessId = draft.getBusinessId();
         entity.kocId = draft.getKocId();
         entity.version = draft.getVersion();
@@ -115,11 +119,15 @@ public class ContentDraftEntity {
     }
 
     public ContentDraft toDomain() {
-        return ContentDraft.restore(id, campaignId, taskId, businessId, kocId, version, mediaUrl,
+        ContentDraft draft = ContentDraft.restore(id, campaignId, taskId, businessId, kocId, version, mediaUrl,
                 status, submittedAt.toInstant(ZoneOffset.UTC),
                 videoFilePath, videoFileSize == null ? 0 : videoFileSize, previousDraftId,
                 toInstant(videoLastActivityAt), toInstant(videoDeleteAfter), videoRetentionReason,
                 toInstant(videoLegalHoldUntil), videoLegalHoldReason);
+        if (uploadFileId != null) {
+            draft.referenceUpload(uploadFileId);
+        }
+        return draft;
     }
 
     private static LocalDateTime toLocal(java.time.Instant instant) {

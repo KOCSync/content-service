@@ -57,3 +57,5 @@ databaseChangeLog:
       file: db/changelog/changes/028-compliance-flag-resolutions.yaml
   - include:
       file: db/changelog/changes/029-fix-submitted-draft-task-index.yaml
+  - include:
+      file: db/changelog/changes/030-draft-upload-file-id.yaml

@@ -26,6 +26,9 @@ public interface ManageDraftUseCase {
     record ReviewCommand(FeedbackDecision decision, String comment) {
     }
 
+    record DraftPreview(String url, String contentType, String fileName, long size) {
+    }
+
     record UploadVideoCommand(String filename, String contentType, byte[] fileData) {
     }
 
@@ -66,6 +69,9 @@ public interface ManageDraftUseCase {
     List<ContentDraft> list(UUID businessId, UUID callerUserId, boolean isKoc, UUID campaignId);
 
     ContentDraft getById(UUID businessId, UUID callerUserId, boolean isKoc, UUID draftId);
+
+    /** Computes a fresh preview for an already authorized draft. */
+    DraftPreview preview(ContentDraft draft);
 
     List<DraftFeedback> feedbacksOf(UUID businessId, UUID callerUserId, boolean isKoc, UUID draftId);
 }

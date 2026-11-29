@@ -17,6 +17,8 @@ import com.influencer.content.core.domain.model.FeedbackDecision;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -186,9 +188,10 @@ public class ContentDraftController {
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('KOC', 'BUSINESS', 'ADMIN')")
-    public ContentDraftDetailResponse getById(@PathVariable UUID id,
+    public ResponseEntity<ContentDraftDetailResponse> getById(@PathVariable UUID id,
                                               @AuthenticationPrincipal Jwt jwt) {
-        return toDetail(useCase.getById(CallerBusinessId.of(jwt), TokenRoles.userId(jwt), isKoc(jwt), id));
+        ContentDraft draft = useCase.getById(CallerBusinessId.of(jwt), TokenRoles.userId(jwt), isKoc(jwt), id);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(toDetail(draft, useCase.preview(draft)));
     }
 
     /** Business review: APPROVED / REVISION_REQUESTED (BR-3.3). */
@@ -200,10 +203,10 @@ public class ContentDraftController {
         useCase.review(CallerBusinessId.of(jwt), TokenRoles.userId(jwt), id,
                 new ManageDraftUseCase.ReviewCommand(
                         FeedbackDecision.valueOf(request.decision()), request.comment()));
-        return toDetail(useCase.getById(CallerBusinessId.of(jwt), TokenRoles.userId(jwt), isKoc(jwt), id));
+        return toDetail(useCase.getById(CallerBusinessId.of(jwt), TokenRoles.userId(jwt), isKoc(jwt), id), null);
     }
 
-    private ContentDraftDetailResponse toDetail(ContentDraft draft) {
+    private ContentDraftDetailResponse toDetail(ContentDraft draft, ManageDraftUseCase.DraftPreview preview) {
         List<ContentDraftDetailResponse.FeedbackResponse> feedbacks =
                 useCase.feedbacksOf(null, null, false, draft.getId()).stream()
                         .map(ContentDraftDetailResponse.FeedbackResponse::from)
@@ -212,7 +215,10 @@ public class ContentDraftController {
                 draft.getId(), draft.getCampaignId(), draft.getTaskId(), draft.getPreviousDraftId(),
                 draft.getKocId(),
                 draft.getVersion(), draft.getMediaUrl(), draft.getStatus().name(),
-                draft.getSubmittedAt(), feedbacks, videoFileUrl(draft), draft.getVideoFileSize());
+                draft.getSubmittedAt(), feedbacks, draft.getVideoFilePath() == null ? null
+                        : preview == null ? videoFileUrl(draft) : preview.url(), draft.getVideoFileSize(),
+                preview == null ? null : new ContentDraftDetailResponse.PreviewResponse(
+                        preview.url(), preview.contentType(), preview.fileName(), preview.size()));
     }
 
     /** Presigned URL cho video — null nếu chưa upload. */

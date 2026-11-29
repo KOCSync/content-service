@@ -1,0 +1,15 @@
+databaseChangeLog:
+  - changeSet:
+      id: 030-draft-upload-file-id
+      author: content-service
+      changes:
+        - addColumn:
+            tableName: content_drafts
+            columns:
+              - column:
+                  name: upload_file_id
+                  type: uuid
+      rollback:
+        - dropColumn:
+            tableName: content_drafts
+            columnName: upload_file_id

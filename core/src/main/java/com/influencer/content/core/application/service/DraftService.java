@@ -15,6 +15,7 @@ import com.influencer.content.core.domain.exception.BadRequestException;
 import com.influencer.content.core.domain.exception.ConflictException;
 import com.influencer.content.core.domain.exception.DraftNotFoundException;
 import com.influencer.content.core.domain.exception.OperationNotPermittedException;
+import com.influencer.content.core.domain.exception.VerificationTemporarilyUnavailableException;
 import com.influencer.content.core.domain.model.ContentAuditEventType;
 import com.influencer.content.core.domain.model.ContentAuditLog;
 import com.influencer.content.core.domain.model.ContentDraft;
@@ -104,15 +105,22 @@ public class DraftService implements ManageDraftUseCase {
         assertSubmissionGates(command.campaignId(), kocId);
 
         FileUploadServicePort.UploadedFileInfo info = fileUploadService.getAttachedFile(
-                command.fileId(), kocId, command.campaignId());
+                command.fileId(), kocId, command.campaignId(), command.taskId());
 
         assertDraftFileAllowed(info);
 
         var latest = latestForTask(command.campaignId(), command.taskId(), kocId);
-        if (latest != null && latest.getStatus() == DraftStatus.REVISION_REQUESTED) {
-            return resubmit(callerUserId, latest, info.url());
+        ContentDraft saved = latest != null && latest.getStatus() == DraftStatus.REVISION_REQUESTED
+                ? resubmit(callerUserId, latest, info.url(), command.fileId())
+                : persistDraft(command.campaignId(), command.taskId(), kocId, info.url(), 0, command.fileId(), callerUserId);
+        try {
+            fileUploadService.retainDraftFile(command.fileId(), saved);
+        } catch (OperationNotPermittedException | VerificationTemporarilyUnavailableException e) {
+            // The draft is committed. The next authorized preview retries attachment.
+            System.getLogger(DraftService.class.getName()).log(System.Logger.Level.WARNING,
+                    "Could not retain the upload for draft " + saved.getId(), e);
         }
-        return persistDraft(command.campaignId(), command.taskId(), kocId, info.url(), 0, info.filename(), callerUserId);
+        return saved;
     }
 
     @Override
@@ -150,7 +158,7 @@ public class DraftService implements ManageDraftUseCase {
 
         try {
             return persistDraft(command.campaignId(), command.taskId(), kocId,
-                    relativePath, command.fileData().length, command.filename(), callerUserId);
+                    relativePath, command.fileData().length, null, callerUserId);
         } catch (Exception e) {
             fileStorage.delete(relativePath);
             throw e;
@@ -166,10 +174,10 @@ public class DraftService implements ManageDraftUseCase {
         if (!kocId.equals(previous.getKocId())) {
             throw new DraftNotFoundException("Không tìm thấy draft: " + previousDraftId);
         }
-        return resubmit(callerUserId, previous, command.mediaUrl());
+        return resubmit(callerUserId, previous, command.mediaUrl(), null);
     }
 
-    private ContentDraft resubmit(UUID callerUserId, ContentDraft previous, String mediaUrl) {
+    private ContentDraft resubmit(UUID callerUserId, ContentDraft previous, String mediaUrl, UUID fileId) {
         if (previous.getStatus() != DraftStatus.REVISION_REQUESTED) {
             throw new ConflictException("Chỉ gửi lại được draft đang REVISION_REQUESTED");
         }
@@ -194,6 +202,9 @@ public class DraftService implements ManageDraftUseCase {
         int newVersion = drafts.findMaxVersion(previous.getCampaignId(), previous.getKocId()) + 1;
         ContentDraft replacement = ContentDraft.resubmit(
                 previous, businessId, newVersion, mediaUrl, Instant.now());
+        if (fileId != null) {
+            replacement.referenceUpload(fileId);
+        }
         replacement.recordVideoActivity(Instant.now(), videoInactivityRetention);
         ContentDraft saved = drafts.save(replacement);
         auditLog.append(ContentAuditLog.append(saved.getBusinessId(), saved.getKocId(),
@@ -536,7 +547,7 @@ public class DraftService implements ManageDraftUseCase {
     }
 
     private ContentDraft persistDraft(UUID campaignId, UUID taskId, UUID kocId,
-                                       String mediaUrl, long fileSize, String filename,
+                                       String mediaUrl, long fileSize, UUID fileId,
                                        UUID callerUserId) {
         var latest = latestForTask(campaignId, taskId, kocId);
         if (latest != null && latest.getStatus() == DraftStatus.REVISION_REQUESTED) {
@@ -557,6 +568,9 @@ public class DraftService implements ManageDraftUseCase {
         if (fileSize > 0) {
             draft.storeVideo(mediaUrl, fileSize);
         }
+        if (fileId != null) {
+            draft.referenceUpload(fileId);
+        }
         draft.recordVideoActivity(Instant.now(), videoInactivityRetention);
         ContentDraft saved = drafts.save(draft);
         auditLog.append(ContentAuditLog.append(businessId, kocId,
@@ -566,6 +580,27 @@ public class DraftService implements ManageDraftUseCase {
                 ContentAuditLog.json("campaignId", saved.getCampaignId()),
                 Instant.now()));
         return saved;
+    }
+
+    @Override
+    public DraftPreview preview(ContentDraft draft) {
+        if (draft.getVideoFilePath() != null && !draft.getVideoFilePath().isBlank()) {
+            return new DraftPreview(fileStorage.getSignedUrl(draft.getVideoFilePath(), SIGNED_URL_TTL),
+                    VIDEO_MIME, null, draft.getVideoFileSize());
+        }
+        UUID fileId = draft.getUploadFileId();
+        if (fileId == null) {
+            fileId = fileUploadService.legacyFileId(draft.getMediaUrl()).orElse(null);
+        }
+        if (fileId == null) {
+            return null;
+        }
+        try {
+            var file = fileUploadService.previewDraftFile(fileId, draft);
+            return new DraftPreview(file.url(), file.contentType(), file.filename(), file.size());
+        } catch (OperationNotPermittedException unavailable) {
+            return null;
+        }
     }
 
     private ContentDraft latestForTask(UUID campaignId, UUID taskId, UUID kocId) {

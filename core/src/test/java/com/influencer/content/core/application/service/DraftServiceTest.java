@@ -909,8 +909,22 @@ class DraftServiceTest {
                 "image.jpg", "image/jpeg", 102400, "TASK_SUBMISSION");
 
         @Override
-        public UploadedFileInfo getAttachedFile(UUID fileId, UUID kocId, UUID campaignId) {
+        public UploadedFileInfo getAttachedFile(UUID fileId, UUID kocId, UUID campaignId, UUID taskId) {
             return nextInfo;
+        }
+
+        @Override
+        public void retainDraftFile(UUID fileId, ContentDraft draft) {
+        }
+
+        @Override
+        public UploadedFileInfo previewDraftFile(UUID fileId, ContentDraft draft) {
+            return nextInfo;
+        }
+
+        @Override
+        public Optional<UUID> legacyFileId(String mediaUrl) {
+            return Optional.empty();
         }
     }
 }

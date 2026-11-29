@@ -26,6 +26,7 @@ public final class ContentDraft {
     private final UUID kocId;
     private final int version;
     private String mediaUrl;
+    private UUID uploadFileId;
     private DraftStatus status;
     private final Instant submittedAt;
     private String videoFilePath;
@@ -136,6 +137,12 @@ public final class ContentDraft {
         }
         this.status = decision == FeedbackDecision.APPROVED
                 ? DraftStatus.APPROVED : DraftStatus.REVISION_REQUESTED;
+    }
+
+    public UUID getUploadFileId() { return uploadFileId; }
+
+    public void referenceUpload(UUID fileId) {
+        this.uploadFileId = java.util.Objects.requireNonNull(fileId);
     }
 
     /** KOC upload video vào draft — chỉ upload được khi draft chưa APPROVED. */
