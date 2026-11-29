@@ -55,7 +55,7 @@ class DraftAiReviewControllerTest {
 
         static DraftAiReview review() {
             Instant now = Instant.parse("2026-11-29T03:00:00Z");
-            DraftAiReview r = DraftAiReview.create(DRAFT, UUID.randomUUID(), UUID.randomUUID(), BIZ, 1, "draft-1",
+            DraftAiReview r = DraftAiReview.create(DRAFT, UUID.randomUUID(), UUID.randomUUID(), BIZ, UUID.randomUUID(), 1, "draft-1",
                     "job-1", List.of(new DraftAiReview.Criterion("T1", "task", "Có cảnh thoa son lên môi"),
                             new DraftAiReview.Criterion("G1", "guideline", "Ánh sáng tự nhiên")),
                     DraftAiReview.Status.QUEUED, now, "koc:x");

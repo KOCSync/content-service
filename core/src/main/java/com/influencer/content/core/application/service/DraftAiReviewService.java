@@ -60,19 +60,18 @@ public class DraftAiReviewService implements DraftAiReviewUseCase {
         if (!ai.isConfigured()) {
             throw new VerificationTemporarilyUnavailableException("AI kiểm tra chưa được bật trên hệ thống", null);
         }
-        var latest = reviews.findLatestByDraftId(draftId);
-        if (latest.isPresent() && latest.get().isPending()) {
-            return view(refresh(latest.get()), draftId);
-        }
-        long used = reviews.countByDraftId(draftId);
-        if (used >= MAX_RUNS_PER_DRAFT) {
-            throw new ConflictException("Bản nháp này đã dùng hết " + MAX_RUNS_PER_DRAFT
-                    + " lượt AI kiểm tra — nộp phiên bản mới để kiểm tiếp");
-        }
-        UUID fileId = draft.getUploadFileId() != null ? draft.getUploadFileId()
-                : uploads.legacyFileId(draft.getMediaUrl()).orElse(null);
+        UUID fileId = currentFile(draft);
         if (fileId == null) {
             throw new BadRequestException("Bản nháp này không nộp qua upload-service nên chưa gửi AI kiểm tra được");
+        }
+        var latest = reviews.findLatestByDraftId(draftId).filter(r -> r.isFor(fileId));
+        if (latest.isPresent() && latest.get().isPending()) {
+            return view(refresh(latest.get()), draftId, fileId);
+        }
+        long used = reviews.countByDraftIdForFile(draftId, fileId);
+        if (used >= MAX_RUNS_PER_DRAFT) {
+            throw new ConflictException("Tệp này đã dùng hết " + MAX_RUNS_PER_DRAFT
+                    + " lượt AI kiểm tra — thay tệp hoặc nộp phiên bản mới để kiểm tiếp");
         }
 
         DraftBriefPort.Brief brief = briefs.brief(draft.getCampaignId(), draft.getTaskId());
@@ -82,7 +81,7 @@ public class DraftAiReviewService implements DraftAiReviewUseCase {
             throw new BadRequestException("Nhiệm vụ và chiến dịch chưa có mô tả / brand guideline để AI đối chiếu");
         }
         var file = uploads.aiReviewDraftFile(fileId, draft);
-        int runNo = (int) used + 1;
+        int runNo = (int) reviews.countByDraftId(draftId) + 1;   // đánh số theo bản nháp, submissionId không trùng
         String submissionId = "draft-" + draftId + "-" + runNo;
         var submitted = ai.submit(submissionId, draftId, draft.getCampaignId(), draft.getKocId(),
                 platform(brief.platform()), file.url(), brief.campaignName(), checklist);
@@ -91,19 +90,26 @@ public class DraftAiReviewService implements DraftAiReviewUseCase {
         DraftAiReview.Status initial = status(submitted.status()) == DraftAiReview.Status.PROCESSING
                 ? DraftAiReview.Status.PROCESSING : DraftAiReview.Status.QUEUED;
         DraftAiReview review = reviews.save(DraftAiReview.create(draftId, draft.getCampaignId(), draft.getKocId(),
-                draft.getBusinessId(), runNo, submissionId, submitted.jobId(), checklist, initial, now,
+                draft.getBusinessId(), fileId, runNo, submissionId, submitted.jobId(), checklist, initial, now,
                 "koc:" + callerUserId));
         if (!"queued".equalsIgnoreCase(submitted.status()) && !"processing".equalsIgnoreCase(submitted.status())) {
             review = refresh(review);
         }
-        return view(review, draftId);
+        return view(review, draftId, fileId);
     }
 
     @Override
     public View latest(UUID callerBusinessId, UUID callerUserId, boolean isKoc, UUID draftId) {
-        drafts.getById(callerBusinessId, callerUserId, isKoc, draftId);      // kiểm quyền xem bản nháp
-        var latest = reviews.findLatestByDraftId(draftId);
-        return view(latest.map(this::refresh).orElse(null), draftId);
+        ContentDraft draft = drafts.getById(callerBusinessId, callerUserId, isKoc, draftId);   // kiểm quyền xem
+        UUID fileId = currentFile(draft);
+        // Đã thay tệp → kết quả của tệp cũ không còn đúng với bản nháp hiện tại
+        var latest = reviews.findLatestByDraftId(draftId).filter(r -> r.isFor(fileId));
+        return view(latest.map(this::refresh).orElse(null), draftId, fileId);
+    }
+
+    private UUID currentFile(ContentDraft draft) {
+        return draft.getUploadFileId() != null ? draft.getUploadFileId()
+                : uploads.legacyFileId(draft.getMediaUrl()).orElse(null);
     }
 
     /** Lần chạy đang dở → hỏi AI; lỗi tạm thời giữ nguyên trạng thái, lần sau hỏi tiếp. */
@@ -138,8 +144,9 @@ public class DraftAiReviewService implements DraftAiReviewUseCase {
         return reviews.save(review);
     }
 
-    private View view(DraftAiReview review, UUID draftId) {
-        return new View(review, reviews.countByDraftId(draftId), MAX_RUNS_PER_DRAFT);
+    private View view(DraftAiReview review, UUID draftId, UUID fileId) {
+        long used = fileId == null ? reviews.countByDraftId(draftId) : reviews.countByDraftIdForFile(draftId, fileId);
+        return new View(review, used, MAX_RUNS_PER_DRAFT);
     }
 
     static DraftAiReview.Status status(String aiStatus) {

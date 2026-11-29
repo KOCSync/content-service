@@ -145,6 +145,18 @@ public final class ContentDraft {
         this.uploadFileId = java.util.Objects.requireNonNull(fileId);
     }
 
+    /**
+     * KOC thay tệp của bản nháp đang chờ duyệt (cùng phiên bản). Đã duyệt / yêu cầu sửa thì phải nộp phiên bản mới.
+     * Tệp cũ do upload-service xoá (event upload.file-replaced).
+     */
+    public void replaceUpload(UUID newFileId, String newMediaUrl) {
+        if (status != DraftStatus.SUBMITTED) {
+            throw new ConflictException("Chỉ thay tệp được khi bản nháp đang chờ duyệt — hãy nộp phiên bản mới");
+        }
+        this.uploadFileId = java.util.Objects.requireNonNull(newFileId);
+        this.mediaUrl = newMediaUrl;
+    }
+
     /** KOC upload video vào draft — chỉ upload được khi draft chưa APPROVED. */
     public void storeVideo(String filePath, long fileSize) {
         if (status == DraftStatus.APPROVED) {

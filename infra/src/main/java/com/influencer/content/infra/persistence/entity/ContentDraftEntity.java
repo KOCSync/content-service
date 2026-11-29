@@ -109,6 +109,9 @@ public class ContentDraftEntity {
     public void apply(ContentDraft draft) {
         this.status = draft.getStatus();
         this.mediaUrl = draft.getMediaUrl();
+        if (draft.getUploadFileId() != null) {
+            this.uploadFileId = draft.getUploadFileId();   // KOC thay tệp bản nháp đang chờ duyệt
+        }
         this.videoFilePath = draft.getVideoFilePath();
         this.videoFileSize = draft.getVideoFileSize() > 0 ? draft.getVideoFileSize() : null;
         this.videoLastActivityAt = toLocal(draft.getVideoLastActivityAt());

@@ -53,6 +53,11 @@ spring:
       ack-mode: RECORD
 
 app:
+  # KOC thay tệp bản nháp → outbox → Kafka upload.file-replaced → upload-service xoá tệp cũ.
+  # Tắt mặc định (local không có Kafka): event nằm chờ trong outbox, bật thì gửi. Cần KAFKA_BOOTSTRAP_SERVERS.
+  file-replaced-outbox:
+    enabled: ${APP_FILE_REPLACED_OUTBOX_ENABLED:false}
+    publish-delay-ms: ${FILE_REPLACED_OUTBOX_PUBLISH_DELAY_MS:2000}
   campaign:
     base-url: ${CAMPAIGN_BASE_URL:http://localhost:8080}
   webhook:

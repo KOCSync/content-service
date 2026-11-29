@@ -29,6 +29,9 @@ public class DraftAiReviewJpaEntity {
     @Column(name = "business_id")
     public UUID businessId;
 
+    @Column(name = "upload_file_id")
+    public UUID uploadFileId;
+
     @Column(name = "run_no")
     public Integer runNo;
 

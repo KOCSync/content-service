@@ -96,6 +96,16 @@ public class UseCaseConfig {
                 fileUploadService, virusScan, auditLog, java.time.Duration.ofDays(inactivityDays));
     }
 
+    /** KOC thay tệp bản nháp đang chờ duyệt; tệp cũ xoá qua outbox upload.file-replaced. */
+    @Bean
+    com.influencer.content.core.application.port.in.ReplaceDraftFileUseCase replaceDraftFileUseCase(
+            DraftRepositoryPort drafts, KocResolvePort kocResolve, FileUploadServicePort fileUploadService,
+            com.influencer.content.core.application.port.out.DraftFileReplacementPort replacement,
+            ContentAuditLogPort auditLog, java.time.Clock clock) {
+        return new com.influencer.content.core.application.service.DraftFileReplaceService(drafts, kocResolve,
+                fileUploadService, replacement, auditLog, clock);
+    }
+
     /** AI kiểm tra bản nháp (koc-scoring) — chỉ tham khảo, không đổi trạng thái bản nháp. */
     @Bean
     com.influencer.content.core.application.port.in.DraftAiReviewUseCase draftAiReviewUseCase(

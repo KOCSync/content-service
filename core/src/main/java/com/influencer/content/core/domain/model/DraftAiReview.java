@@ -30,6 +30,8 @@ public class DraftAiReview {
     private final UUID campaignId;
     private final UUID kocId;
     private final UUID businessId;
+    /** Tệp đã kiểm (upload-service). null với lượt tạo trước khi có tính năng thay tệp = tệp lúc đó. */
+    private final UUID fileId;
     private final int runNo;
     private final String submissionId;
     private final String jobId;
@@ -46,7 +48,7 @@ public class DraftAiReview {
     private String updatedBy;
 
     @SuppressWarnings("java:S107")
-    private DraftAiReview(UUID id, UUID draftId, UUID campaignId, UUID kocId, UUID businessId, int runNo,
+    private DraftAiReview(UUID id, UUID draftId, UUID campaignId, UUID kocId, UUID businessId, UUID fileId, int runNo,
                           String submissionId, String jobId, List<Criterion> checklist, Status status,
                           String verdict, String engine, String summary, List<Outcome> outcomes, String error,
                           Instant createdAt, String createdBy, Instant updatedAt, String updatedBy) {
@@ -55,6 +57,7 @@ public class DraftAiReview {
         this.campaignId = campaignId;
         this.kocId = kocId;
         this.businessId = businessId;
+        this.fileId = fileId;
         this.runNo = runNo;
         this.submissionId = submissionId;
         this.jobId = jobId;
@@ -72,21 +75,26 @@ public class DraftAiReview {
     }
 
     @SuppressWarnings("java:S107")
-    public static DraftAiReview create(UUID draftId, UUID campaignId, UUID kocId, UUID businessId, int runNo,
-                                      String submissionId, String jobId, List<Criterion> checklist, Status status,
-                                      Instant now, String actor) {
-        return new DraftAiReview(UUID.randomUUID(), draftId, campaignId, kocId, businessId, runNo, submissionId,
+    public static DraftAiReview create(UUID draftId, UUID campaignId, UUID kocId, UUID businessId, UUID fileId,
+                                      int runNo, String submissionId, String jobId, List<Criterion> checklist,
+                                      Status status, Instant now, String actor) {
+        return new DraftAiReview(UUID.randomUUID(), draftId, campaignId, kocId, businessId, fileId, runNo, submissionId,
                 jobId, checklist, status, null, null, null, List.of(), null, now, actor, now, actor);
     }
 
     @SuppressWarnings("java:S107")
     public static DraftAiReview restore(UUID id, UUID draftId, UUID campaignId, UUID kocId, UUID businessId,
-                                       int runNo, String submissionId, String jobId, List<Criterion> checklist,
+                                       UUID fileId, int runNo, String submissionId, String jobId, List<Criterion> checklist,
                                        Status status, String verdict, String engine, String summary,
                                        List<Outcome> outcomes, String error, Instant createdAt, String createdBy,
                                        Instant updatedAt, String updatedBy) {
-        return new DraftAiReview(id, draftId, campaignId, kocId, businessId, runNo, submissionId, jobId, checklist,
+        return new DraftAiReview(id, draftId, campaignId, kocId, businessId, fileId, runNo, submissionId, jobId, checklist,
                 status, verdict, engine, summary, outcomes, error, createdAt, createdBy, updatedAt, updatedBy);
+    }
+
+    /** Lượt này kiểm đúng tệp hiện tại của bản nháp chưa (null = lượt cũ, trước khi có thay tệp → coi là khớp). */
+    public boolean isFor(UUID currentFileId) {
+        return fileId == null || fileId.equals(currentFileId);
     }
 
     public boolean isPending() {
@@ -126,6 +134,7 @@ public class DraftAiReview {
     public UUID getCampaignId() { return campaignId; }
     public UUID getKocId() { return kocId; }
     public UUID getBusinessId() { return businessId; }
+    public UUID getFileId() { return fileId; }
     public int getRunNo() { return runNo; }
     public String getSubmissionId() { return submissionId; }
     public String getJobId() { return jobId; }
