@@ -30,6 +30,8 @@ public class UploadServiceAdapter implements FileUploadServicePort {
     private final RestClient restClient;
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final KocResolvePort kocResolve;
+    private static final long PREVIEW_TTL_SEC = 300;
+    private static final long AI_REVIEW_TTL_SEC = 3600;   // = UPLOAD_MAX_URL_TTL mặc định của upload-service
     private static final Pattern DRAFT_PUBLIC_ID = Pattern.compile(
             "(?:[a-zA-Z0-9_-]+/)+(?:drafts|task-submissions)/([a-fA-F0-9-]{36})");
 
@@ -51,21 +53,31 @@ public class UploadServiceAdapter implements FileUploadServicePort {
 
     @Override
     public UploadedFileInfo getAttachedFile(UUID fileId, UUID kocId, UUID campaignId, UUID taskId) {
-        return readFile(fileId, kocId, campaignId, taskId, null, true);
+        return readFile(fileId, kocId, campaignId, taskId, null, PREVIEW_TTL_SEC);
     }
 
     @Override
     public void retainDraftFile(UUID fileId, ContentDraft draft) {
-        readFile(fileId, draft.getKocId(), draft.getCampaignId(), draft.getTaskId(), draft.getId(), false);
+        readFile(fileId, draft.getKocId(), draft.getCampaignId(), draft.getTaskId(), draft.getId(), 0);
     }
 
     @Override
     public UploadedFileInfo previewDraftFile(UUID fileId, ContentDraft draft) {
-        return readFile(fileId, draft.getKocId(), draft.getCampaignId(), draft.getTaskId(), draft.getId(), true);
+        return readFile(fileId, draft.getKocId(), draft.getCampaignId(), draft.getTaskId(), draft.getId(),
+                PREVIEW_TTL_SEC);
     }
 
+    /** koc-scoring tải file sau khi xếp hàng (và có thể thử lại sau 1 / 5 phút) → link sống tối đa (1 giờ). */
+    @Override
+    public UploadedFileInfo aiReviewDraftFile(UUID fileId, ContentDraft draft) {
+        return readFile(fileId, draft.getKocId(), draft.getCampaignId(), draft.getTaskId(), draft.getId(),
+                AI_REVIEW_TTL_SEC);
+    }
+
+    /** signTtlSec = 0: chỉ kiểm / gắn file, không xin link. */
     private UploadedFileInfo readFile(UUID fileId, UUID kocId, UUID campaignId, UUID taskId, UUID draftId,
-                                      boolean sign) {
+                                      long signTtlSec) {
+        boolean sign = signTtlSec > 0;
         try {
             String body = restClient.get()
                     .uri("/api/v1/internal/files/{fileId}", fileId)
@@ -88,7 +100,7 @@ public class UploadServiceAdapter implements FileUploadServicePort {
                         .retrieve()
                         .toBodilessEntity();
             }
-            String url = sign ? fetchSignedUrl(fileId, 300) : null;
+            String url = sign ? fetchSignedUrl(fileId, signTtlSec) : null;
             if (sign && (url == null || !url.startsWith("https://"))) {
                 throw new VerificationTemporarilyUnavailableException("Không nhận được link tệp hợp lệ", null);
             }

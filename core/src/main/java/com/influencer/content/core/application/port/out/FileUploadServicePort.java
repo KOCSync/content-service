@@ -16,5 +16,13 @@ public interface FileUploadServicePort {
 
     UploadedFileInfo previewDraftFile(UUID fileId, ContentDraft draft);
 
+    /**
+     * Link ký cho AI kiểm tra bản nháp (koc-scoring tải về, có thể thử lại sau vài phút) — hạn dài hơn link xem trước.
+     * Kiểm chủ / campaign / task như previewDraftFile.
+     */
+    default UploadedFileInfo aiReviewDraftFile(UUID fileId, ContentDraft draft) {
+        return previewDraftFile(fileId, draft);
+    }
+
     Optional<UUID> legacyFileId(String mediaUrl);
 }
