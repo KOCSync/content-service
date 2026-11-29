@@ -12,6 +12,7 @@ import com.influencer.content.core.application.port.in.ManagePostUseCase;
 import com.influencer.content.core.application.port.in.ManageShipmentUseCase;
 import com.influencer.content.core.application.port.in.RunComplianceUseCase;
 import com.influencer.content.core.application.port.out.CampaignAgreementPort;
+import com.influencer.content.core.application.port.out.CampaignOwnerPort;
 import com.influencer.content.core.application.port.out.CampaignFinancePort;
 import com.influencer.content.core.application.port.out.ClickEventRepositoryPort;
 import com.influencer.content.core.application.port.out.ComplianceCheckRepositoryPort;
@@ -85,12 +86,13 @@ public class UseCaseConfig {
                                           ShipmentRepositoryPort shipments,
                                           KocResolvePort kocResolve,
                                           CampaignAgreementPort agreements,
+                                          CampaignOwnerPort campaignOwners,
                                           FileStoragePort fileStorage,
                                           FileUploadServicePort fileUploadService,
                                           VirusScanPort virusScan,
                                           ContentAuditLogPort auditLog,
                                           @Value("${app.draft-video.inactivity-days:90}") long inactivityDays) {
-        return new DraftService(drafts, feedbacks, shipments, kocResolve, agreements, fileStorage,
+        return new DraftService(drafts, feedbacks, shipments, kocResolve, agreements, campaignOwners, fileStorage,
                 fileUploadService, virusScan, auditLog, java.time.Duration.ofDays(inactivityDays));
     }
 

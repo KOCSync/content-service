@@ -3,6 +3,7 @@ package com.influencer.content.infra.persistence.repository;
 import com.influencer.content.core.domain.model.DraftStatus;
 import com.influencer.content.infra.persistence.entity.ContentDraftEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -21,6 +22,15 @@ public interface ContentDraftJpaRepository extends JpaRepository<ContentDraftEnt
 
     List<ContentDraftEntity> findByBusinessIdAndCampaignId(UUID businessId, UUID campaignId);
 
+    boolean existsByCampaignIdAndBusinessIdIsNull(UUID campaignId);
+
+    @Modifying
+    @Query("""
+            UPDATE ContentDraftEntity d SET d.businessId = :businessId
+            WHERE d.campaignId = :campaignId AND d.businessId IS NULL
+            """)
+    void assignUnownedDrafts(@Param("campaignId") UUID campaignId, @Param("businessId") UUID businessId);
+
     List<ContentDraftEntity> findByKocId(UUID kocId);
 
     List<ContentDraftEntity> findByTaskId(UUID taskId);
@@ -28,6 +38,8 @@ public interface ContentDraftJpaRepository extends JpaRepository<ContentDraftEnt
     ContentDraftEntity findTopByCampaignIdAndKocIdOrderByVersionDesc(UUID campaignId, UUID kocId);
 
     boolean existsByCampaignIdAndKocIdAndStatus(UUID campaignId, UUID kocId, DraftStatus status);
+
+    boolean existsByTaskIdAndStatus(UUID taskId, DraftStatus status);
 
     boolean existsByPreviousDraftId(UUID previousDraftId);
 

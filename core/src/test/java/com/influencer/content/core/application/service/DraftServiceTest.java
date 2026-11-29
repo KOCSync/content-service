@@ -59,7 +59,7 @@ class DraftServiceTest {
     private final FakeAuditLog auditLog = new FakeAuditLog();
 
     private ManageDraftUseCase service() {
-        return new DraftService(drafts, feedbacks, shipments, kocResolve, agreements, fileStorage,
+        return new DraftService(drafts, feedbacks, shipments, kocResolve, agreements, campaignId -> BUSINESS_ID, fileStorage,
                 fileUploadService, virusScan, auditLog);
     }
 
@@ -210,12 +210,33 @@ class DraftServiceTest {
     }
 
     @Test
-    void submit_chuaCoShipment_businessIdNull() {
+    void submitWithoutShipment_assignsVerifiedCampaignOwner() {
         ContentDraft draft = service().submit(USER_ID,
                 new ManageDraftUseCase.SubmitCommand(CAMPAIGN_ID, null,
                         mp4(), "draft.mp4", "video/mp4"));
 
-        assertThat(draft.getBusinessId()).isNull();
+        assertThat(draft.getBusinessId()).isEqualTo(BUSINESS_ID);
+        assertThat(service().list(BUSINESS_ID, USER_ID, false, CAMPAIGN_ID)).containsExactly(draft);
+    }
+
+    @Test
+    void listCampaign_repairsOnlyUnownedDraftsForVerifiedBusiness() {
+        ContentDraft old = givenDraft(null, KOC_ID);
+        UUID otherBusiness = UUID.randomUUID();
+        ContentDraft other = givenDraft(otherBusiness, KOC_ID);
+
+        assertThat(service().list(otherBusiness, USER_ID, false, CAMPAIGN_ID)).containsExactly(other);
+        assertThat(drafts.findById(old.getId()).orElseThrow().getBusinessId()).isNull();
+        assertThat(service().list(BUSINESS_ID, USER_ID, false, CAMPAIGN_ID))
+                .extracting(ContentDraft::getId).containsExactly(old.getId());
+        assertThat(service().list(BUSINESS_ID, USER_ID, false, CAMPAIGN_ID))
+                .extracting(ContentDraft::getId).containsExactly(old.getId());
+        assertThat(drafts.findById(other.getId()).orElseThrow().getBusinessId()).isEqualTo(otherBusiness);
+        var decision = new ManageDraftUseCase.ReviewCommand(FeedbackDecision.APPROVED, null);
+        assertThatThrownBy(() -> service().review(otherBusiness, USER_ID, old.getId(), decision))
+                .isInstanceOf(OperationNotPermittedException.class);
+        service().review(BUSINESS_ID, USER_ID, old.getId(), decision);
+        assertThat(drafts.findById(old.getId()).orElseThrow().getStatus()).isEqualTo(DraftStatus.APPROVED);
     }
 
     @Test
@@ -612,6 +633,26 @@ class DraftServiceTest {
 
         assertThat(draft.getStatus()).isEqualTo(DraftStatus.SUBMITTED);
         assertThat(draft.getMediaUrl()).isEqualTo("https://cdn.example.com/task_image.jpg");
+        assertThat(draft.getBusinessId()).isEqualTo(BUSINESS_ID);
+    }
+
+    @Test
+    void submitFromUpload_afterRevision_linksNewVersionToTheSameTask() {
+        UUID taskId = UUID.randomUUID();
+        ContentDraft previous = drafts.save(ContentDraft.create(
+                CAMPAIGN_ID, taskId, BUSINESS_ID, KOC_ID, 1, "https://example.invalid/old.png", NOW));
+        service().review(BUSINESS_ID, USER_ID, previous.getId(),
+                new ManageDraftUseCase.ReviewCommand(FeedbackDecision.REVISION_REQUESTED, "Bổ sung cảnh"));
+        drafts.save(ContentDraft.create(CAMPAIGN_ID, UUID.randomUUID(), BUSINESS_ID,
+                KOC_ID, 2, "https://example.invalid/other.png", NOW));
+
+        ContentDraft replacement = service().submitFromUpload(USER_ID,
+                new ManageDraftUseCase.SubmitFromUploadCommand(CAMPAIGN_ID, taskId, UUID.randomUUID()));
+
+        assertThat(replacement.getPreviousDraftId()).isEqualTo(previous.getId());
+        assertThat(replacement.getTaskId()).isEqualTo(taskId);
+        assertThat(replacement.getBusinessId()).isEqualTo(BUSINESS_ID);
+        assertThat(replacement.getVersion()).isEqualTo(3);
     }
 
     @Test
@@ -716,6 +757,18 @@ class DraftServiceTest {
             return rows.values().stream().filter(d -> businessId.equals(d.getBusinessId())
                     && campaignId.equals(d.getCampaignId())).toList();
         }
+        @Override public boolean hasUnownedDrafts(UUID campaignId) {
+            return findByCampaignId(campaignId).stream().anyMatch(d -> d.getBusinessId() == null);
+        }
+        @Override public void assignUnownedDrafts(UUID campaignId, UUID businessId) {
+            for (ContentDraft d : findByCampaignId(campaignId)) {
+                if (d.getBusinessId() == null) {
+                    save(ContentDraft.restore(d.getId(), d.getCampaignId(), d.getTaskId(), businessId,
+                            d.getKocId(), d.getVersion(), d.getMediaUrl(), d.getStatus(), d.getSubmittedAt(),
+                            d.getVideoFilePath(), d.getVideoFileSize(), d.getPreviousDraftId()));
+                }
+            }
+        }
         @Override public List<ContentDraft> findByKocId(UUID kocId) {
             return rows.values().stream().filter(d -> kocId.equals(d.getKocId())).toList();
         }
@@ -727,6 +780,9 @@ class DraftServiceTest {
         @Override public boolean existsSubmitted(UUID campaignId, UUID kocId) {
             return findByCampaignIdAndKocId(campaignId, kocId).stream()
                     .anyMatch(d -> d.getStatus() == DraftStatus.SUBMITTED);
+        }
+        @Override public boolean existsSubmittedByTaskId(UUID taskId) {
+            return findByTaskId(taskId).stream().anyMatch(d -> d.getStatus() == DraftStatus.SUBMITTED);
         }
         @Override public boolean existsByPreviousDraftId(UUID previousDraftId) {
             return rows.values().stream().anyMatch(d -> previousDraftId.equals(d.getPreviousDraftId()));

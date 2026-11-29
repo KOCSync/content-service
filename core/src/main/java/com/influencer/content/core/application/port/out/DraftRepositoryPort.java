@@ -1,7 +1,6 @@
 package com.influencer.content.core.application.port.out;
 
 import com.influencer.content.core.domain.model.ContentDraft;
-import com.influencer.content.core.domain.model.SampleShipment;
 
 import java.util.List;
 import java.util.Optional;
@@ -22,6 +21,10 @@ public interface DraftRepositoryPort {
     List<ContentDraft> findByBusinessId(UUID businessId);
 
     List<ContentDraft> findByBusinessIdAndCampaignId(UUID businessId, UUID campaignId);
+
+    boolean hasUnownedDrafts(UUID campaignId);
+
+    void assignUnownedDrafts(UUID campaignId, UUID verifiedBusinessId);
 
     /** KOC xem draft của chính mình (GET /content-drafts không kèm campaign). */
     List<ContentDraft> findByKocId(UUID kocId);

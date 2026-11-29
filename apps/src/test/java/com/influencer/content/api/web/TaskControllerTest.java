@@ -102,6 +102,10 @@ class TaskControllerTest {
         @Bean
         DraftRepositoryPort draftRepositoryPort() {
             return new DraftRepositoryPort() {
+                @Override public boolean hasUnownedDrafts(UUID campaignId) { return false; }
+                @Override public void assignUnownedDrafts(UUID campaignId, UUID businessId) {
+                    throw new UnsupportedOperationException();
+                }
                 @Override
                 public java.util.List<com.influencer.content.core.domain.model.ContentDraft> findByTaskId(UUID taskId) {
                     return java.util.List.of();

@@ -7,6 +7,8 @@ dependencies {
     implementation 'org.liquibase:liquibase-core'
     // RestClient + JSON cho KocResolveAdapter (goi koc-service internal)
     implementation 'org.springframework:spring-web'
+    implementation 'org.springframework.security:spring-security-oauth2-resource-server'
+    implementation 'org.springframework.security:spring-security-oauth2-jose'
     implementation 'com.fasterxml.jackson.core:jackson-databind'
     runtimeOnly 'org.postgresql:postgresql'
     // AWS SDK S3 cho MinIO (draft video upload)

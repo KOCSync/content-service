@@ -53,6 +53,8 @@ spring:
       ack-mode: RECORD
 
 app:
+  campaign:
+    base-url: ${CAMPAIGN_BASE_URL:http://localhost:8080}
   webhook:
     master-key: ${CONTENT_WEBHOOK_MASTER_KEY:}
   security:

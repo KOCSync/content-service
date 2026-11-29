@@ -72,6 +72,17 @@ public class ContentDraftPersistenceAdapter implements DraftRepositoryPort {
     }
 
     @Override
+    public boolean hasUnownedDrafts(UUID campaignId) {
+        return jpaRepository.existsByCampaignIdAndBusinessIdIsNull(campaignId);
+    }
+
+    @Override
+    @Transactional
+    public void assignUnownedDrafts(UUID campaignId, UUID verifiedBusinessId) {
+        jpaRepository.assignUnownedDrafts(campaignId, verifiedBusinessId);
+    }
+
+    @Override
     public List<ContentDraft> findByKocId(UUID kocId) {
         return jpaRepository.findByKocId(kocId).stream()
                 .map(ContentDraftEntity::toDomain)
@@ -103,6 +114,11 @@ public class ContentDraftPersistenceAdapter implements DraftRepositoryPort {
     public boolean existsSubmitted(UUID campaignId, UUID kocId) {
         return jpaRepository.existsByCampaignIdAndKocIdAndStatus(campaignId, kocId,
                 DraftStatus.SUBMITTED);
+    }
+
+    @Override
+    public boolean existsSubmittedByTaskId(UUID taskId) {
+        return jpaRepository.existsByTaskIdAndStatus(taskId, DraftStatus.SUBMITTED);
     }
 
     @Override

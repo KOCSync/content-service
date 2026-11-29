@@ -218,6 +218,10 @@ class TaskViewServiceTest {
     }
 
     private static final class FakeDraftRepo implements DraftRepositoryPort {
+        @Override public boolean hasUnownedDrafts(UUID campaignId) { return false; }
+        @Override public void assignUnownedDrafts(UUID campaignId, UUID businessId) {
+            throw new UnsupportedOperationException();
+        }
         final List<ContentDraft> all = new ArrayList<>();
         @Override public ContentDraft save(ContentDraft d) { all.add(d); return d; }
         @Override public java.util.Optional<ContentDraft> findById(UUID id) { return all.stream().filter(d -> d.getId().equals(id)).findFirst(); }

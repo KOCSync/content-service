@@ -132,6 +132,10 @@ class DraftVideoCleanupServiceTest {
     }
 
     private static final class FakeDraftRepo implements DraftRepositoryPort {
+        @Override public boolean hasUnownedDrafts(UUID campaignId) { return false; }
+        @Override public void assignUnownedDrafts(UUID campaignId, UUID businessId) {
+            throw new UnsupportedOperationException();
+        }
         final Map<UUID, ContentDraft> rows = new HashMap<>();
 
         @Override public ContentDraft save(ContentDraft draft) { rows.put(draft.getId(), draft); return draft; }

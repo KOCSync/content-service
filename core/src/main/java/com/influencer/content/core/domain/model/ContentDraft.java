@@ -14,7 +14,7 @@ import java.util.UUID;
  *
  * <p>{@code campaignId} + {@code businessId} là bổ sung so với ERD:
  * campaignId phục vụ gate BR-3.2 (đối chiếu sample_shipment cùng campaign);
- * businessId suy từ shipment để cô lập tenant (BR-8.3).
+ * businessId là chủ chiến dịch đã xác minh để cô lập tenant (BR-8.3).
  * {@code taskId} để nullable — campaign-service (chủ tasks) chưa tồn tại.</p>
  */
 public final class ContentDraft {
@@ -86,10 +86,15 @@ public final class ContentDraft {
 
     /** Gửi lại một draft cần sửa; file/video cũ không được kế thừa. */
     public static ContentDraft resubmit(ContentDraft previous, int version, String mediaUrl, Instant now) {
+        return resubmit(previous, previous == null ? null : previous.businessId, version, mediaUrl, now);
+    }
+
+    public static ContentDraft resubmit(ContentDraft previous, UUID businessId, int version,
+                                       String mediaUrl, Instant now) {
         if (previous == null) {
             throw new BadRequestException("previous draft không được để trống");
         }
-        ContentDraft draft = create(previous.campaignId, previous.taskId, previous.businessId,
+        ContentDraft draft = create(previous.campaignId, previous.taskId, businessId,
                 previous.kocId, version, mediaUrl, now);
         draft.previousDraftId = previous.id;
         return draft;

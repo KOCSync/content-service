@@ -62,11 +62,11 @@ public class TaskController {
             result = result.stream()
                     .filter(d -> kocId.equals(d.getKocId()))
                     .toList();
-        } else if (TokenRoles.businessProfileId(jwt) != null) {
-            UUID bId = TokenRoles.businessProfileId(jwt);
-            result = result.stream()
-                    .filter(d -> bId.equals(d.getBusinessId()))
-                    .toList();
+        } else {
+            UUID businessId = CallerBusinessId.of(jwt);
+            if (businessId != null) {
+                result = result.stream().filter(d -> businessId.equals(d.getBusinessId())).toList();
+            }
         }
         return result.stream()
                 .sorted(Comparator.comparing(ContentDraft::getSubmittedAt).reversed())
