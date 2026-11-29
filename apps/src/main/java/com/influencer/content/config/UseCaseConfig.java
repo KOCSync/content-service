@@ -96,6 +96,19 @@ public class UseCaseConfig {
                 fileUploadService, virusScan, auditLog, java.time.Duration.ofDays(inactivityDays));
     }
 
+    /** AI kiểm tra bản nháp (koc-scoring) — chỉ tham khảo, không đổi trạng thái bản nháp. */
+    @Bean
+    com.influencer.content.core.application.port.in.DraftAiReviewUseCase draftAiReviewUseCase(
+            ManageDraftUseCase drafts,
+            com.influencer.content.core.application.port.out.DraftAiReviewRepositoryPort reviews,
+            com.influencer.content.core.application.port.out.DraftBriefPort briefs,
+            FileUploadServicePort fileUploadService,
+            com.influencer.content.core.application.port.out.AiContentCheckPort ai,
+            java.time.Clock clock) {
+        return new com.influencer.content.core.application.service.DraftAiReviewService(drafts, reviews, briefs,
+                fileUploadService, ai, clock);
+    }
+
     /** Scheduler video retention dùng riêng port này (service rieng, khong danh nhau bean). */
     @Bean
     CleanupDraftVideosUseCase cleanupDraftVideosUseCase(DraftRepositoryPort drafts,

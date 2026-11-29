@@ -1,0 +1,16 @@
+package com.influencer.content.core.application.port.out;
+
+import com.influencer.content.core.domain.model.DraftAiReview;
+
+import java.util.Optional;
+import java.util.UUID;
+
+public interface DraftAiReviewRepositoryPort {
+
+    DraftAiReview save(DraftAiReview review);
+
+    /** Lần chạy mới nhất của bản nháp. */
+    Optional<DraftAiReview> findLatestByDraftId(UUID draftId);
+
+    long countByDraftId(UUID draftId);
+}

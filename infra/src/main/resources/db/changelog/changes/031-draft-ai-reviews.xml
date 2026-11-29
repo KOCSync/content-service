@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="031-create-table-draft_ai_reviews" author="content-service">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="draft_ai_reviews"/></not>
+        </preConditions>
+        <comment>Lượt AI kiểm tra bản nháp (koc-scoring / Gemini) — chỉ để tham khảo, không đổi trạng thái bản nháp.</comment>
+
+        <sql>
+            CREATE TABLE draft_ai_reviews (
+                id            uuid,
+                draft_id      uuid,
+                campaign_id   uuid,
+                koc_id        uuid,
+                business_id   uuid,
+                run_no        integer,
+                submission_id varchar(200),
+                job_id        varchar(64),
+                status        varchar(20),
+                verdict       varchar(20),
+                engine        varchar(20),
+                summary       text,
+                checklist     text,
+                outcomes      text,
+                error         varchar(1000),
+                created_at    timestamptz,
+                created_by    varchar(255),
+                updated_at    timestamptz,
+                updated_by    varchar(255)
+            );
+            CREATE INDEX idx_draft_ai_reviews_id ON draft_ai_reviews (id);
+            CREATE INDEX idx_draft_ai_reviews_draft_id ON draft_ai_reviews (draft_id, created_at);
+        </sql>
+
+        <rollback>
+            <sql>DROP TABLE draft_ai_reviews;</sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>
