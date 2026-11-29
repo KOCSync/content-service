@@ -61,3 +61,7 @@ databaseChangeLog:
       file: db/changelog/changes/030-draft-upload-file-id.yaml
   - include:
       file: db/changelog/changes/031-draft-ai-reviews.xml
+  - include:
+      file: db/changelog/changes/032-draft-ai-reviews-upload-file-id.xml
+  - include:
+      file: db/changelog/changes/033-content-file-replaced-outbox.xml

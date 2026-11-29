@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="033-create-table-content_file_replaced_outbox" author="content-service">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="content_file_replaced_outbox"/></not>
+        </preConditions>
+        <comment>Outbox event upload.file-replaced: KOC thay tệp bản nháp → upload-service xoá tệp cũ.</comment>
+
+        <sql>
+            CREATE TABLE content_file_replaced_outbox (
+                event_id     uuid,
+                entity_id    uuid,
+                payload      text,
+                occurred_at  timestamptz,
+                published_at timestamptz,
+                attempts     integer,
+                created_at   timestamptz,
+                created_by   varchar(255),
+                updated_at   timestamptz,
+                updated_by   varchar(255)
+            );
+            CREATE INDEX idx_content_file_replaced_outbox_event_id ON content_file_replaced_outbox (event_id);
+            CREATE INDEX idx_content_file_replaced_outbox_published_at ON content_file_replaced_outbox (published_at);
+        </sql>
+
+        <rollback>
+            <sql>DROP TABLE content_file_replaced_outbox;</sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

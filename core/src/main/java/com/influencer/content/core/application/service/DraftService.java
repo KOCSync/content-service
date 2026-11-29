@@ -235,7 +235,8 @@ public class DraftService implements ManageDraftUseCase {
     }
 
     /** Kiểm tra file từ upload-service khớp purpose (CONTENT_DRAFT = video, TASK_SUBMISSION = ảnh) */
-    private void assertDraftFileAllowed(FileUploadServicePort.UploadedFileInfo info) {
+    /** Kiểm định dạng / dung lượng tệp từ upload-service (dùng chung khi nộp và khi thay tệp). */
+    static void assertDraftFileAllowed(FileUploadServicePort.UploadedFileInfo info) {
         String purpose = info.purpose();
         String mime = info.contentType() == null ? "" : info.contentType().toLowerCase(Locale.ROOT);
         long size = info.size();

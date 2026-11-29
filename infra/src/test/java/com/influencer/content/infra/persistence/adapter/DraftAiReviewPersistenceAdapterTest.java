@@ -16,8 +16,9 @@ class DraftAiReviewPersistenceAdapterTest {
     @Test
     void checklistAndOutcomesRoundTripAsJsonWithAuditColumns() {
         Instant now = Instant.parse("2026-11-29T03:00:00Z");
+        UUID file = UUID.randomUUID();
         DraftAiReview review = DraftAiReview.create(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
-                UUID.randomUUID(), 2, "draft-x-2", "job-1", List.of(
+                UUID.randomUUID(), file, 2, "draft-x-2", "job-1", List.of(
                         new DraftAiReview.Criterion("T1", "task", "Có cảnh thoa son \"đỏ\" lên môi"),
                         new DraftAiReview.Criterion("G1", "guideline", "Ánh sáng tự nhiên")),
                 DraftAiReview.Status.QUEUED, now, "koc:u1");
@@ -39,5 +40,9 @@ class DraftAiReviewPersistenceAdapterTest {
         assertThat(back.passedCount()).isEqualTo(1);
         assertThat(back.getRunNo()).isEqualTo(2);
         assertThat(back.isPending()).isFalse();
+        assertThat(back.getFileId()).isEqualTo(file);
+        assertThat(entity.uploadFileId).isEqualTo(file);
+        assertThat(back.isFor(file)).isTrue();
+        assertThat(back.isFor(UUID.randomUUID())).isFalse();
     }
 }

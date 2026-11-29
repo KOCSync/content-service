@@ -120,6 +120,24 @@ class DraftAiReviewServiceTest {
     }
 
     @Test
+    void replacedFileHidesOldResultAndGetsItsOwnRuns() {
+        service.start(USER, true, draft.getId());
+        ai.next = new AiContentCheckPort.JobResult("done", "pass", "gemini", null, List.of(), null, false);
+        assertThat(service.latest(null, USER, true, draft.getId()).review().getFileId()).isEqualTo(FILE);
+
+        UUID replaced = UUID.randomUUID();
+        draft.replaceUpload(replaced, "https://cdn.example/new");          // KOC thay tệp
+        var view = service.latest(BIZ, UUID.randomUUID(), false, draft.getId());
+        assertThat(view.review()).isNull();                                // kết quả tệp cũ không còn đúng
+        assertThat(view.runsUsed()).isZero();
+
+        DraftAiReview second = service.start(USER, true, draft.getId()).review();
+        assertThat(second.getFileId()).isEqualTo(replaced);
+        assertThat(second.getRunNo()).isEqualTo(2);                         // submissionId không trùng lượt cũ
+        assertThat(ai.submitted.get(1).submissionId()).isEqualTo("draft-" + draft.getId() + "-2");
+    }
+
+    @Test
     void runLimitPerDraft() {
         for (int i = 0; i < DraftAiReviewUseCase.MAX_RUNS_PER_DRAFT; i++) {
             service.start(USER, true, draft.getId());
@@ -225,6 +243,11 @@ class DraftAiReviewServiceTest {
         @Override
         public long countByDraftId(UUID draftId) {
             return rows.stream().filter(r -> r.getDraftId().equals(draftId)).count();
+        }
+
+        @Override
+        public long countByDraftIdForFile(UUID draftId, UUID fileId) {
+            return rows.stream().filter(r -> r.getDraftId().equals(draftId) && r.isFor(fileId)).count();
         }
     }
 

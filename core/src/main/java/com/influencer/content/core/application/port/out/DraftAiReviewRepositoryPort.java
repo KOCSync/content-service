@@ -13,4 +13,7 @@ public interface DraftAiReviewRepositoryPort {
     Optional<DraftAiReview> findLatestByDraftId(UUID draftId);
 
     long countByDraftId(UUID draftId);
+
+    /** Số lượt đã chạy cho tệp hiện tại (lượt cũ không ghi tệp = tệp hiện tại). */
+    long countByDraftIdForFile(UUID draftId, UUID fileId);
 }

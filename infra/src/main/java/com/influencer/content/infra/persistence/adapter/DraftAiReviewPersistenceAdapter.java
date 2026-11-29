@@ -48,6 +48,11 @@ public class DraftAiReviewPersistenceAdapter implements DraftAiReviewRepositoryP
         return jpa.countByDraftId(draftId);
     }
 
+    @Override
+    public long countByDraftIdForFile(UUID draftId, UUID fileId) {
+        return jpa.countForFile(draftId, fileId);
+    }
+
     DraftAiReviewJpaEntity toEntity(DraftAiReview r) {
         DraftAiReviewJpaEntity e = new DraftAiReviewJpaEntity();
         e.id = r.getId();
@@ -55,6 +60,7 @@ public class DraftAiReviewPersistenceAdapter implements DraftAiReviewRepositoryP
         e.campaignId = r.getCampaignId();
         e.kocId = r.getKocId();
         e.businessId = r.getBusinessId();
+        e.uploadFileId = r.getFileId();
         e.runNo = r.getRunNo();
         e.submissionId = r.getSubmissionId();
         e.jobId = r.getJobId();
@@ -73,7 +79,7 @@ public class DraftAiReviewPersistenceAdapter implements DraftAiReviewRepositoryP
     }
 
     DraftAiReview toDomain(DraftAiReviewJpaEntity e) {
-        return DraftAiReview.restore(e.id, e.draftId, e.campaignId, e.kocId, e.businessId,
+        return DraftAiReview.restore(e.id, e.draftId, e.campaignId, e.kocId, e.businessId, e.uploadFileId,
                 e.runNo == null ? 0 : e.runNo, e.submissionId, e.jobId, read(e.checklist, CRITERIA),
                 DraftAiReview.Status.valueOf(e.status), e.verdict, e.engine, e.summary, read(e.outcomes, OUTCOMES),
                 e.error, e.createdAt, e.createdBy, e.updatedAt, e.updatedBy);

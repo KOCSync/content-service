@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="032-add-column-draft_ai_reviews-upload_file_id" author="content-service">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="draft_ai_reviews" columnName="upload_file_id"/></not>
+        </preConditions>
+        <comment>Tệp AI đã kiểm: KOC thay tệp bản nháp thì kết quả / số lượt tính riêng cho tệp mới.</comment>
+
+        <sql>
+            ALTER TABLE draft_ai_reviews ADD COLUMN upload_file_id uuid;
+        </sql>
+
+        <rollback>
+            <sql>ALTER TABLE draft_ai_reviews DROP COLUMN upload_file_id;</sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>
