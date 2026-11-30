@@ -53,6 +53,9 @@ spring:
       ack-mode: RECORD
 
 app:
+  tiktok-media:
+    signing-key: ${TIKTOK_MEDIA_SIGNING_KEY:}
+    public-prefix: ${TIKTOK_MEDIA_PUBLIC_PREFIX:}
   # KOC thay tệp bản nháp → outbox → Kafka upload.file-replaced → upload-service xoá tệp cũ.
   # Tắt mặc định (local không có Kafka): event nằm chờ trong outbox, bật thì gửi. Cần KAFKA_BOOTSTRAP_SERVERS.
   file-replaced-outbox:

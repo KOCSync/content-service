@@ -1,0 +1,76 @@
+package com.influencer.content.api.web;
+
+import com.influencer.content.core.application.port.in.ManageDraftUseCase;
+import com.influencer.content.core.application.port.out.FileStoragePort;
+import com.influencer.content.core.application.port.out.CampaignAgreementPort;
+import com.influencer.content.core.application.port.out.KocResolvePort;
+import com.influencer.content.core.domain.model.ContentDraft;
+import com.influencer.content.core.domain.model.DraftStatus;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.io.ByteArrayInputStream;
+import java.time.Instant;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.*;
+
+class TikTokMediaControllerTest {
+    private final ManageDraftUseCase drafts = mock(ManageDraftUseCase.class);
+    private final FileStoragePort storage = mock(FileStoragePort.class);
+    private final CampaignAgreementPort agreements = mock(CampaignAgreementPort.class);
+    private final KocResolvePort kocs = mock(KocResolvePort.class);
+    private final TikTokMediaController controller = new TikTokMediaController(drafts, storage, agreements, kocs,
+            "test-key-with-at-least-32-characters", "https://ko-sync.io.vn/content/api/v1/tiktok-media/");
+    private final UUID user = UUID.randomUUID();
+    private final UUID id = UUID.randomUUID();
+    private final Jwt jwt = Jwt.withTokenValue("test").header("alg", "none").subject(user.toString())
+            .issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(60)).build();
+
+    @Test
+    void approvedFileCanBeReadThroughSignedUrlAndRechecksOwner() throws Exception {
+        ContentDraft draft = mock(ContentDraft.class);
+        when(drafts.getById(null, user, true, id)).thenReturn(draft);
+        when(draft.getId()).thenReturn(id);
+        when(draft.getStatus()).thenReturn(DraftStatus.APPROVED);
+        UUID campaign = UUID.randomUUID();
+        UUID koc = UUID.randomUUID();
+        when(draft.getCampaignId()).thenReturn(campaign);
+        when(kocs.resolveKocId(user)).thenReturn(koc);
+        when(agreements.existsJoined(campaign, koc)).thenReturn(true);
+        when(draft.getVideoFilePath()).thenReturn("draft.mp4");
+        when(drafts.preview(draft)).thenReturn(new ManageDraftUseCase.DraftPreview("ignored", "video/mp4", "x.mp4", 3));
+        when(storage.open("draft.mp4")).thenReturn(new ByteArrayInputStream(new byte[]{1, 2, 3}));
+        String url = controller.create(id, jwt).getBody().get("url");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        controller.download(url.substring(url.lastIndexOf('/') + 1), response);
+        assertThat(response.getContentAsByteArray()).containsExactly(1, 2, 3);
+        assertThat(response.getHeader("Cache-Control")).contains("no-store");
+        verify(drafts, times(3)).getById(null, user, true, id);
+    }
+
+    @Test
+    void requiresCampaignAgreementBeforeIssuingTicket() {
+        ContentDraft draft = mock(ContentDraft.class);
+        when(drafts.getById(null, user, true, id)).thenReturn(draft);
+        when(draft.getId()).thenReturn(id);
+        when(draft.getStatus()).thenReturn(DraftStatus.APPROVED);
+        assertThatThrownBy(() -> controller.create(id, jwt)).isInstanceOf(ResponseStatusException.class);
+        verifyNoInteractions(storage);
+    }
+
+    @Test
+    void refusesUnapprovedDraftAndTamperedTicket() {
+        ContentDraft draft = mock(ContentDraft.class);
+        when(drafts.getById(null, user, true, id)).thenReturn(draft);
+        when(draft.getStatus()).thenReturn(DraftStatus.SUBMITTED);
+        assertThatThrownBy(() -> controller.create(id, jwt)).isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> controller.download("bad.ticket", new MockHttpServletResponse()))
+                .isInstanceOf(ResponseStatusException.class);
+        verifyNoInteractions(storage);
+    }
+}

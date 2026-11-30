@@ -49,6 +49,16 @@ import org.springframework.beans.factory.annotation.Value;
 public class UseCaseConfig {
 
     @Bean
+    com.influencer.content.core.application.service.TikTokDirectPostService tikTokDirectPosts(
+            ManageDraftUseCase drafts, KocResolvePort kocs, CampaignAgreementPort agreements,
+            com.influencer.content.core.application.port.out.TikTokAttemptPort attempts,
+            com.influencer.content.core.application.port.out.TikTokMediaUrlPort media,
+            com.influencer.content.core.application.port.out.TikTokDirectPostPort provider, java.time.Clock clock) {
+        return new com.influencer.content.core.application.service.TikTokDirectPostService(
+                drafts, kocs, agreements, attempts, media, provider, clock);
+    }
+
+    @Bean
     java.time.Clock clock() {
         return java.time.Clock.systemUTC();
     }

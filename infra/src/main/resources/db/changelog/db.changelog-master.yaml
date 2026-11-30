@@ -65,3 +65,5 @@ databaseChangeLog:
       file: db/changelog/changes/032-draft-ai-reviews-upload-file-id.xml
   - include:
       file: db/changelog/changes/033-content-file-replaced-outbox.xml
+  - include:
+      file: db/changelog/changes/034-tiktok-posting-attempts.xml

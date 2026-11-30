@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="034-tiktok-posting-attempts" author="content-service">
+        <comment>Durably reserve a draft before sending a non-idempotent TikTok request.</comment>
+        <sql>
+            CREATE TABLE tiktok_posting_attempts (
+                id uuid PRIMARY KEY,
+                draft_id uuid NOT NULL UNIQUE,
+                campaign_id uuid NOT NULL,
+                koc_id uuid NOT NULL,
+                social_account_id uuid NOT NULL,
+                status varchar(32) NOT NULL,
+                publish_id varchar(128),
+                created_at timestamptz NOT NULL,
+                updated_at timestamptz NOT NULL,
+                CONSTRAINT tiktok_attempt_state CHECK (status IN ('RESERVED', 'SUBMITTED', 'UNCERTAIN', 'PUBLISH_COMPLETE', 'FAILED'))
+            );
+        </sql>
+        <rollback><sql>DROP TABLE tiktok_posting_attempts;</sql></rollback>
+    </changeSet>
+</databaseChangeLog>

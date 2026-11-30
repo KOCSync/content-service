@@ -47,6 +47,7 @@ public class SecurityConfig {
             "/api/v1/internal/**",
             // Short link đếm click — người xem bài trên MXH không JWT.
             "/api/v1/tracking/**",
+            "/api/v1/tiktok-media/**",
             "/api/v1/webhooks/orders"
     };
 
