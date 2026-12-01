@@ -4,9 +4,11 @@ import com.influencer.content.core.application.port.in.ManageDraftUseCase;
 import com.influencer.content.core.application.port.out.*;
 import com.influencer.content.core.application.service.TikTokDirectPostService;
 import com.influencer.content.core.domain.exception.ConflictException;
+import com.influencer.content.core.domain.exception.BadRequestException;
 import com.influencer.content.core.domain.model.ContentDraft;
 import com.influencer.content.core.domain.model.DraftStatus;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -16,8 +18,9 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 class TikTokDirectPostServiceTest {
-    @Test
-    void ambiguousProviderFailureIsRecordedAndDuplicateNeverSent() {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void releasesOnlyConfirmedUnsentAttempts(boolean rejected) {
         var drafts = mock(ManageDraftUseCase.class);
         var kocs = mock(KocResolvePort.class);
         var agreements = mock(CampaignAgreementPort.class);
@@ -34,14 +37,25 @@ class TikTokDirectPostServiceTest {
         when(agreements.existsJoined(campaign, koc)).thenReturn(true);
         when(media.issue(user, draft)).thenReturn(new TikTokMediaUrlPort.Media("https://example.test/video", false));
         when(attempts.reserve(any())).thenReturn(true, false);
-        when(provider.init(eq(koc), eq(account), any())).thenThrow(new IllegalStateException("timeout"));
+        when(attempts.releaseReservation(any())).thenReturn(true);
+        when(provider.init(eq(koc), eq(account), any())).thenThrow(rejected
+                ? new TikTokDirectPostPort.NotSubmitted("TikTok rejected the media URL")
+                : new IllegalStateException("timeout"));
         var service = new TikTokDirectPostService(drafts, kocs, agreements, attempts, media, provider,
                 Clock.fixed(Instant.EPOCH, ZoneOffset.UTC));
         var settings = new TikTokDirectPostPort.Settings("", "PUBLIC_TO_EVERYONE", false, false,
                 false, false, false, false, true, false);
+        if (rejected) {
+            assertThatThrownBy(() -> service.start(user, draftId, account, settings, 10))
+                    .isInstanceOf(BadRequestException.class).hasMessage("TikTok rejected the media URL");
+            verify(attempts).releaseReservation(any());
+            verify(attempts, never()).markUncertain(any(), any());
+            return;
+        }
         assertThatThrownBy(() -> service.start(user, draftId, account, settings, 10))
                 .isInstanceOf(IllegalStateException.class);
         verify(attempts).markUncertain(any(), eq(Instant.EPOCH));
+        verify(attempts, never()).releaseReservation(any());
         assertThatThrownBy(() -> service.start(user, draftId, account, settings, 10))
                 .isInstanceOf(ConflictException.class);
         verify(provider, times(1)).init(eq(koc), eq(account), any());

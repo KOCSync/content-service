@@ -52,4 +52,12 @@ public class TikTokAttemptAdapter implements TikTokAttemptPort {
         return jdbc.update("UPDATE tiktok_posting_attempts SET status='UNCERTAIN', updated_at=? WHERE id=? AND status='RESERVED'",
                 Timestamp.from(now), id) == 1;
     }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public boolean releaseReservation(UUID id) {
+        return jdbc.update(
+                "DELETE FROM tiktok_posting_attempts WHERE id=? AND status='RESERVED' AND publish_id IS NULL",
+                id) == 1;
+    }
 }

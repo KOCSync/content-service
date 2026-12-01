@@ -65,6 +65,11 @@ public final class TikTokDirectPostService {
                 throw new IllegalStateException("Không lưu được trạng thái yêu cầu đăng");
             }
             return attempts.findByDraftId(draftId).orElseThrow();
+        } catch (TikTokDirectPostPort.NotSubmitted e) {
+            if (!attempts.releaseReservation(attempt.id())) {
+                throw new IllegalStateException("Không thể mở lại yêu cầu đăng TikTok", e);
+            }
+            throw new BadRequestException(e.getMessage());
         } catch (RuntimeException e) {
             attempts.markUncertain(attempt.id(), clock.instant());
             throw e;

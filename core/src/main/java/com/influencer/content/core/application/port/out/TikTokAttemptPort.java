@@ -12,4 +12,5 @@ public interface TikTokAttemptPort {
     Optional<Attempt> findByDraftId(UUID draftId);
     boolean setSubmitted(UUID id, String publishId, Instant now);
     boolean markUncertain(UUID id, Instant now);
+    boolean releaseReservation(UUID id);
 }
