@@ -182,6 +182,35 @@ public class UseCaseConfig {
     }
 
     @Bean
+    com.influencer.content.core.application.port.in.AuditEngagementUseCase auditEngagementUseCase(
+            PostRepositoryPort posts,
+            com.influencer.content.core.application.port.out.PostPerformanceRepositoryPort performance,
+            com.influencer.content.core.application.port.out.PostCaptionPort captions,
+            com.influencer.content.core.application.port.out.PostEngagementAuditRepositoryPort audits,
+            com.influencer.content.core.application.port.out.PostEngagementAuditPort ai,
+            KocResolvePort kocResolve, java.time.Clock clock) {
+        return new com.influencer.content.core.application.service.EngagementAuditService(
+                posts, performance, captions, audits, ai, kocResolve, clock);
+    }
+
+    @Bean
+    com.influencer.content.core.application.port.in.RefreshPostMetricsUseCase refreshPostMetricsUseCase(
+            PostRepositoryPort posts,
+            com.influencer.content.core.application.port.out.PostPerformanceRepositoryPort performance,
+            com.influencer.content.core.application.port.out.PostCaptionPort captions,
+            java.util.List<com.influencer.content.core.application.port.out.PlatformVideoQueryPort> videoQueryAdapters,
+            com.influencer.content.core.application.port.out.PlatformApiRateLimiterPort rateLimiter,
+            KocResolvePort kocResolve, java.time.Clock clock) {
+        java.util.Map<com.influencer.content.core.domain.model.PlatformType,
+                com.influencer.content.core.application.port.out.PlatformVideoQueryPort> registry =
+                videoQueryAdapters.stream().collect(java.util.stream.Collectors.toUnmodifiableMap(
+                        com.influencer.content.core.application.port.out.PlatformVideoQueryPort::platform,
+                        a -> a));
+        return new com.influencer.content.core.application.service.RefreshPostMetricsService(
+                posts, performance, captions, registry, rateLimiter, kocResolve, clock);
+    }
+
+    @Bean
     com.influencer.content.core.application.port.in.AiIngestUseCase aiIngestUseCase(
             com.influencer.content.core.application.port.out.AiIngestSourcePort source,
             com.influencer.content.core.application.port.out.AiScoringPort ai,

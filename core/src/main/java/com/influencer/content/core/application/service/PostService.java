@@ -486,6 +486,16 @@ public class PostService implements ManagePostUseCase {
 
     @Override
     public List<PublishedPost> list(UUID businessId, UUID callerUserId, boolean isKoc, UUID campaignId) {
+        return list(businessId, callerUserId, isKoc, campaignId, null);
+    }
+
+    @Override
+    public List<PublishedPost> list(UUID businessId, UUID callerUserId, boolean isKoc, UUID campaignId,
+                                    UUID taskId) {
+        java.util.Set<UUID> taskDraftIds = taskId == null ? null
+                : drafts.findByTaskId(taskId).stream()
+                        .map(com.influencer.content.core.domain.model.ContentDraft::getId)
+                        .collect(java.util.stream.Collectors.toSet());
         // SEC-1 — lọc theo chủ sở hữu ngay ở SQL (koc_id / business_id).
         if (isKoc) {
             UUID kocId = kocResolve.resolveKocId(callerUserId);
@@ -494,6 +504,7 @@ public class PostService implements ManagePostUseCase {
                     : posts.findByCampaignId(campaignId);
             return source.stream()
                     .filter(post -> kocId.equals(post.getKocId()))
+                    .filter(post -> taskDraftIds == null || taskDraftIds.contains(post.getDraftId()))
                     .sorted(Comparator.comparing(PublishedPost::getPublishedAt).reversed())
                     .toList();
         }
@@ -507,6 +518,7 @@ public class PostService implements ManagePostUseCase {
         }
         return source.stream()
                 .filter(post -> businessId == null || businessId.equals(post.getBusinessId()))
+                .filter(post -> taskDraftIds == null || taskDraftIds.contains(post.getDraftId()))
                 .sorted(Comparator.comparing(PublishedPost::getPublishedAt).reversed())
                 .toList();
     }

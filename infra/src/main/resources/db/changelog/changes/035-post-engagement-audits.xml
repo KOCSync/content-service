@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="035-create-table-post_engagement_audits" author="content-service">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="post_engagement_audits"/></not>
+        </preConditions>
+        <comment>Đánh giá tương tác ảo/spam của bài đăng bằng AI (koc-scoring) — chỉ để tham khảo.</comment>
+
+        <sql>
+            CREATE TABLE post_engagement_audits (
+                id            uuid NOT NULL,
+                post_id       uuid NOT NULL,
+                campaign_id   uuid,
+                koc_id        uuid,
+                run_no        integer NOT NULL,
+                submission_id varchar(200),
+                job_id        varchar(64),
+                status        varchar(20) NOT NULL,
+                bot_risk      varchar(20),
+                score         integer,
+                verdict       varchar(20),
+                engine        varchar(20),
+                model         varchar(60),
+                summary       text,
+                reasons       text,
+                error         varchar(1000),
+                created_at    timestamptz,
+                created_by    varchar(255),
+                updated_at    timestamptz,
+                updated_by    varchar(255),
+                CONSTRAINT pk_post_engagement_audits PRIMARY KEY (id)
+            );
+            CREATE INDEX idx_post_engagement_audits_post ON post_engagement_audits (post_id, run_no);
+            CREATE INDEX idx_post_engagement_audits_job ON post_engagement_audits (job_id);
+            CREATE INDEX idx_post_engagement_audits_status ON post_engagement_audits (status, created_at);
+        </sql>
+
+        <rollback>
+            <sql>DROP TABLE post_engagement_audits;</sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

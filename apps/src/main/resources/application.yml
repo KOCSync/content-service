@@ -106,6 +106,8 @@ app:
     batch-size: ${AI_INGEST_BATCH_SIZE:500}
     connect-timeout: ${AI_CONNECT_TIMEOUT:3s}
     read-timeout: ${AI_READ_TIMEOUT:30s}
+    audit-connect-timeout: ${AI_AUDIT_CONNECT_TIMEOUT:3s}
+    audit-read-timeout: ${AI_AUDIT_READ_TIMEOUT:20s}
   # SEC-8 — quét mã độc file upload (ClamAV daemon, giao thức INSTREAM TCP).
   # Tắt mặc định (dev không có Docker); bật CLAMAV_ENABLED=true khi chạy trả container clamav.
   clamav:

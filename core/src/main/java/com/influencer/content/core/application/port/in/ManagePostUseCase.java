@@ -61,6 +61,12 @@ public interface ManagePostUseCase {
 
     List<PublishedPost> list(UUID businessId, UUID callerUserId, boolean isKoc, UUID campaignId);
 
+    /** Lọc thêm theo task (draft thuộc task) — dùng cho trang khiếu nại của moderator. */
+    default List<PublishedPost> list(UUID businessId, UUID callerUserId, boolean isKoc, UUID campaignId,
+                                     UUID taskId) {
+        return list(businessId, callerUserId, isKoc, campaignId);
+    }
+
     PublishedPost getById(UUID businessId, UUID callerUserId, boolean isKoc, UUID postId);
     List<ComplianceCheck> checksOf(UUID businessId, UUID callerUserId, boolean isKoc,
                                           UUID postId);

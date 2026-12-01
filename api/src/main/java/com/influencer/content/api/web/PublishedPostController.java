@@ -11,6 +11,7 @@ import com.influencer.content.api.web.dto.PostPerformanceResponse;
 import com.influencer.content.api.web.dto.ResolveFlagRequest;
 import com.influencer.content.api.web.dto.RunComplianceCheckRequest;
 import com.influencer.content.core.application.port.in.ManagePostUseCase;
+import com.influencer.content.core.application.port.in.RefreshPostMetricsUseCase;
 import com.influencer.content.core.application.port.out.ComplianceFlagResolutionRepositoryPort;
 import com.influencer.content.core.domain.model.ComplianceCheck;
 import com.influencer.content.core.domain.model.ComplianceFlagResolution;
@@ -45,11 +46,14 @@ public class PublishedPostController {
 
     private final ManagePostUseCase useCase;
     private final ComplianceFlagResolutionRepositoryPort flagResolutions;
+    private final RefreshPostMetricsUseCase refreshPostMetrics;
 
     public PublishedPostController(ManagePostUseCase useCase,
-                                   ComplianceFlagResolutionRepositoryPort flagResolutions) {
+                                   ComplianceFlagResolutionRepositoryPort flagResolutions,
+                                   RefreshPostMetricsUseCase refreshPostMetrics) {
         this.useCase = useCase;
         this.flagResolutions = flagResolutions;
+        this.refreshPostMetrics = refreshPostMetrics;
     }
 
     /** KOC tao post cho compliance check (khong postUrl). */
@@ -162,11 +166,25 @@ public class PublishedPostController {
                 .toList();
     }
 
+    /**
+     * Làm mới số liệu ngay (KOC chủ bài / BUSINESS / ADMIN / MODERATOR).
+     * Cooldown 60s/bài; không đổi trạng thái post.
+     */
+    @PostMapping("/{id}/refresh-metrics")
+    @PreAuthorize("hasAnyRole('KOC', 'BUSINESS', 'ADMIN', 'MODERATOR')")
+    public PostPerformanceResponse refreshMetrics(@PathVariable UUID id,
+                                                  @AuthenticationPrincipal Jwt jwt) {
+        return PostPerformanceResponse.from(refreshPostMetrics.refresh(
+                TokenRoles.userId(jwt), CallerBusinessId.of(jwt), isKoc(jwt),
+                TokenRoles.isRole(jwt, "moderator"), id));
+    }
+
     @GetMapping
     @PreAuthorize("hasAnyRole('KOC', 'BUSINESS', 'ADMIN', 'MODERATOR')")
     public List<PublishedPostResponse> list(@RequestParam(required = false) UUID campaignId,
+                                            @RequestParam(required = false) UUID taskId,
                                             @AuthenticationPrincipal Jwt jwt) {
-        return useCase.list(CallerBusinessId.of(jwt), TokenRoles.userId(jwt), isKoc(jwt), campaignId)
+        return useCase.list(CallerBusinessId.of(jwt), TokenRoles.userId(jwt), isKoc(jwt), campaignId, taskId)
                 .stream()
                 .map(PublishedPostResponse::from)
                 .toList();

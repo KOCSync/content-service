@@ -44,6 +44,12 @@ public class PostCaptionPersistenceAdapter implements PostCaptionPort {
         repository.save(e);
     }
 
+    @Override
+    public java.util.Optional<PostCaptionPort.Caption> find(java.util.UUID postId) {
+        return repository.findById(postId).map(e ->
+                new PostCaptionPort.Caption(e.title, e.description, splitHashtags(e.hashtags)));
+    }
+
     static String joinHashtags(List<String> hashtags) {
         if (hashtags == null || hashtags.isEmpty()) {
             return null;

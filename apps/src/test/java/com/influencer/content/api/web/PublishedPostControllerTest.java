@@ -69,6 +69,13 @@ class PublishedPostControllerTest {
         ComplianceFlagResolutionRepositoryPort flagResolutionRepo() {
             return ComplianceFlagResolutionRepositoryPort.NO_OP;
         }
+
+        @Bean
+        com.influencer.content.core.application.port.in.RefreshPostMetricsUseCase refreshPostMetricsUseCase() {
+            return (callerUserId, callerBusinessId, isKoc, isModerator, postId) ->
+                    com.influencer.content.core.domain.model.PostPerformanceSnapshot.createManualRefresh(
+                            postId, KOC_ID, CAMPAIGN_ID, 100, 10, 3, 1, NOW);
+        }
     }
 
     @Test

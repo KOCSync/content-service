@@ -12,7 +12,7 @@ import java.util.UUID;
  * doanh nghiệp chứng minh lý do KOC đánh INVALID bằng số liệu.
  */
 public class PostPerformanceSnapshot {
-    public enum SnapshotType { DAILY, FINAL_VERIFY }
+    public enum SnapshotType { DAILY, FINAL_VERIFY, MANUAL_REFRESH }
     public enum AnomalyStatus { NORMAL, REVIEW }
 
     private final UUID id;
@@ -78,6 +78,15 @@ public class PostPerformanceSnapshot {
         return new PostPerformanceSnapshot(UUID.randomUUID(),postId,kocId,campaignId,views,likes,comments,shares,
                 engagementRateOf(views,likes,comments,shares),null,SnapshotType.DAILY,rateOf(views,likes),
                 rateOf(views,comments),rateOf(views,shares),anomalyStatus,anomalyReasons,now);
+    }
+
+    /** Snapshot do người dùng yêu cầu làm mới (không đổi trạng thái post). */
+    public static PostPerformanceSnapshot createManualRefresh(UUID postId, UUID kocId, UUID campaignId,
+            Integer views, Integer likes, Integer comments, Integer shares, Instant now) {
+        Objects.requireNonNull(now, "now");
+        return new PostPerformanceSnapshot(UUID.randomUUID(), postId, kocId, campaignId, views, likes, comments,
+                shares, engagementRateOf(views, likes, comments, shares), null, SnapshotType.MANUAL_REFRESH,
+                rateOf(views, likes), rateOf(views, comments), rateOf(views, shares), AnomalyStatus.NORMAL, null, now);
     }
 
     /** Dựng lại từ persistence — giữ nguyên id/snapshot đã lưu. */
