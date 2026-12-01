@@ -44,6 +44,11 @@ public final class TikTokDirectPostService {
 
     public TikTokAttemptPort.Attempt start(UUID userId, UUID draftId, UUID accountId,
             TikTokDirectPostPort.Settings settings, Integer durationSeconds) {
+        return start(userId, draftId, accountId, settings, durationSeconds, null);
+    }
+
+    public TikTokAttemptPort.Attempt start(UUID userId, UUID draftId, UUID accountId,
+            TikTokDirectPostPort.Settings settings, Integer durationSeconds, UUID retryUncertainAttemptId) {
         if (userId == null || draftId == null || accountId == null || settings == null || !settings.consent()) {
             throw new BadRequestException("Cần chọn tài khoản và đồng ý đăng bài");
         }
@@ -57,7 +62,10 @@ public final class TikTokDirectPostService {
         Instant now = clock.instant();
         var attempt = new TikTokAttemptPort.Attempt(UUID.randomUUID(), draftId, draft.getCampaignId(),
                 kocId, accountId, "RESERVED", null, now, now);
-        if (!attempts.reserve(attempt)) throw new ConflictException("Bản nháp đã có yêu cầu đăng TikTok");
+        boolean reserved = retryUncertainAttemptId == null
+                ? attempts.reserve(attempt)
+                : attempts.replaceUncertain(retryUncertainAttemptId, attempt);
+        if (!reserved) throw new ConflictException("Yêu cầu đăng TikTok đã thay đổi. Hãy kiểm tra lại trạng thái.");
         try {
             String publishId = provider.init(kocId, accountId,
                     new TikTokDirectPostPort.Request(settings, file.url(), file.photo(), durationSeconds));

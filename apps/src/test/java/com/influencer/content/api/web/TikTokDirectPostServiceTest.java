@@ -59,5 +59,13 @@ class TikTokDirectPostServiceTest {
         assertThatThrownBy(() -> service.start(user, draftId, account, settings, 10))
                 .isInstanceOf(ConflictException.class);
         verify(provider, times(1)).init(eq(koc), eq(account), any());
+
+        UUID previousAttemptId = UUID.randomUUID();
+        when(attempts.replaceUncertain(eq(previousAttemptId), any())).thenReturn(true, false);
+        assertThatThrownBy(() -> service.start(user, draftId, account, settings, 10, previousAttemptId))
+                .isInstanceOf(IllegalStateException.class).hasMessage("timeout");
+        assertThatThrownBy(() -> service.start(user, draftId, account, settings, 10, previousAttemptId))
+                .isInstanceOf(ConflictException.class);
+        verify(provider, times(2)).init(eq(koc), eq(account), any());
     }
 }

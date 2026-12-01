@@ -28,6 +28,18 @@ public class TikTokAttemptAdapter implements TikTokAttemptPort {
     }
 
     @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public boolean replaceUncertain(UUID previousAttemptId, Attempt a) {
+        return jdbc.update("""
+                UPDATE tiktok_posting_attempts
+                SET id=?, social_account_id=?, status='RESERVED', created_at=?, updated_at=?
+                WHERE id=? AND draft_id=? AND koc_id=? AND campaign_id=?
+                    AND status='UNCERTAIN' AND publish_id IS NULL
+                """, a.id(), a.socialAccountId(), Timestamp.from(a.createdAt()), Timestamp.from(a.updatedAt()),
+                previousAttemptId, a.draftId(), a.kocId(), a.campaignId()) == 1;
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public Optional<Attempt> findByDraftId(UUID draftId) {
         return jdbc.query("SELECT * FROM tiktok_posting_attempts WHERE draft_id = ?", (r, n) ->

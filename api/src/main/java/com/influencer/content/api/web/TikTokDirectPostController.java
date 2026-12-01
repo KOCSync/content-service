@@ -23,7 +23,8 @@ public class TikTokDirectPostController {
         this.posts = posts;
     }
 
-    public record StartRequest(@NotNull UUID accountId, @NotNull Settings settings, Integer durationSeconds) {}
+    public record StartRequest(@NotNull UUID accountId, @NotNull Settings settings, Integer durationSeconds,
+                               UUID retryUncertainAttemptId) {}
 
     @GetMapping
     @PreAuthorize("hasRole('KOC')")
@@ -37,6 +38,7 @@ public class TikTokDirectPostController {
     @PreAuthorize("hasRole('KOC')")
     public Attempt start(@PathVariable UUID draftId, @Valid @RequestBody StartRequest body,
                          @AuthenticationPrincipal Jwt jwt) {
-        return posts.start(TokenRoles.userId(jwt), draftId, body.accountId(), body.settings(), body.durationSeconds());
+        return posts.start(TokenRoles.userId(jwt), draftId, body.accountId(), body.settings(),
+                body.durationSeconds(), body.retryUncertainAttemptId());
     }
 }
