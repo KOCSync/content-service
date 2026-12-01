@@ -108,6 +108,15 @@ app:
     read-timeout: ${AI_READ_TIMEOUT:30s}
     audit-connect-timeout: ${AI_AUDIT_CONNECT_TIMEOUT:3s}
     audit-read-timeout: ${AI_AUDIT_READ_TIMEOUT:20s}
+  # Binh luan TikTok qua provider ben thu ba (Apify). token TRONG = tat:
+  # endpoint tra available=false, khong loi 500. TikTok Display API khong co API doc binh luan.
+  tiktok-comments:
+    base-url: ${APIFY_BASE_URL:https://api.apify.com/v2}
+    token: ${APIFY_TIKTOK_COMMENTS_TOKEN:}
+    actor: ${APIFY_TIKTOK_COMMENTS_ACTOR:clockworks~tiktok-comments-scraper}
+    max-comments: ${TIKTOK_COMMENTS_MAX:50}
+    connect-timeout: ${TIKTOK_COMMENTS_CONNECT_TIMEOUT:5s}
+    read-timeout: ${TIKTOK_COMMENTS_READ_TIMEOUT:120s}
   # SEC-8 — quét mã độc file upload (ClamAV daemon, giao thức INSTREAM TCP).
   # Tắt mặc định (dev không có Docker); bật CLAMAV_ENABLED=true khi chạy trả container clamav.
   clamav:

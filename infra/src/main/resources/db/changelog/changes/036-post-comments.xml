@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="036-create-table-post_comments" author="content-service">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="post_comments"/></not>
+        </preConditions>
+        <comment>Bình luận công khai lấy từ provider bên thứ ba (cache 1 giờ/bài, ghi đè mỗi lần lấy mới).</comment>
+
+        <sql>
+            CREATE TABLE post_comments (
+                id            uuid NOT NULL,
+                post_id       uuid NOT NULL,
+                comment_id    varchar(64) NOT NULL,
+                content       varchar(2000),
+                like_count    integer NOT NULL DEFAULT 0,
+                reply_count   integer NOT NULL DEFAULT 0,
+                author_name   varchar(200),
+                author_avatar varchar(500),
+                replied_at    timestamptz,
+                fetched_at    timestamptz,
+                CONSTRAINT pk_post_comments PRIMARY KEY (id)
+            );
+            CREATE UNIQUE INDEX uk_post_comments_post_comment ON post_comments (post_id, comment_id);
+            CREATE INDEX idx_post_comments_post_fetched ON post_comments (post_id, fetched_at);
+        </sql>
+
+        <rollback>
+            <sql>DROP TABLE post_comments;</sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

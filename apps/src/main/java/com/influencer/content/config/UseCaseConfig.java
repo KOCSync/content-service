@@ -193,6 +193,17 @@ public class UseCaseConfig {
                 posts, performance, captions, audits, ai, kocResolve, clock);
     }
 
+    /** Bình luận công khai của bài đã đăng (provider bên thứ ba, cache 1 giờ). */
+    @Bean
+    com.influencer.content.core.application.port.in.FetchPostCommentsUseCase fetchPostCommentsUseCase(
+            PostRepositoryPort posts,
+            com.influencer.content.core.application.port.out.PostCommentRepositoryPort comments,
+            com.influencer.content.core.application.port.out.TikTokCommentPort provider,
+            KocResolvePort kocResolve, java.time.Clock clock) {
+        return new com.influencer.content.core.application.service.PostCommentService(
+                posts, comments, provider, kocResolve, clock);
+    }
+
     @Bean
     com.influencer.content.core.application.port.in.RefreshPostMetricsUseCase refreshPostMetricsUseCase(
             PostRepositoryPort posts,
