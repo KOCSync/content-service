@@ -66,7 +66,15 @@ public final class EngagementAuditService implements AuditEngagementUseCase {
         }
         var latest = audits.findLatestByPostId(postId);
         if (latest.isPresent() && latest.get().isPending()) {
-            return new View(refresh(latest.get()));
+            PostEngagementAudit pending = latest.get();
+            boolean stale = pending.getUpdatedAt() != null
+                    && pending.getUpdatedAt().isBefore(clock.instant().minus(MIN_INTERVAL));
+            if (!stale) {
+                return new View(refresh(pending));
+            }
+            // Job treo quá lâu (AI mất job) — đánh dấu thất bại rồi chạy lại.
+            pending.fail("AI job timed out", clock.instant(), "system");
+            audits.save(pending);
         }
         if (latest.isPresent() && latest.get().getStatus() == PostEngagementAudit.Status.DONE
                 && latest.get().getUpdatedAt() != null
