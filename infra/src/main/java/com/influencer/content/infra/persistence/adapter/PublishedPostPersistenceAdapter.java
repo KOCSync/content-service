@@ -2,13 +2,18 @@ package com.influencer.content.infra.persistence.adapter;
 
 import com.influencer.content.core.application.port.out.PostRepositoryPort;
 import com.influencer.content.core.domain.model.PublishedPost;
+import com.influencer.content.core.domain.model.PublishedPostMetrics;
 import com.influencer.content.infra.persistence.entity.PublishedPostEntity;
+import com.influencer.content.infra.persistence.repository.PostPerformanceSnapshotJpaRepository;
+import com.influencer.content.infra.persistence.repository.PostSnapshotStatsProjection;
 import com.influencer.content.infra.persistence.repository.PublishedPostJpaRepository;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Propagation;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -18,9 +23,12 @@ import java.util.UUID;
 public class PublishedPostPersistenceAdapter implements PostRepositoryPort {
 
     private final PublishedPostJpaRepository jpaRepository;
+    private final PostPerformanceSnapshotJpaRepository snapshotJpaRepository;
 
-    public PublishedPostPersistenceAdapter(PublishedPostJpaRepository jpaRepository) {
+    public PublishedPostPersistenceAdapter(PublishedPostJpaRepository jpaRepository,
+                                           PostPerformanceSnapshotJpaRepository snapshotJpaRepository) {
         this.jpaRepository = jpaRepository;
+        this.snapshotJpaRepository = snapshotJpaRepository;
     }
 
     @Override
@@ -101,6 +109,30 @@ public class PublishedPostPersistenceAdapter implements PostRepositoryPort {
         return jpaRepository.findAll().stream()
                 .map(PublishedPostEntity::toDomain)
                 .toList();
+    }
+
+    /**
+     * Bảng "Bài đã đăng" cho Business: đọc thẳng latest_* trên published_posts (1 query),
+     * kèm 1 query phụ thống kê snapshot theo post (số lượng + anomaly gần nhất).
+     */
+    @Override
+    public List<PublishedPostMetrics> findByCampaignIdWithMetrics(UUID campaignId) {
+        List<PublishedPostEntity> posts =
+                jpaRepository.findByCampaignIdOrderByPublishedAtDesc(campaignId);
+        if (posts.isEmpty()) {
+            return List.of();
+        }
+        Map<UUID, PostSnapshotStatsProjection> stats = new HashMap<>();
+        for (PostSnapshotStatsProjection row :
+                snapshotJpaRepository.findSnapshotStatsByCampaignId(campaignId)) {
+            stats.put(row.getPostId(), row);
+        }
+        return posts.stream().map(entity -> {
+            PostSnapshotStatsProjection row = stats.get(entity.getId());
+            long count = row == null ? 0L : row.getSnapshotCount();
+            String anomaly = row == null ? null : row.getLatestAnomaly();
+            return new PublishedPostMetrics(entity.toDomain(), count, anomaly, null, null);
+        }).toList();
     }
 
     @Override

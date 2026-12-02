@@ -23,6 +23,9 @@ public interface PublishedPostJpaRepository extends JpaRepository<PublishedPostE
 
     List<PublishedPostEntity> findByKocId(UUID kocId);
 
+    /** Bảng "Bài đã đăng" cho Business — toàn bộ post của campaign, mới nhất trước. */
+    List<PublishedPostEntity> findByCampaignIdOrderByPublishedAtDesc(UUID campaignId);
+
     /** BIZ-5 — đối chiếu unique index UNIQUE(platform, post_url) trước khi ghi. */
     boolean existsByPlatformAndPostUrlAndIdNot(PlatformType platform, String postUrl, UUID id);
 
@@ -64,4 +67,29 @@ public interface PublishedPostJpaRepository extends JpaRepository<PublishedPostE
             """)
     List<PublishedPostEntity> findPayoutCandidates(
             @Param("campaignId") UUID campaignId, @Param("kocId") UUID kocId);
+
+    /**
+     * Ghi bản sao số liệu mới nhất từ snapshot, chỉ khi snapshot không cũ hơn
+     * bản đang lưu (checkedAt >= latest_fetched_at) — chống ghi đè ngược thứ tự.
+     * Cùng transaction với INSERT snapshot (gọi từ PostPerformancePersistenceAdapter).
+     */
+    @org.springframework.data.jpa.repository.Modifying(clearAutomatically = false)
+    @Query(value = """
+            UPDATE published_posts
+               SET latest_view_count = :viewCount,
+                   latest_like_count = :likeCount,
+                   latest_comment_count = :commentCount,
+                   latest_share_count = :shareCount,
+                   latest_engagement_rate = :engagementRate,
+                   latest_fetched_at = :fetchedAt
+             WHERE id = :postId
+               AND (latest_fetched_at IS NULL OR latest_fetched_at <= :fetchedAt)
+            """, nativeQuery = true)
+    int updateLatestMetrics(@Param("postId") UUID postId,
+                            @Param("viewCount") Integer viewCount,
+                            @Param("likeCount") Integer likeCount,
+                            @Param("commentCount") Integer commentCount,
+                            @Param("shareCount") Integer shareCount,
+                            @Param("engagementRate") java.math.BigDecimal engagementRate,
+                            @Param("fetchedAt") java.time.Instant fetchedAt);
 }

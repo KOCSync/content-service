@@ -2,6 +2,7 @@ package com.influencer.content.core.application.port.out;
 
 import com.influencer.content.core.domain.model.PlatformType;
 import com.influencer.content.core.domain.model.PublishedPost;
+import com.influencer.content.core.domain.model.PublishedPostMetrics;
 
 import java.util.List;
 import java.util.Optional;
@@ -55,4 +56,13 @@ public interface PostRepositoryPort {
     }
 
     List<PublishedPost> findAll();
+
+    /**
+     * Bảng "Bài đã đăng" cho Business: tất cả post của campaign kèm bản sao số liệu
+     * mới nhất (latest_* trên published_posts) + snapshotCount + anomaly của snapshot
+     * gần nhất. Sắp xếp published_at DESC. KOC identity để trống — service tự resolve.
+     */
+    default List<PublishedPostMetrics> findByCampaignIdWithMetrics(UUID campaignId) {
+        return List.of();
+    }
 }

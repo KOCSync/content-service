@@ -232,6 +232,17 @@ public class UseCaseConfig {
                 source, ai, cursors, clock, batchSize);
     }
 
+    /** Bảng "Bài đã đăng" của Business ở Campaign Detail (số liệu latest_* + KOC identity). */
+    @Bean
+    com.influencer.content.core.application.port.in.GetCampaignPublishedPostMetricsUseCase
+    getCampaignPublishedPostMetricsUseCase(
+            PostRepositoryPort posts,
+            com.influencer.content.core.application.port.out.CampaignOwnerPort campaignOwners,
+            com.influencer.content.core.application.port.out.KocIdentityPort kocIdentities) {
+        return new com.influencer.content.core.application.service.CampaignPublishedPostMetricsService(
+                posts, campaignOwners, kocIdentities);
+    }
+
     @Bean
     RunComplianceUseCase runComplianceUseCase(PostRepositoryPort posts,
                                                ComplianceCheckRepositoryPort checks,
