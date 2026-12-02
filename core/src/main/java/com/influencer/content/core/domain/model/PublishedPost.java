@@ -4,6 +4,7 @@ import com.influencer.content.core.domain.exception.BadRequestException;
 import com.influencer.content.core.domain.exception.ConflictException;
 import com.influencer.content.core.domain.service.SsrfValidator;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -36,11 +37,22 @@ public final class PublishedPost {
     private Instant lastVerifiedAt;
     private PermanentFailureReason verificationFailureReason;
 
+    /** Bản sao số liệu mới nhất (view/like/comment/share) — đọc trực tiếp cho Business,
+     *  độc lập với lịch sử post_performance_snapshots (có thể bị cleanup). */
+    private Integer latestViewCount;
+    private Integer latestLikeCount;
+    private Integer latestCommentCount;
+    private Integer latestShareCount;
+    private BigDecimal latestEngagementRate;
+    private Instant latestFetchedAt;
+
     private PublishedPost(UUID id, UUID draftId, UUID campaignId, UUID businessId, UUID kocId,
                           PlatformType platform, UUID obligationId, String postUrl,
                           String trackingUrl, PostStatus status, Instant publishedAt,
                           Instant finalVerifiedAt, String externalPostId, Instant lastVerifiedAt,
-                          PermanentFailureReason verificationFailureReason) {
+                          PermanentFailureReason verificationFailureReason,
+                          Integer latestViewCount, Integer latestLikeCount, Integer latestCommentCount,
+                          Integer latestShareCount, BigDecimal latestEngagementRate, Instant latestFetchedAt) {
         this.id = id;
         this.draftId = draftId;
         this.campaignId = campaignId;
@@ -56,6 +68,12 @@ public final class PublishedPost {
         this.externalPostId = externalPostId;
         this.lastVerifiedAt = lastVerifiedAt;
         this.verificationFailureReason = verificationFailureReason;
+        this.latestViewCount = latestViewCount;
+        this.latestLikeCount = latestLikeCount;
+        this.latestCommentCount = latestCommentCount;
+        this.latestShareCount = latestShareCount;
+        this.latestEngagementRate = latestEngagementRate;
+        this.latestFetchedAt = latestFetchedAt;
     }
 
     public static PublishedPost create(UUID draftId, UUID campaignId, UUID businessId, UUID kocId,
@@ -66,7 +84,7 @@ public final class PublishedPost {
         Instant nowRef = now == null ? Instant.now() : now;
         return new PublishedPost(UUID.randomUUID(), draftId, campaignId, businessId, kocId,
                 platform, obligationId, null, null, PostStatus.PENDING_CHECK, nowRef, null,
-                null, null, null);
+                null, null, null, null, null, null, null, null, null);
     }
 
     public static PublishedPost restore(UUID id, UUID draftId, UUID campaignId, UUID businessId,
@@ -75,7 +93,7 @@ public final class PublishedPost {
                                         Instant publishedAt, Instant finalVerifiedAt) {
         return new PublishedPost(id, draftId, campaignId, businessId, kocId, platform,
                 obligationId, postUrl, trackingUrl, status, publishedAt, finalVerifiedAt,
-                null, null, null);
+                null, null, null, null, null, null, null, null, null);
     }
 
     public static PublishedPost restore(UUID id, UUID draftId, UUID campaignId, UUID businessId,
@@ -86,7 +104,24 @@ public final class PublishedPost {
                                         PermanentFailureReason verificationFailureReason) {
         return new PublishedPost(id, draftId, campaignId, businessId, kocId, platform,
                 obligationId, postUrl, trackingUrl, status, publishedAt, finalVerifiedAt,
-                externalPostId, lastVerifiedAt, verificationFailureReason);
+                externalPostId, lastVerifiedAt, verificationFailureReason,
+                null, null, null, null, null, null);
+    }
+
+    public static PublishedPost restore(UUID id, UUID draftId, UUID campaignId, UUID businessId,
+                                        UUID kocId, PlatformType platform, UUID obligationId,
+                                        String postUrl, String trackingUrl, PostStatus status,
+                                        Instant publishedAt, Instant finalVerifiedAt,
+                                        String externalPostId, Instant lastVerifiedAt,
+                                        PermanentFailureReason verificationFailureReason,
+                                        Integer latestViewCount, Integer latestLikeCount,
+                                        Integer latestCommentCount, Integer latestShareCount,
+                                        BigDecimal latestEngagementRate, Instant latestFetchedAt) {
+        return new PublishedPost(id, draftId, campaignId, businessId, kocId, platform,
+                obligationId, postUrl, trackingUrl, status, publishedAt, finalVerifiedAt,
+                externalPostId, lastVerifiedAt, verificationFailureReason,
+                latestViewCount, latestLikeCount, latestCommentCount, latestShareCount,
+                latestEngagementRate, latestFetchedAt);
     }
 
     /**
@@ -216,6 +251,21 @@ public final class PublishedPost {
         this.verificationFailureReason = null;
     }
 
+    /**
+     * Ghi đè bản sao số liệu mới nhất trên published_posts (view/like/comment/share + time).
+     * Gọi sau khi đã lưu snapshot tương ứng — cùng transaction để không lệch nhau.
+     * {@code engagementRate} null khi platform không trả đủ stats.
+     */
+    public void updateLatestMetrics(Integer viewCount, Integer likeCount, Integer commentCount,
+                                    Integer shareCount, BigDecimal engagementRate, Instant now) {
+        this.latestViewCount = viewCount;
+        this.latestLikeCount = likeCount;
+        this.latestCommentCount = commentCount;
+        this.latestShareCount = shareCount;
+        this.latestEngagementRate = engagementRate;
+        this.latestFetchedAt = now == null ? Instant.now() : now;
+    }
+
     public UUID getId() {
         return id;
     }
@@ -269,4 +319,16 @@ public final class PublishedPost {
     public Instant getLastVerifiedAt() { return lastVerifiedAt; }
 
     public PermanentFailureReason getVerificationFailureReason() { return verificationFailureReason; }
+
+    public Integer getLatestViewCount() { return latestViewCount; }
+
+    public Integer getLatestLikeCount() { return latestLikeCount; }
+
+    public Integer getLatestCommentCount() { return latestCommentCount; }
+
+    public Integer getLatestShareCount() { return latestShareCount; }
+
+    public BigDecimal getLatestEngagementRate() { return latestEngagementRate; }
+
+    public Instant getLatestFetchedAt() { return latestFetchedAt; }
 }

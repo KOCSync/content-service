@@ -8,8 +8,10 @@ import com.influencer.content.api.web.dto.PublishPostRequest;
 import com.influencer.content.api.web.dto.PublishedPostDetailResponse;
 import com.influencer.content.api.web.dto.PublishedPostResponse;
 import com.influencer.content.api.web.dto.PostPerformanceResponse;
+import com.influencer.content.api.web.dto.PublishedPostMetricsResponse;
 import com.influencer.content.api.web.dto.ResolveFlagRequest;
 import com.influencer.content.api.web.dto.RunComplianceCheckRequest;
+import com.influencer.content.core.application.port.in.GetCampaignPublishedPostMetricsUseCase;
 import com.influencer.content.core.application.port.in.ManagePostUseCase;
 import com.influencer.content.core.application.port.in.RefreshPostMetricsUseCase;
 import com.influencer.content.core.application.port.out.ComplianceFlagResolutionRepositoryPort;
@@ -47,13 +49,16 @@ public class PublishedPostController {
     private final ManagePostUseCase useCase;
     private final ComplianceFlagResolutionRepositoryPort flagResolutions;
     private final RefreshPostMetricsUseCase refreshPostMetrics;
+    private final GetCampaignPublishedPostMetricsUseCase campaignMetrics;
 
     public PublishedPostController(ManagePostUseCase useCase,
                                    ComplianceFlagResolutionRepositoryPort flagResolutions,
-                                   RefreshPostMetricsUseCase refreshPostMetrics) {
+                                   RefreshPostMetricsUseCase refreshPostMetrics,
+                                   GetCampaignPublishedPostMetricsUseCase campaignMetrics) {
         this.useCase = useCase;
         this.flagResolutions = flagResolutions;
         this.refreshPostMetrics = refreshPostMetrics;
+        this.campaignMetrics = campaignMetrics;
     }
 
     /** KOC tao post cho compliance check (khong postUrl). */
@@ -177,6 +182,22 @@ public class PublishedPostController {
         return PostPerformanceResponse.from(refreshPostMetrics.refresh(
                 TokenRoles.userId(jwt), CallerBusinessId.of(jwt), isKoc(jwt),
                 TokenRoles.isRole(jwt, "moderator"), id));
+    }
+
+    /**
+     * Bảng "Bài đã đăng" của Business ở Campaign Detail: mỗi bài kèm số liệu mới nhất
+     * (view/like/comment/share + engagement) đọc trực tiếp từ published_posts,
+     * số lượng snapshot + trạng thái bất thường gần nhất + mã/tên KOC.
+     */
+    @GetMapping("/campaigns/{campaignId}/published-posts-with-metrics")
+    @PreAuthorize("hasAnyRole('BUSINESS', 'ADMIN', 'MODERATOR')")
+    public List<PublishedPostMetricsResponse> campaignPublishedPostsWithMetrics(
+            @PathVariable UUID campaignId,
+            @AuthenticationPrincipal Jwt jwt) {
+        return campaignMetrics.publishedPostMetrics(CallerBusinessId.of(jwt), campaignId)
+                .stream()
+                .map(PublishedPostMetricsResponse::from)
+                .toList();
     }
 
     @GetMapping

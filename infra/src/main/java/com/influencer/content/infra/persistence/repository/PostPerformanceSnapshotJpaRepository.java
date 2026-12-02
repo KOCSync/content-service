@@ -35,4 +35,24 @@ public interface PostPerformanceSnapshotJpaRepository
             @Param("excludedPostId") UUID excludedPostId,
             @Param("publishedBefore") Instant publishedBefore);
     List<PostPerformanceSnapshotJpaEntity> findByCampaignIdOrderByCheckedAtDesc(UUID campaignId);
+
+    /**
+     * Thống kê theo post trong 1 campaign: tổng số snapshot + anomaly_status của
+     * snapshot gần nhất (theo checked_at, id). Một dòng / post có snapshot.
+     */
+    @Query(value = """
+            SELECT stats.post_id AS "postId",
+                   stats.snapshot_count AS "snapshotCount",
+                   stats.latest_anomaly AS "latestAnomaly"
+            FROM (
+                SELECT DISTINCT ON (pps.post_id) pps.post_id,
+                       count(*) OVER (PARTITION BY pps.post_id) AS snapshot_count,
+                       pps.anomaly_status AS latest_anomaly
+                FROM post_performance_snapshots pps
+                JOIN published_posts p ON p.id = pps.post_id
+                WHERE p.campaign_id = :campaignId
+                ORDER BY pps.post_id, pps.checked_at DESC, pps.id DESC
+            ) stats
+            """, nativeQuery = true)
+    List<PostSnapshotStatsProjection> findSnapshotStatsByCampaignId(@Param("campaignId") UUID campaignId);
 }

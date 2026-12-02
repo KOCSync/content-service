@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="037-published-posts-latest-metrics" author="content-service">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="published_posts" columnName="latest_view_count"/></not>
+        </preConditions>
+        <comment>Bản sao số liệu mới nhất (view/like/comment/share) để Business đọc trực tiếp từ published_posts,
+            không cần JOIN post_performance_snapshots. Giữ nguyên giá trị cuối kể cả khi snapshot cũ bị cleanup.</comment>
+
+        <sql>
+            ALTER TABLE published_posts
+                ADD COLUMN latest_view_count integer DEFAULT NULL,
+                ADD COLUMN latest_like_count integer DEFAULT NULL,
+                ADD COLUMN latest_comment_count integer DEFAULT NULL,
+                ADD COLUMN latest_share_count integer DEFAULT NULL,
+                ADD COLUMN latest_engagement_rate numeric(8,2) DEFAULT NULL,
+                ADD COLUMN latest_fetched_at timestamptz DEFAULT NULL;
+        </sql>
+
+        <rollback>
+            <sql>
+                ALTER TABLE published_posts
+                    DROP COLUMN latest_view_count,
+                    DROP COLUMN latest_like_count,
+                    DROP COLUMN latest_comment_count,
+                    DROP COLUMN latest_share_count,
+                    DROP COLUMN latest_engagement_rate,
+                    DROP COLUMN latest_fetched_at;
+            </sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

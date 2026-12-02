@@ -4,6 +4,7 @@ import com.influencer.content.core.application.port.out.PostPerformanceRepositor
 import com.influencer.content.core.domain.model.PostPerformanceSnapshot;
 import com.influencer.content.infra.persistence.entity.PostPerformanceSnapshotJpaEntity;
 import com.influencer.content.infra.persistence.repository.PostPerformanceSnapshotJpaRepository;
+import com.influencer.content.infra.persistence.repository.PublishedPostJpaRepository;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,15 +15,23 @@ import java.util.UUID;
 public class PostPerformancePersistenceAdapter implements PostPerformanceRepositoryPort {
 
     private final PostPerformanceSnapshotJpaRepository jpaRepository;
+    private final PublishedPostJpaRepository publishedPosts;
 
-    public PostPerformancePersistenceAdapter(PostPerformanceSnapshotJpaRepository jpaRepository) {
+    public PostPerformancePersistenceAdapter(PostPerformanceSnapshotJpaRepository jpaRepository,
+                                             PublishedPostJpaRepository publishedPosts) {
         this.jpaRepository = jpaRepository;
+        this.publishedPosts = publishedPosts;
     }
 
     @Override
     @Transactional
     public void save(PostPerformanceSnapshot snapshot) {
         jpaRepository.save(PostPerformanceSnapshotJpaEntity.from(snapshot));
+        // Bản sao số liệu mới nhất trên published_posts — cùng transaction để không lệch
+        // với snapshot; chỉ cập nhật khi snapshot này không cũ hơn giá trị đang lưu.
+        publishedPosts.updateLatestMetrics(snapshot.getPostId(), snapshot.getViewCount(),
+                snapshot.getLikeCount(), snapshot.getCommentCount(), snapshot.getShareCount(),
+                snapshot.getEngagementRate(), snapshot.getCheckedAt());
     }
 
     @Override

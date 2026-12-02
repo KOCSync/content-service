@@ -72,6 +72,25 @@ public class PublishedPostEntity {
     @Column(name = "verification_failure_reason")
     private PermanentFailureReason verificationFailureReason;
 
+    /** Bản sao số liệu mới nhất — đọc trực tiếp cho Business, độc lập snapshot history. */
+    @Column(name = "latest_view_count")
+    private Integer latestViewCount;
+
+    @Column(name = "latest_like_count")
+    private Integer latestLikeCount;
+
+    @Column(name = "latest_comment_count")
+    private Integer latestCommentCount;
+
+    @Column(name = "latest_share_count")
+    private Integer latestShareCount;
+
+    @Column(name = "latest_engagement_rate")
+    private java.math.BigDecimal latestEngagementRate;
+
+    @Column(name = "latest_fetched_at")
+    private LocalDateTime latestFetchedAt;
+
     protected PublishedPostEntity() {
     }
 
@@ -92,6 +111,12 @@ public class PublishedPostEntity {
         entity.externalPostId = post.getExternalPostId();
         entity.lastVerifiedAt = toLocal(post.getLastVerifiedAt());
         entity.verificationFailureReason = post.getVerificationFailureReason();
+        entity.latestViewCount = post.getLatestViewCount();
+        entity.latestLikeCount = post.getLatestLikeCount();
+        entity.latestCommentCount = post.getLatestCommentCount();
+        entity.latestShareCount = post.getLatestShareCount();
+        entity.latestEngagementRate = post.getLatestEngagementRate();
+        entity.latestFetchedAt = toLocal(post.getLatestFetchedAt());
         return entity;
     }
 
@@ -107,6 +132,12 @@ public class PublishedPostEntity {
         this.externalPostId = post.getExternalPostId();
         this.lastVerifiedAt = toLocal(post.getLastVerifiedAt());
         this.verificationFailureReason = post.getVerificationFailureReason();
+        this.latestViewCount = post.getLatestViewCount();
+        this.latestLikeCount = post.getLatestLikeCount();
+        this.latestCommentCount = post.getLatestCommentCount();
+        this.latestShareCount = post.getLatestShareCount();
+        this.latestEngagementRate = post.getLatestEngagementRate();
+        this.latestFetchedAt = toLocal(post.getLatestFetchedAt());
     }
 
     public PublishedPost toDomain() {
@@ -116,11 +147,26 @@ public class PublishedPostEntity {
                 finalVerifiedAt == null ? null : finalVerifiedAt.toInstant(ZoneOffset.UTC),
                 externalPostId,
                 lastVerifiedAt == null ? null : lastVerifiedAt.toInstant(ZoneOffset.UTC),
-                verificationFailureReason);
+                verificationFailureReason,
+                latestViewCount, latestLikeCount, latestCommentCount, latestShareCount,
+                latestEngagementRate,
+                latestFetchedAt == null ? null : latestFetchedAt.toInstant(ZoneOffset.UTC));
     }
 
     private static LocalDateTime toLocal(java.time.Instant instant) {
         return instant == null ? null : LocalDateTime.ofInstant(instant, ZoneOffset.UTC);
+    }
+
+    /** Cập nhật riêng bản sao số liệu mới nhất (dùng trong transaction ghi snapshot). */
+    public void applyLatestMetrics(Integer viewCount, Integer likeCount, Integer commentCount,
+                                   Integer shareCount, java.math.BigDecimal engagementRate,
+                                   LocalDateTime fetchedAt) {
+        this.latestViewCount = viewCount;
+        this.latestLikeCount = likeCount;
+        this.latestCommentCount = commentCount;
+        this.latestShareCount = shareCount;
+        this.latestEngagementRate = engagementRate;
+        this.latestFetchedAt = fetchedAt;
     }
 
     public UUID getId() {
