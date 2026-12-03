@@ -93,6 +93,52 @@ class PostServiceTest {
                 code, code.name(), enabled, supported));
     }
 
+    private ManagePostUseCase youtubeService(PlatformVideoQueryPort youtube) {
+        return new PostService(drafts, posts, checks, kocResolve, eventBus, obligations,
+                Map.of(PlatformType.YOUTUBE, youtube), shipments, agreements, performance, reputation, auditLog,
+                java.time.Clock.fixed(NOW, java.time.ZoneOffset.UTC), catalog(PlatformType.YOUTUBE, true, true), Duration.ofDays(7));
+    }
+
+    private PublishedPost givenVerifiedYouTubePost() {
+        ContentDraft draft = givenApprovedDraft();
+        PublishedPost post = PublishedPost.create(draft.getId(), CAMPAIGN_ID, BUSINESS_ID, KOC_ID, PlatformType.YOUTUBE, null, NOW);
+        post.markChecked(PostStatus.VERIFIED);
+        return posts.save(post);
+    }
+
+    @Test
+    void confirmsYouTubeShortsWithVerificationEnabledAndStoresCanonicalVideoId() {
+        var youtube = org.mockito.Mockito.mock(PlatformVideoQueryPort.class);
+        org.mockito.Mockito.when(youtube.fetchVideoInfo(KOC_ID, "Abc_def-123"))
+                .thenReturn(new PlatformVideoQueryPort.VideoInfo(true, true, "Owned short", "", List.of(), 10, 2, 1, null));
+        PublishedPost post = givenVerifiedYouTubePost();
+        var service = youtubeService(youtube);
+        service.confirmPublish(USER_ID, post.getId(), new ManagePostUseCase.ConfirmPublishCommand("https://www.youtube.com/shorts/Abc_def-123?si=fixture"));
+        assertThat(post.getPostUrl()).isEqualTo("https://www.youtube.com/watch?v=Abc_def-123");
+        assertThat(post.getExternalPostId()).isEqualTo("Abc_def-123");
+        org.mockito.Mockito.verify(youtube).fetchVideoInfo(KOC_ID, "Abc_def-123");
+
+        PublishedPost another = givenVerifiedYouTubePost();
+        assertThatThrownBy(() -> service.confirmPublish(USER_ID, another.getId(),
+                new ManagePostUseCase.ConfirmPublishCommand("https://youtu.be/Abc_def-123")))
+                .isInstanceOf(com.influencer.content.core.domain.exception.OwnershipVerificationException.class)
+                .hasMessageContaining("URL");
+        assertThat(another.getPostUrl()).isNull();
+        org.mockito.Mockito.verify(youtube, org.mockito.Mockito.times(1)).fetchVideoInfo(KOC_ID, "Abc_def-123");
+    }
+
+    @Test
+    void aParsedYouTubeLinkStillRequiresTheVideoToBelongToTheLinkedChannel() {
+        var youtube = org.mockito.Mockito.mock(PlatformVideoQueryPort.class);
+        org.mockito.Mockito.when(youtube.fetchVideoInfo(KOC_ID, "Abc_def-123"))
+                .thenReturn(new PlatformVideoQueryPort.VideoInfo(true, false, null, null, List.of(), null, null, null, null));
+        PublishedPost post = givenVerifiedYouTubePost();
+        assertThatThrownBy(() -> youtubeService(youtube).confirmPublish(USER_ID, post.getId(),
+                new ManagePostUseCase.ConfirmPublishCommand("https://www.youtube.com/shorts/Abc_def-123")))
+                .isInstanceOf(com.influencer.content.core.domain.exception.OwnershipVerificationException.class);
+        assertThat(post.getPostUrl()).isNull();
+    }
+
     private ContentDraft givenApprovedDraft() {
         ContentDraft draft = ContentDraft.create(CAMPAIGN_ID, null, BUSINESS_ID, KOC_ID,
                 1, "https://cdn.example.com/draft.mp4", NOW);
