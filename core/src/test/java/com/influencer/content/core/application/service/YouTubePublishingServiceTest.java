@@ -130,6 +130,66 @@ class YouTubePublishingServiceTest {
         verify(posts).confirmPublish(user,postId,new ManagePostUseCase.ConfirmPublishCommand("https://www.youtube.com/watch?v=abcdefghijk"));
         verify(queue).progress(any(),eq("PUBLISHED"),isNull(),eq(1024L),eq("abcdefghijk"),eq(0),eq(now),isNull(),eq(now));
     }
+    @Test void anUploadedVideoCanFinalizeWithoutReadingExpiredDraftMediaOrUploadingAgain() {
+        var j=stage("PROCESSING","session","abcdefghijk");
+        clearInvocations(drafts);
+        when(drafts.preview(draft)).thenThrow(new IllegalStateException("Media has expired"));
+        when(google.status(koc,account,"abcdefghijk")).thenReturn(new YouTubeGatewayPort.Video("abcdefghijk","READY","public"));
+        service.runOne();
+        verify(posts).confirmPublish(user,postId,new ManagePostUseCase.ConfirmPublishCommand("https://www.youtube.com/watch?v=abcdefghijk"));
+        verify(queue).progress(eq(j),eq("PUBLISHED"),isNull(),eq(1024L),eq("abcdefghijk"),eq(0),eq(now),isNull(),eq(now));
+        verify(drafts,never()).preview(any());
+        verifyNoInteractions(media);
+        verify(google,never()).initiate(any(),any(),any(),anyLong());
+        verify(google,never()).probe(any(),any(),any(),anyLong());
+        verify(google,never()).upload(any(),any(),any(),anyLong(),anyLong(),any());
+    }
+    @Test void anAlreadyConfirmedMatchingPostReconcilesTheJobWithoutConfirmingOrUploadingAgain() {
+        var j=stage("PROCESSING","session","abcdefghijk");
+        when(post.getPostUrl()).thenReturn("https://www.youtube.com/watch?v=abcdefghijk");
+        when(google.status(koc,account,"abcdefghijk")).thenReturn(new YouTubeGatewayPort.Video("abcdefghijk","READY","unlisted"));
+        service.runOne();
+        verify(posts,never()).confirmPublish(any(),any(),any());
+        verify(queue).progress(eq(j),eq("PUBLISHED"),isNull(),eq(1024L),eq("abcdefghijk"),eq(0),eq(now),isNull(),eq(now));
+        verify(google,never()).initiate(any(),any(),any(),anyLong());
+        verifyNoInteractions(media);
+    }
+    @Test void aDifferentConfirmedUrlRequiresReviewWithoutOverwritingOrRestartingTheUpload() {
+        var j=stage("PROCESSING","session","abcdefghijk");
+        when(post.getPostUrl()).thenReturn("https://www.youtube.com/watch?v=other123456");
+        when(google.status(koc,account,"abcdefghijk")).thenReturn(new YouTubeGatewayPort.Video("abcdefghijk","READY","public"));
+        service.runOne();
+        verify(queue).progress(eq(j),eq("ACTION_REQUIRED"),eq("session"),eq(0L),eq("abcdefghijk"),eq(0),eq(now),eq("FINALIZATION_CONFLICT"),eq(now));
+        verify(posts,never()).confirmPublish(any(),any(),any());
+        verify(google,never()).initiate(any(),any(),any(),anyLong());
+    }
+    @Test void aRepeatedFinalizationConflictStopsInsteadOfReenteringLegacyFailureRecovery() {
+        var j=stage("PROCESSING","session","abcdefghijk");
+        when(google.status(koc,account,"abcdefghijk")).thenReturn(new YouTubeGatewayPort.Video("abcdefghijk","READY","public"));
+        when(posts.confirmPublish(any(),any(),any())).thenThrow(new com.influencer.content.core.domain.exception.ConflictException("Still blocked"));
+        service.runOne();
+        verify(queue).progress(eq(j),eq("ACTION_REQUIRED"),eq("session"),eq(0L),eq("abcdefghijk"),eq(0),eq(now),eq("FINALIZATION_CONFLICT"),eq(now));
+        verify(google,never()).initiate(any(),any(),any(),anyLong());
+    }
+    @Test void revokedAuthorizationDuringFinalizationStillRequiresReauthorization() {
+        var j=stage("PROCESSING","session","abcdefghijk");
+        when(google.status(koc,account,"abcdefghijk")).thenReturn(new YouTubeGatewayPort.Video("abcdefghijk","READY","public"));
+        when(posts.confirmPublish(any(),any(),any())).thenThrow(new com.influencer.content.core.domain.exception.SocialAccountActionRequiredException("YouTube","REAUTH_REQUIRED"));
+        service.runOne();
+        verify(queue).progress(eq(j),eq("NEEDS_REAUTH"),eq("session"),eq(0L),eq("abcdefghijk"),eq(0),eq(now),eq("REAUTH_REQUIRED"),eq(now));
+        verify(google,never()).initiate(any(),any(),any(),anyLong());
+    }
+    @Test void aTransientStatusFailureRetriesOnlyFinalizationAndHasABoundedRetryCount() {
+        var j=stage("PROCESSING","session","abcdefghijk");
+        j=new Job(j.id(),j.draftId(),j.campaignId(),j.userId(),j.kocId(),j.accountId(),j.postId(),j.settings(),j.size(),j.fingerprint(),
+                j.status(),j.sessionUrl(),j.offset(),j.videoId(),7,j.nextAttemptAt(),j.error(),j.lease(),j.createdAt(),j.updatedAt());
+        stored.set(j);
+        when(google.status(koc,account,"abcdefghijk")).thenThrow(new YouTubeGatewayPort.Failure("UPSTREAM_TEMPORARY",null));
+        service.runOne();
+        verify(queue).progress(eq(j),eq("ACTION_REQUIRED"),eq("session"),eq(0L),eq("abcdefghijk"),eq(8),any(),eq("UPSTREAM_TEMPORARY"),eq(now));
+        verify(google,never()).initiate(any(),any(),any(),anyLong());
+        verify(google,never()).upload(any(),any(),any(),anyLong(),anyLong(),any());
+    }
     @Test void resetUsesCalendarMidnightAcrossDaylightSavingTransitions() {
         assertThat(YouTubePublishingService.nextReset(Instant.parse("2026-07-01T10:00:00Z"))).isEqualTo(Instant.parse("2026-07-02T07:00:00Z"));
         assertThat(YouTubePublishingService.nextReset(Instant.parse("2026-12-03T05:00:00Z"))).isEqualTo(Instant.parse("2026-12-03T08:00:00Z"));

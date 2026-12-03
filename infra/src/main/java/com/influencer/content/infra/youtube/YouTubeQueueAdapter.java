@@ -45,11 +45,15 @@ public class YouTubeQueueAdapter implements YouTubeQueuePort {
         return jdbc.query("""
                 WITH due AS (
                   SELECT id FROM youtube_posting_jobs
-                  WHERE status IN ('QUEUED','UPLOADING','PROCESSING','WAITING_QUOTA','RETRYING') AND next_attempt_at <= ?
+                  WHERE (status IN ('QUEUED','UPLOADING','PROCESSING','WAITING_QUOTA','RETRYING')
+                    OR (status='FAILED' AND last_error='DRAFT_OR_POST_CONFLICT'
+                      AND video_id ~ '^[A-Za-z0-9_-]{11}$')) AND next_attempt_at <= ?
                     AND (lease_until IS NULL OR lease_until < ?) ORDER BY next_attempt_at,created_at
                   FOR UPDATE SKIP LOCKED LIMIT 1
                 )
-                UPDATE youtube_posting_jobs j SET lease_token=?,lease_until=? FROM due WHERE j.id=due.id RETURNING j.*
+                UPDATE youtube_posting_jobs j SET lease_token=?,lease_until=?,
+                  status=CASE WHEN j.status='FAILED' THEN 'PROCESSING' ELSE j.status END
+                FROM due WHERE j.id=due.id RETURNING j.*
                 """, mapper(), time(now), time(now), UUID.randomUUID(), time(now.plusSeconds(180))).stream().findFirst();
     }
     @Override public boolean progress(Job j, String status, String session, long offset, String video,
