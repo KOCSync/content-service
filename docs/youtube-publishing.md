@@ -15,6 +15,8 @@ declined KYC must still block initiation and resumed operations.
   post, persists a unique YouTube job and encrypted resumable URI, and streams
   bounded 8 MiB chunks through the authenticated KOC internal API. Tokens never
   leave KOC. Worker checks the existing resumable session before sending bytes.
+  Existing post compliance must reach VERIFIED before any Google upload starts;
+  PENDING_CHECK waits in the queue, while INVALID blocks publishing.
 - Frontend presents one YouTube action per approved draft, account/title/description/
   privacy/children/paid-promotion/consent fields, progress, quota reset time and
   reauthorization/recovery. The upload continues when the browser closes.
@@ -46,7 +48,10 @@ probe it or require reconciliation to prevent duplicate public videos.
 The old UNIQUE(draft_id) changes to UNIQUE(draft_id,platform). Rollback cannot
 restore the old constraint while multi-platform rows exist; never delete posts to
 force rollback. UI/manual publishing selection must include platform as well as
-draft. Preserve all existing TikTok behavior and source provenance.
+draft. Cross-posting the same deliverable does not increment its shipment obligation
+a second time or block just because its first confirmed platform fulfilled that
+obligation. Unrelated drafts still obey the existing obligation/deadline gates.
+Preserve all existing TikTok behavior and source provenance.
 
 ## Verification and rollout
 

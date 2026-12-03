@@ -320,6 +320,31 @@ class PostServiceTest {
     }
 
     @Test
+    void crossPostingOneDraftDoesNotCountTheDeliverableTwiceOrBlockAFulfilledObligation() {
+        for (int required : new int[]{1, 2}) {
+            PublishingObligation obligation = givenObligation(required, 7);
+            ContentDraft draft = givenApprovedDraft();
+            PublishedPost first = PublishedPost.create(draft.getId(), CAMPAIGN_ID, BUSINESS_ID, KOC_ID,
+                    PlatformType.TIKTOK, obligation.getId(), NOW);
+            first.markChecked(PostStatus.VERIFIED);
+            first.confirmPublish("https://www.tiktok.com/@fixture/video/123", NOW);
+            posts.save(first);
+            obligation.confirmPost(NOW);
+            PublishedPost second = PublishedPost.create(draft.getId(), CAMPAIGN_ID, BUSINESS_ID, KOC_ID,
+                    PlatformType.YOUTUBE, obligation.getId(), NOW);
+            second.markChecked(PostStatus.VERIFIED);
+            posts.save(second);
+
+            service(catalog(PlatformType.YOUTUBE, true, false)).confirmPublish(USER_ID, second.getId(),
+                    new ManagePostUseCase.ConfirmPublishCommand("https://www.youtube.com/watch?v=abcdefghij" + required));
+
+            assertThat(second.getPostUrl()).contains("youtube.com");
+            assertThat(obligation.getVerifiedPostCount()).isEqualTo(1);
+            assertThat(obligation.getStatus()).isEqualTo(required == 1 ? ObligationStatus.FULFILLED : ObligationStatus.OPEN);
+        }
+    }
+
+    @Test
     void confirmPublish_khongPhaiKocCuaMinh_throws() {
         PublishingObligation obligation = givenObligation(1, 7);
         PublishedPost post = givenVerifiedPost(obligation);

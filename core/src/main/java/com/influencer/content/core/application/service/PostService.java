@@ -369,8 +369,21 @@ public class PostService implements ManagePostUseCase {
                     .findById(post.getObligationId())
                     .orElseThrow(() -> new PostNotFoundException(
                             "Không tìm thấy obligation " + post.getObligationId()));
-            obligation.confirmPost(clock.instant());
-            obligations.save(obligation);
+            // Cross-posting the same approved deliverable must not consume another
+            // required post or fail merely because its first platform fulfilled it.
+            boolean alreadyCounted = java.util.Arrays.stream(PlatformType.values())
+                    .filter(platform -> platform != post.getPlatform())
+                    .map(platform -> posts.findByDraftIdAndPlatform(post.getDraftId(), platform))
+                    .flatMap(java.util.Optional::stream)
+                    .anyMatch(other -> obligation.getId().equals(other.getObligationId())
+                            && other.getPostUrl() != null && !other.getPostUrl().isBlank());
+            boolean reusable = alreadyCounted && (obligation.getStatus()
+                    == com.influencer.content.core.domain.model.ObligationStatus.OPEN
+                    || obligation.getStatus() == com.influencer.content.core.domain.model.ObligationStatus.FULFILLED);
+            if (!reusable) {
+                obligation.confirmPost(clock.instant());
+                obligations.save(obligation);
+            }
             productUrl = shipments.findById(obligation.getShipmentId())
                     .map(com.influencer.content.core.domain.model.SampleShipment::getProductUrl)
                     .orElse(null);

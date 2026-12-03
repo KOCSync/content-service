@@ -78,6 +78,15 @@ public final class YouTubePublishingService {
             if (preview == null || preview.size() != j.size() || !fingerprint(draft, preview.size()).equals(j.fingerprint())) {
                 save(j, "FAILED", j.sessionUrl(), j.offset(), j.videoId(), 0, clock.instant(), "DRAFT_CHANGED"); return true;
             }
+            var reservedPost = postRepository.findById(j.postId()).orElseThrow();
+            if (reservedPost.getStatus() == PostStatus.INVALID) {
+                save(j, "FAILED", j.sessionUrl(), j.offset(), j.videoId(), j.failures(), clock.instant(), "COMPLIANCE_FAILED");
+                return true;
+            }
+            if (reservedPost.getStatus() != PostStatus.VERIFIED) {
+                save(j, "QUEUED", j.sessionUrl(), j.offset(), j.videoId(), j.failures(), clock.instant().plusSeconds(15), "COMPLIANCE_PENDING");
+                return true;
+            }
             if (j.videoId() != null) {
                 var video = provider.status(j.kocId(), j.accountId(), j.videoId());
                 if (!"READY".equals(video.processing())) {

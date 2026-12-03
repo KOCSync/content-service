@@ -38,6 +38,7 @@ class YouTubePublishingServiceTest {
         when(kocs.resolveKocId(user)).thenReturn(koc); when(agreements.existsJoined(any(),eq(koc))).thenReturn(true);
         when(repository.findByDraftIdAndPlatform(draftId,PlatformType.YOUTUBE)).thenReturn(Optional.of(post));
         when(repository.findById(postId)).thenReturn(Optional.of(post)); when(post.getId()).thenReturn(postId);
+        when(post.getStatus()).thenReturn(PostStatus.VERIFIED);
         when(queue.findByDraft(draftId)).thenAnswer(i -> Optional.ofNullable(stored.get()));
         when(queue.enqueue(any())).thenAnswer(i -> { stored.set(i.getArgument(0)); return true; });
         when(queue.claim(now)).thenAnswer(i -> Optional.ofNullable(stored.get()));
@@ -68,6 +69,22 @@ class YouTubePublishingServiceTest {
         service.runOne();
         verify(queue).progress(eq(j),eq("WAITING_QUOTA"),isNull(),eq(0L),isNull(),eq(0),
                 eq(Instant.parse("2026-12-03T08:00:05Z")),eq("QUOTA_UPLOAD"),eq(now));
+        verifyNoInteractions(media);
+    }
+    @Test void pendingComplianceCannotInitiateOrTransferToGoogle() {
+        var j=stage("QUEUED",null,null);
+        when(post.getStatus()).thenReturn(PostStatus.PENDING_CHECK);
+        service.runOne();
+        verify(queue).progress(eq(j),eq("QUEUED"),isNull(),eq(0L),isNull(),eq(0),eq(now.plusSeconds(15)),eq("COMPLIANCE_PENDING"),eq(now));
+        verify(google,never()).initiate(any(),any(),any(),anyLong());
+        verifyNoInteractions(media);
+    }
+    @Test void failedComplianceCannotPublishAnOtherwiseApprovedDraft() {
+        var j=stage("QUEUED",null,null);
+        when(post.getStatus()).thenReturn(PostStatus.INVALID);
+        service.runOne();
+        verify(queue).progress(eq(j),eq("FAILED"),isNull(),eq(0L),isNull(),eq(0),eq(now),eq("COMPLIANCE_FAILED"),eq(now));
+        verify(google,never()).initiate(any(),any(),any(),anyLong());
         verifyNoInteractions(media);
     }
     @Test void persistSessionBeforeAnyBinaryTransfer() {
