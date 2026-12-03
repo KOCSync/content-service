@@ -14,6 +14,9 @@ public interface ObligationRepositoryPort {
 
     Optional<PublishingObligation> findById(UUID id);
 
+    /** Serialize counter changes and legacy-credit recovery inside a write transaction. */
+    default Optional<PublishingObligation> findByIdForUpdate(UUID id) { return findById(id); }
+
     Optional<PublishingObligation> findByShipmentId(UUID shipmentId);
 
     /** Migration 026: UNIQUE (campaignId, kocId) — hỗ trợ task view + guard. */

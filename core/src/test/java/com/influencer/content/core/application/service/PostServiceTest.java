@@ -559,6 +559,59 @@ class PostServiceTest {
     }
 
     @Test
+    void noSampleCampaignNeverQueriesShipmentWithNullIdAndRetryDoesNotDoubleCount() {
+        PublishingObligation obligation = PublishingObligation.createWithoutShipment(CAMPAIGN_ID, KOC_ID, BUSINESS_ID, 1, 7, NOW);
+        obligations.save(obligation);
+        PublishedPost post = givenVerifiedPost(obligation);
+        String url = "https://www.tiktok.com/@fixture/video/123";
+        service().confirmPublish(USER_ID, post.getId(), new ManagePostUseCase.ConfirmPublishCommand(url));
+        service().confirmPublish(USER_ID, post.getId(), new ManagePostUseCase.ConfirmPublishCommand(url + "?share=1"));
+        assertThat(obligation.getVerifiedPostCount()).isEqualTo(1);
+        assertThat(obligation.getStatus()).isEqualTo(ObligationStatus.FULFILLED);
+        assertThat(post.getPostUrl()).isEqualTo(url);
+    }
+
+    @Test
+    void noSampleLegacyHalfWriteCanConsumeItsOrphanCreditWithoutResetOrAnotherIncrement() {
+        PublishingObligation obligation = PublishingObligation.createWithoutShipment(CAMPAIGN_ID, KOC_ID, BUSINESS_ID, 1, 7, NOW);
+        obligation.confirmPost(NOW);
+        obligations.save(obligation);
+        PublishedPost post = givenVerifiedPost(obligation);
+        service().confirmPublish(USER_ID, post.getId(), new ManagePostUseCase.ConfirmPublishCommand("https://www.tiktok.com/@fixture/video/123"));
+        assertThat(post.getPostUrl()).isNotNull();
+        assertThat(obligation.getVerifiedPostCount()).isEqualTo(1);
+        assertThat(obligation.getStatus()).isEqualTo(ObligationStatus.FULFILLED);
+    }
+
+    @Test
+    void aGenuinelyFulfilledNoSampleObligationDoesNotGainExtraCreditForAnotherDraft() {
+        PublishingObligation obligation = PublishingObligation.createWithoutShipment(CAMPAIGN_ID, KOC_ID, BUSINESS_ID, 1, 7, NOW);
+        obligations.save(obligation);
+        PublishedPost first = givenVerifiedPost(obligation);
+        service().confirmPublish(USER_ID, first.getId(), new ManagePostUseCase.ConfirmPublishCommand("https://www.tiktok.com/@fixture/video/123"));
+        PublishedPost another = givenVerifiedPost(obligation);
+        tikTokVideos.byVideoId.put("456", new PlatformVideoQueryPort.VideoInfo(true, true, "Owned fixture", "", List.of(), null, null, null, null));
+        assertThatThrownBy(() -> service().confirmPublish(USER_ID, another.getId(),
+                new ManagePostUseCase.ConfirmPublishCommand("https://www.tiktok.com/@fixture/video/456")))
+                .isInstanceOf(ConflictException.class);
+        assertThat(another.getPostUrl()).isNull();
+        assertThat(obligation.getVerifiedPostCount()).isEqualTo(1);
+    }
+
+    @Test
+    void aLegacyOrphanCreditDoesNotBypassTheDeadline() {
+        PublishingObligation obligation = PublishingObligation.createWithoutShipment(CAMPAIGN_ID, KOC_ID, BUSINESS_ID,
+                1, 1, NOW.minus(Duration.ofDays(2)));
+        obligation.confirmPost(NOW.minus(Duration.ofDays(2)));
+        obligations.save(obligation);
+        PublishedPost post = givenVerifiedPost(obligation);
+        assertThatThrownBy(() -> service().confirmPublish(USER_ID, post.getId(),
+                new ManagePostUseCase.ConfirmPublishCommand("https://www.tiktok.com/@fixture/video/123")))
+                .isInstanceOf(ConflictException.class);
+        assertThat(post.getPostUrl()).isNull();
+    }
+
+    @Test
     void finalVerify_baiConTonTai_mentionKeyword_pass() {
         PublishedPost post = givenConfirmedPost("https://www.tiktok.com/@koc/video/7123456789012345678");
         tikTokVideos.byVideoId.put("7123456789012345678",
@@ -1192,6 +1245,7 @@ class PostServiceTest {
             return shipment;
         }
         @Override public Optional<SampleShipment> findById(UUID id) {
+            java.util.Objects.requireNonNull(id, "shipment id must not be null");
             return saved.stream().filter(s -> s.getId().equals(id)).findFirst();
         }
         @Override public List<SampleShipment> findByCampaignId(UUID campaignId) { return List.of(); }

@@ -12,6 +12,10 @@ import java.util.UUID;
 
 public interface PublishedPostJpaRepository extends JpaRepository<PublishedPostEntity, UUID> {
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from PublishedPostEntity p where p.id = :id")
+    Optional<PublishedPostEntity> findByIdForUpdate(@Param("id") UUID id);
+
     Optional<PublishedPostEntity> findFirstByDraftIdOrderByIdAsc(UUID draftId);
     Optional<PublishedPostEntity> findByDraftIdAndPlatform(UUID draftId, com.influencer.content.core.domain.model.PlatformType platform);
 

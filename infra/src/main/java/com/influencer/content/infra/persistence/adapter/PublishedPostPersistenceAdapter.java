@@ -49,6 +49,11 @@ public class PublishedPostPersistenceAdapter implements PostRepositoryPort {
     }
 
     @Override
+    public Optional<PublishedPost> findByIdForUpdate(UUID id) {
+        return jpaRepository.findByIdForUpdate(id).map(PublishedPostEntity::toDomain);
+    }
+
+    @Override
     public Optional<PublishedPost> findByDraftId(UUID draftId) {
         return jpaRepository.findFirstByDraftIdOrderByIdAsc(draftId).map(PublishedPostEntity::toDomain);
     }

@@ -14,6 +14,9 @@ public interface PostRepositoryPort {
 
     Optional<PublishedPost> findById(UUID id);
 
+    /** Serialize confirmation retries; caller must hold a write transaction. */
+    default Optional<PublishedPost> findByIdForUpdate(UUID id) { return findById(id); }
+
     Optional<PublishedPost> findByDraftId(UUID draftId);
     default Optional<PublishedPost> findByDraftIdAndPlatform(UUID draftId, PlatformType platform) {
         return findByDraftId(draftId).filter(post -> post.getPlatform() == platform);

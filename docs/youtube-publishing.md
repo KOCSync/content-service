@@ -55,6 +55,18 @@ Preserve all existing TikTok behavior and source provenance.
 
 ## Verification and rollout
 
+Manual confirmation writes the post URL, obligation counter, retention and audit
+in one transaction, with row locks for concurrent retries. Repeating the same
+confirmed URL returns its existing result without another counter increment.
+No-shipment campaigns never query a shipment with a null ID.
+
+Legacy no-shipment confirmations could leave an obligation credited while the URL
+write failed. A verified, owned video may consume an existing orphan credit only
+before the original deadline, while the obligation is not breached, and only when
+stored credit exceeds the number of distinct confirmed drafts for that obligation.
+This does not reset/reopen obligations or increase their counters. The recovery
+is recorded in the confirmation audit; unrelated fulfilled obligations remain gated.
+
 - OAuth grants, resumable transport, atomic quotas, durable queue, encrypted state,
   Analytics persistence/API/UI and per-platform post selection are implemented.
 - Full KOC regression suite: 136 passed, followed by two additional internal-secret

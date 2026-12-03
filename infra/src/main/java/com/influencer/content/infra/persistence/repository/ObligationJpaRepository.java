@@ -11,6 +11,10 @@ import java.util.UUID;
 
 public interface ObligationJpaRepository extends JpaRepository<PublishingObligationEntity, UUID> {
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select o from PublishingObligationEntity o where o.id = :id")
+    Optional<PublishingObligationEntity> findByIdForUpdate(@org.springframework.data.repository.query.Param("id") UUID id);
+
     Optional<PublishingObligationEntity> findByShipmentId(UUID shipmentId);
 
     Optional<PublishingObligationEntity> findFirstByCampaignIdAndKocId(UUID campaignId, UUID kocId);
