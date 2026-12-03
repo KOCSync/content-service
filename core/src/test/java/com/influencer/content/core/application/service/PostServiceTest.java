@@ -320,6 +320,20 @@ class PostServiceTest {
     }
 
     @Test
+    void confirmPublish_requiresReauthorizationWithoutWrappingAs503OrChangingThePost() {
+        PublishingObligation obligation = givenObligation(1, 7);
+        PublishedPost post = givenVerifiedPost(obligation);
+        tikTokVideos.failure = new com.influencer.content.core.domain.exception.SocialAccountActionRequiredException("YouTube", "REAUTH_REQUIRED");
+        assertThatThrownBy(() -> service().confirmPublish(USER_ID, post.getId(),
+                new ManagePostUseCase.ConfirmPublishCommand("https://www.tiktok.com/@fixture/video/123")))
+                .isInstanceOf(com.influencer.content.core.domain.exception.SocialAccountActionRequiredException.class)
+                .hasMessageContaining("YouTube");
+        assertThat(post.getPostUrl()).isNull();
+        assertThat(post.getStatus()).isEqualTo(PostStatus.VERIFIED);
+        assertThat(obligation.getVerifiedPostCount()).isZero();
+    }
+
+    @Test
     void crossPostingOneDraftDoesNotCountTheDeliverableTwiceOrBlockAFulfilledObligation() {
         for (int required : new int[]{1, 2}) {
             PublishingObligation obligation = givenObligation(required, 7);
