@@ -43,6 +43,11 @@ public class ObligationPersistenceAdapter implements ObligationRepositoryPort {
     }
 
     @Override
+    public Optional<PublishingObligation> findByIdForUpdate(UUID id) {
+        return jpaRepository.findByIdForUpdate(id).map(PublishingObligationEntity::toDomain);
+    }
+
+    @Override
     public Optional<PublishingObligation> findByShipmentId(UUID shipmentId) {
         return jpaRepository.findByShipmentId(shipmentId).map(PublishingObligationEntity::toDomain);
     }

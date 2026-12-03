@@ -326,8 +326,13 @@ public class PostService implements ManagePostUseCase {
 
     @Override
     public ConfirmPublishResult confirmPublish(UUID callerUserId, UUID postId, ConfirmPublishCommand command) {
+        return batchTransactions.requiresNewResult(() -> confirmPublishAtomically(callerUserId, postId, command));
+    }
+
+    private ConfirmPublishResult confirmPublishAtomically(UUID callerUserId, UUID postId, ConfirmPublishCommand command) {
         UUID kocId = kocResolve.resolveKocId(callerUserId);
-        PublishedPost post = requirePost(postId);
+        PublishedPost post = posts.findByIdForUpdate(postId)
+                .orElseThrow(() -> new PostNotFoundException("Không tìm thấy post " + postId));
         if (!kocId.equals(post.getKocId())) {
             throw new PostNotFoundException("Không tìm thấy post " + postId);
         }
@@ -352,6 +357,13 @@ public class PostService implements ManagePostUseCase {
             canonicalUrl = command.postUrl().trim();
             externalPostId = null;
         }
+        if (post.getStatus() != PostStatus.VERIFIED) throw new ConflictException("Chỉ xác nhận bài đăng đã VERIFIED");
+        if (post.getPostUrl() != null && !post.getPostUrl().isBlank()) {
+            if (!canonicalUrl.equals(post.getPostUrl())) throw new ConflictException("Bài đăng đã được xác nhận bằng URL khác");
+            String product = post.getObligationId() == null ? null : obligations.findById(post.getObligationId())
+                    .map(this::productUrl).orElse(null);
+            return new ConfirmPublishResult(post, product);
+        }
         boolean duplicate = capability.verificationSupported()
                 ? posts.existsByPlatformAndExternalPostIdAndIdNot(post.getPlatform(), externalPostId, post.getId())
                 : posts.existsByPlatformAndPostUrlAndIdNot(post.getPlatform(), canonicalUrl, post.getId());
@@ -364,9 +376,10 @@ public class PostService implements ManagePostUseCase {
         // BIZ-5 — kèm productUrl (link TikTok Shop) từ shipment qua obligation.
         if (capability.verificationSupported()) verifyOwnership(post, externalPostId);
         String productUrl = null;
+        boolean recoveredObligationCredit = false;
         if (post.getObligationId() != null) {
             com.influencer.content.core.domain.model.PublishingObligation obligation = obligations
-                    .findById(post.getObligationId())
+                    .findByIdForUpdate(post.getObligationId())
                     .orElseThrow(() -> new PostNotFoundException(
                             "Không tìm thấy obligation " + post.getObligationId()));
             // Cross-posting the same approved deliverable must not consume another
@@ -380,13 +393,24 @@ public class PostService implements ManagePostUseCase {
             boolean reusable = alreadyCounted && (obligation.getStatus()
                     == com.influencer.content.core.domain.model.ObligationStatus.OPEN
                     || obligation.getStatus() == com.influencer.content.core.domain.model.ObligationStatus.FULFILLED);
-            if (!reusable) {
+            productUrl = productUrl(obligation);
+            // Old no-shipment confirmations saved the counter before findById(null)
+            // failed. Reuse only a demonstrable orphan credit, without reopening an
+            // obligation, increasing its counter or extending its deadline.
+            if (!reusable && obligation.getShipmentId() == null && obligation.getVerifiedPostCount() > 0
+                    && obligation.getVerifiedPostCount() <= obligation.getRequiredPosts()
+                    && obligation.getStatus() != com.influencer.content.core.domain.model.ObligationStatus.BREACHED
+                    && !clock.instant().isAfter(obligation.getDeadline())) {
+                long confirmedDrafts = posts.findByCampaignIdAndKocId(post.getCampaignId(), post.getKocId()).stream()
+                        .filter(other -> obligation.getId().equals(other.getObligationId()))
+                        .filter(other -> other.getPostUrl() != null && !other.getPostUrl().isBlank())
+                        .map(PublishedPost::getDraftId).distinct().count();
+                recoveredObligationCredit = confirmedDrafts < obligation.getVerifiedPostCount();
+            }
+            if (!reusable && !recoveredObligationCredit) {
                 obligation.confirmPost(clock.instant());
                 obligations.save(obligation);
             }
-            productUrl = shipments.findById(obligation.getShipmentId())
-                    .map(com.influencer.content.core.domain.model.SampleShipment::getProductUrl)
-                    .orElse(null);
         }
         post.confirmPublish(canonicalUrl, externalPostId, clock.instant());
         PublishedPost saved = posts.save(post);
@@ -399,7 +423,7 @@ public class PostService implements ManagePostUseCase {
                 ContentAuditLog.ENTITY_POST, saved.getId(),
                 ContentAuditEventType.POST_CONFIRMED, null, "CONFIRMED",
                 callerUserId,
-                ContentAuditLog.json("platform", saved.getPlatform()),
+                ContentAuditLog.json("platform", saved.getPlatform(), "recoveredObligationCredit", recoveredObligationCredit),
                 clock.instant()));
         if (!capability.verificationSupported()) {
             appendVerificationAudit(saved, ContentAuditEventType.POST_VERIFICATION_SKIPPED,
@@ -420,6 +444,11 @@ public class PostService implements ManagePostUseCase {
             }
         }
         return new ConfirmPublishResult(saved, productUrl);
+    }
+
+    private String productUrl(com.influencer.content.core.domain.model.PublishingObligation obligation) {
+        return obligation.getShipmentId() == null ? null : shipments.findById(obligation.getShipmentId())
+                .map(com.influencer.content.core.domain.model.SampleShipment::getProductUrl).orElse(null);
     }
 
     @Override
