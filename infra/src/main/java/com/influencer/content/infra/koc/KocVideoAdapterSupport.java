@@ -85,12 +85,24 @@ public abstract class KocVideoAdapterSupport implements PlatformVideoQueryPort {
                     viewCount, likeCount, commentCount, shareCount);
         } catch (RestClientResponseException ex) {
             HttpStatusCode status = ex.getStatusCode();
+            String reason = ex.getResponseHeaders() == null ? null : ex.getResponseHeaders().getFirst("X-Social-Error");
+            if (status.value() == 422 && ("REAUTH_REQUIRED".equals(reason) || "PERMISSION_REQUIRED".equals(reason))) {
+                throw new com.influencer.content.core.domain.exception.SocialAccountActionRequiredException(
+                        platformType == PlatformType.YOUTUBE ? "YouTube" : platformType.name(), reason);
+            }
+            org.slf4j.LoggerFactory.getLogger(KocVideoAdapterSupport.class).warn(
+                    "Social video query failed platform={} kocHttpStatus={} reason={}", platformType, status.value(),
+                    reason != null && reason.matches("[A-Z_]{1,64}") ? reason : "UNCLASSIFIED");
             if (status.value() == 404) {
                 return new VideoInfo(false, false, null, null, List.of(),
                         null, null, null, null);
             }
             if (status.value() == 422) {
                 throw new SocialVerificationUnavailableException("ACCOUNT_UNLINKED");
+            }
+            if ("YOUTUBE_API_DISABLED".equals(reason)) {
+                throw new com.influencer.content.core.domain.exception.VerificationTemporarilyUnavailableException(
+                        "YouTube Data API chưa được bật cho ứng dụng. Vui lòng liên hệ quản trị viên.", null);
             }
             throw new IllegalStateException(
                     "Không tra được video " + platformType + " từ koc-service (HTTP "

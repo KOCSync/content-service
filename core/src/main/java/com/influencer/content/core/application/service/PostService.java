@@ -998,7 +998,7 @@ public class PostService implements ManagePostUseCase {
                     verifier.fetchVideoInfo(post.getKocId(), externalPostId);
             if (!info.exists()) {
                 throw new OwnershipVerificationException(PermanentFailureReason.POST_NOT_FOUND,
-                        "Bài TikTok không tồn tại hoặc không thuộc tài khoản KOC đã liên kết");
+                        "Bài " + post.getPlatform() + " không tồn tại hoặc không thuộc tài khoản KOC đã liên kết");
             }
             return info;
         } catch (SocialVerificationUnavailableException e) {
@@ -1008,12 +1008,15 @@ public class PostService implements ManagePostUseCase {
                 throw e;
             }
             throw new OwnershipVerificationException(PermanentFailureReason.ACCOUNT_UNLINKED,
-                    "Tài khoản TikTok chưa được liên kết hoặc token không còn hợp lệ");
+                    "Tài khoản " + post.getPlatform() + " chưa được liên kết hoặc token không còn hợp lệ");
+        } catch (com.influencer.content.core.domain.exception.SocialAccountActionRequiredException
+                 | VerificationTemporarilyUnavailableException e) {
+            throw e;
         } catch (OwnershipVerificationException e) {
             throw e;
         } catch (RuntimeException e) {
             throw new VerificationTemporarilyUnavailableException(
-                    "Dịch vụ xác minh TikTok tạm thời không khả dụng", e);
+                    "Dịch vụ xác minh " + post.getPlatform() + " tạm thời không khả dụng", e);
         }
     }
 
