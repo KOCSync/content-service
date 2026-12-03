@@ -79,6 +79,38 @@ class YouTubeQueuePostgresTest {
         queue.progress(claim,"WAITING_QUOTA",null,0,null,0,reset,"QUOTA_UPLOAD",now);
         assertThat(queue.claim(reset.minusSeconds(1))).isEmpty();assertThat(queue.claim(reset)).isPresent();
     }
+    @Test void legacyUploadedConflictIsClaimedForFinalizationOnceAndKeepsItsVideo() {
+        var j=fixture();queue.enqueue(j);var claim=queue.claim(now).orElseThrow();
+        queue.progress(claim,"FAILED",null,1024,"abcdefghijk",0,now,"DRAFT_OR_POST_CONFLICT",now);
+        var recovered=queue.claim(now).orElseThrow();
+        assertThat(recovered.id()).isEqualTo(j.id());
+        assertThat(recovered.status()).isEqualTo("PROCESSING");
+        assertThat(recovered.videoId()).isEqualTo("abcdefghijk");
+        assertThat(recovered.offset()).isEqualTo(1024);
+        queue.progress(recovered,"ACTION_REQUIRED",null,1024,"abcdefghijk",0,now,"FINALIZATION_CONFLICT",now);
+        assertThat(queue.claim(now.plusSeconds(300))).isEmpty();
+    }
+    @Test void unknownFailuresMissingVideoIdsAndUncertainRequestsAreNotAutomaticallyRecovered() {
+        for(int i=0;i<4;i++) {
+            var j=fixture();queue.enqueue(j);var claim=queue.claim(now).orElseThrow();
+            String video=i==0?null:i==1?"invalid":"abcdefghijk";
+            queue.progress(claim,i==3?"UNCERTAIN":"FAILED",null,0,video,0,now,
+                    i==2?"UPLOAD_REJECTED":"DRAFT_OR_POST_CONFLICT",now);
+            assertThat(queue.claim(now.plusSeconds(300))).isEmpty();
+        }
+    }
+    @Test void concurrentWorkersRecoverOnlyOneLeaseForTheSameUploadedFailure() throws Exception {
+        var j=fixture();queue.enqueue(j);var claim=queue.claim(now).orElseThrow();
+        queue.progress(claim,"FAILED",null,1024,"abcdefghijk",0,now,"DRAFT_OR_POST_CONFLICT",now);
+        var pool=Executors.newFixedThreadPool(4);
+        try {
+            var claims=new ArrayList<CompletableFuture<Optional<Job>>>();
+            for(int i=0;i<8;i++)claims.add(CompletableFuture.supplyAsync(()->queue.claim(now),pool));
+            CompletableFuture.allOf(claims.toArray(CompletableFuture[]::new)).get(20,TimeUnit.SECONDS);
+            assertThat(claims.stream().filter(f->f.join().isPresent()).count()).isEqualTo(1);
+            assertThat(queue.findByDraft(j.draftId()).orElseThrow().videoId()).isEqualTo("abcdefghijk");
+        }finally{pool.shutdownNow();}
+    }
     @Test void emptyAnalyticsResponseRetainsPreviouslyAvailableRowsAndThrottlesRefresh() {
         var j=fixture();var cache=new YouTubeAnalyticsCacheAdapter(jdbc);
         assertThat(cache.claim(j.postId(),now)).isTrue();assertThat(cache.claim(j.postId(),now)).isFalse();

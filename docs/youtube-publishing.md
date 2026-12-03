@@ -25,8 +25,7 @@ declined KYC must still block initiation and resumed operations.
 
 ## Deployment rules
 
-No production migration/backup/YouTube upload has been executed for this feature.
-Back up the serving databases and verify that backup before migration/rollout.
+Back up the serving databases and verify that backup before schema migration/rollout.
 KOC changeset 20261203010000 must match the central database-migration copy.
 Content still owns its Liquibase migrations at startup; central repo has no
 content changelog. Do not change that lifecycle as part of this feature.
@@ -52,6 +51,27 @@ draft. Cross-posting the same deliverable does not increment its shipment obliga
 a second time or block just because its first confirmed platform fulfilled that
 obligation. Unrelated drafts still obey the existing obligation/deadline gates.
 Preserve all existing TikTok behavior and source provenance.
+
+## Finalization recovery
+
+An uploaded video and a confirmed campaign post are separate stages. Once a job
+has a video ID, workers only query its processing/privacy and finish campaign
+confirmation; they do not reopen an upload session or reread expired draft media.
+Existing ownership, KYC, approval and compliance checks still apply.
+
+Legacy FAILED jobs are recovered automatically only when their error is
+DRAFT_OR_POST_CONFLICT and their video ID is valid. A leased claim moves the same
+job to PROCESSING. A matching, already-confirmed URL becomes PUBLISHED without
+another confirmation or counter update. A different URL or persistent conflict
+becomes ACTION_REQUIRED / FINALIZATION_CONFLICT, outside automatic recovery.
+Transient failures retain the same video ID and use the existing bounded retry.
+Other failed or uncertain upload attempts are not restarted automatically.
+
+The website polls recoverable jobs, distinguishes uploaded/pending confirmation
+from PUBLISHED, refreshes campaign post data after completion and hides manual
+YouTube link entry while the automatic job is active. Existing GET/start/retry
+routes and response fields are unchanged. This recovery requires no migration or
+new Secret; deploy Content before the matching website update.
 
 ## Verification and rollout
 

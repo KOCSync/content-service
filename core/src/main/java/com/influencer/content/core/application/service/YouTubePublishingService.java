@@ -74,9 +74,11 @@ public final class YouTubePublishingService {
         var j = due.get();
         try {
             var draft = approved(j.userId(), j.draftId());
-            var preview = drafts.preview(draft);
-            if (preview == null || preview.size() != j.size() || !fingerprint(draft, preview.size()).equals(j.fingerprint())) {
-                save(j, "FAILED", j.sessionUrl(), j.offset(), j.videoId(), 0, clock.instant(), "DRAFT_CHANGED"); return true;
+            if (j.videoId() == null) {
+                var preview = drafts.preview(draft);
+                if (preview == null || preview.size() != j.size() || !fingerprint(draft, preview.size()).equals(j.fingerprint())) {
+                    save(j, "FAILED", j.sessionUrl(), j.offset(), j.videoId(), 0, clock.instant(), "DRAFT_CHANGED"); return true;
+                }
             }
             var reservedPost = postRepository.findById(j.postId()).orElseThrow();
             if (reservedPost.getStatus() == PostStatus.INVALID) {
@@ -131,8 +133,13 @@ public final class YouTubePublishingService {
             else save(j, "FAILED", j.sessionUrl(), j.offset(), j.videoId(), j.failures(), clock.instant(), e.code());
         } catch (OperationNotPermittedException e) {
             save(j, "NEEDS_REAUTH", j.sessionUrl(), j.offset(), j.videoId(), j.failures(), clock.instant(), "KYC_OR_MEMBERSHIP_REQUIRED");
+        } catch (SocialAccountActionRequiredException e) {
+            save(j, "NEEDS_REAUTH", j.sessionUrl(), j.offset(), j.videoId(), j.failures(), clock.instant(), "REAUTH_REQUIRED");
         } catch (ConflictException | BadRequestException e) {
-            save(j, "FAILED", j.sessionUrl(), j.offset(), j.videoId(), j.failures(), clock.instant(), "DRAFT_OR_POST_CONFLICT");
+            // A known video must only resume finalization. Stop a persistent conflict
+            // for review instead of repeatedly reclaiming the legacy FAILED state.
+            save(j, j.videoId() == null ? "FAILED" : "ACTION_REQUIRED", j.sessionUrl(), j.offset(), j.videoId(),
+                    j.failures(), clock.instant(), j.videoId() == null ? "DRAFT_OR_POST_CONFLICT" : "FINALIZATION_CONFLICT");
         } catch (RuntimeException e) { retryLater(j, "SERVICE_UNAVAILABLE"); }
         return true;
     }
