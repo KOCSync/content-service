@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+ <changeSet id="038-youtube-publishing" author="codex">
+  <sql>
+   ALTER TABLE published_posts DROP CONSTRAINT uq_published_posts_draft_id;
+   ALTER TABLE published_posts ADD CONSTRAINT uq_published_posts_draft_platform UNIQUE(draft_id,platform);
+   CREATE TABLE youtube_posting_jobs (
+    id uuid PRIMARY KEY, draft_id uuid NOT NULL UNIQUE REFERENCES content_drafts(id),
+    campaign_id uuid NOT NULL, user_id uuid NOT NULL, koc_id uuid NOT NULL, account_id uuid NOT NULL,
+    post_id uuid NOT NULL REFERENCES published_posts(id), settings jsonb NOT NULL,
+    media_size bigint NOT NULL CHECK (media_size &gt; 0 AND media_size &lt;= 104857600),
+    media_fingerprint varchar(64) NOT NULL,
+    status varchar(32) NOT NULL CHECK (status IN ('QUEUED','UPLOADING','PROCESSING','WAITING_QUOTA','RETRYING','NEEDS_REAUTH','ACTION_REQUIRED','UNCERTAIN','FAILED','UPLOADED_PRIVATE','PUBLISHED')),
+    upload_session_encrypted text, uploaded_bytes bigint NOT NULL DEFAULT 0 CHECK(uploaded_bytes &gt;= 0),
+    video_id varchar(32), failures integer NOT NULL DEFAULT 0,
+    next_attempt_at timestamptz NOT NULL, last_error varchar(64),
+    lease_token uuid, lease_until timestamptz,
+    created_at timestamptz NOT NULL, updated_at timestamptz NOT NULL,
+    CHECK(uploaded_bytes &lt;= media_size)
+   );
+   CREATE INDEX idx_youtube_jobs_due ON youtube_posting_jobs(next_attempt_at,created_at)
+    WHERE status IN ('QUEUED','UPLOADING','PROCESSING','WAITING_QUOTA','RETRYING');
+   CREATE TABLE youtube_video_analytics (
+    post_id uuid NOT NULL REFERENCES published_posts(id), metric_day date NOT NULL,
+    views bigint NOT NULL, minutes_watched numeric(20,4) NOT NULL,
+    average_view_duration numeric(20,4) NOT NULL, shares bigint NOT NULL,
+    fetched_at timestamptz NOT NULL, PRIMARY KEY(post_id,metric_day)
+   );
+   CREATE TABLE youtube_analytics_sync (
+    post_id uuid PRIMARY KEY REFERENCES published_posts(id), next_refresh_at timestamptz NOT NULL,
+    lease_until timestamptz, last_success_at timestamptz, last_error varchar(64)
+   );
+  </sql>
+  <rollback><sql>
+   DROP TABLE youtube_analytics_sync; DROP TABLE youtube_video_analytics; DROP TABLE youtube_posting_jobs;
+   ALTER TABLE published_posts DROP CONSTRAINT uq_published_posts_draft_platform;
+   ALTER TABLE published_posts ADD CONSTRAINT uq_published_posts_draft_id UNIQUE(draft_id);
+  </sql></rollback>
+ </changeSet>
+</databaseChangeLog>

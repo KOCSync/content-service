@@ -50,7 +50,12 @@ public class PublishedPostPersistenceAdapter implements PostRepositoryPort {
 
     @Override
     public Optional<PublishedPost> findByDraftId(UUID draftId) {
-        return jpaRepository.findByDraftId(draftId).map(PublishedPostEntity::toDomain);
+        return jpaRepository.findFirstByDraftIdOrderByIdAsc(draftId).map(PublishedPostEntity::toDomain);
+    }
+
+    @Override
+    public Optional<PublishedPost> findByDraftIdAndPlatform(UUID draftId, com.influencer.content.core.domain.model.PlatformType platform) {
+        return jpaRepository.findByDraftIdAndPlatform(draftId, platform).map(PublishedPostEntity::toDomain);
     }
 
     @Override

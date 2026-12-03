@@ -1,0 +1,138 @@
+package com.influencer.content.core.application.service;
+
+import com.influencer.content.core.application.port.in.*;
+import com.influencer.content.core.application.port.out.*;
+import com.influencer.content.core.application.port.out.YouTubeQueuePort.Job;
+import com.influencer.content.core.domain.model.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import java.time.*;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.*;
+
+class YouTubePublishingServiceTest {
+    private final ManageDraftUseCase drafts = mock(ManageDraftUseCase.class);
+    private final ManagePostUseCase posts = mock(ManagePostUseCase.class);
+    private final PostRepositoryPort repository = mock(PostRepositoryPort.class);
+    private final CampaignAgreementPort agreements = mock(CampaignAgreementPort.class);
+    private final KocResolvePort kocs = mock(KocResolvePort.class);
+    private final YouTubeQueuePort queue = mock(YouTubeQueuePort.class);
+    private final YouTubeGatewayPort google = mock(YouTubeGatewayPort.class);
+    private final YouTubeDraftMediaPort media = mock(YouTubeDraftMediaPort.class);
+    private final Instant now = Instant.parse("2026-12-03T05:00:00Z");
+    private final UUID user=UUID.randomUUID(), koc=UUID.randomUUID(), draftId=UUID.randomUUID(), account=UUID.randomUUID(), postId=UUID.randomUUID();
+    private final ContentDraft draft = mock(ContentDraft.class);
+    private final PublishedPost post = mock(PublishedPost.class);
+    private final AtomicReference<Job> stored = new AtomicReference<>();
+    private final YouTubePublishingService service = new YouTubePublishingService(drafts,posts,repository,agreements,kocs,queue,google,media,
+            Clock.fixed(now,ZoneOffset.UTC),true);
+    @BeforeEach void setup() {
+        when(drafts.getById(null,user,true,draftId)).thenReturn(draft);
+        when(draft.getId()).thenReturn(draftId); when(draft.getKocId()).thenReturn(koc);
+        when(draft.getCampaignId()).thenReturn(UUID.randomUUID()); when(draft.getVersion()).thenReturn(1);
+        when(draft.getStatus()).thenReturn(DraftStatus.APPROVED); when(draft.getVideoFilePath()).thenReturn("owned.mp4");
+        when(drafts.preview(draft)).thenReturn(new ManageDraftUseCase.DraftPreview("https://example.test/owned","video/mp4","owned.mp4",1024));
+        when(kocs.resolveKocId(user)).thenReturn(koc); when(agreements.existsJoined(any(),eq(koc))).thenReturn(true);
+        when(repository.findByDraftIdAndPlatform(draftId,PlatformType.YOUTUBE)).thenReturn(Optional.of(post));
+        when(repository.findById(postId)).thenReturn(Optional.of(post)); when(post.getId()).thenReturn(postId);
+        when(post.getStatus()).thenReturn(PostStatus.VERIFIED);
+        when(queue.findByDraft(draftId)).thenAnswer(i -> Optional.ofNullable(stored.get()));
+        when(queue.enqueue(any())).thenAnswer(i -> { stored.set(i.getArgument(0)); return true; });
+        when(queue.claim(now)).thenAnswer(i -> Optional.ofNullable(stored.get()));
+        when(media.read(eq(draft),anyLong(),anyInt())).thenReturn(new byte[1024]);
+    }
+    private Job start() { return service.start(user,draftId,account,new YouTubeGatewayPort.Settings("Title","Description","public",false,false,true)); }
+    private Job stage(String state,String session,String video) {
+        Job j=start(); j=new Job(j.id(),j.draftId(),j.campaignId(),j.userId(),j.kocId(),j.accountId(),j.postId(),j.settings(),j.size(),
+                j.fingerprint(),state,session,0,video,0,now,null,UUID.randomUUID(),now,now); stored.set(j); return j;
+    }
+    @Test void startOnlyEnqueuesAndRepeatedClickReturnsSameJob() {
+        var first=start(); assertThat(start().id()).isEqualTo(first.id());
+        verify(queue,times(1)).enqueue(any()); verify(google,never()).initiate(any(),any(),any(),anyLong());
+    }
+    @Test void unapprovedDraftCannotCreatePostOrQueueUpload() {
+        when(draft.getStatus()).thenReturn(DraftStatus.SUBMITTED);
+        assertThatThrownBy(this::start).isInstanceOf(com.influencer.content.core.domain.exception.ConflictException.class);
+        verifyNoInteractions(google,posts,queue);
+    }
+    @Test void rejectedPermissionCannotReserveAPost() {
+        doThrow(new YouTubeGatewayPort.Failure("KYC_REQUIRED",null)).when(google).check(koc,account);
+        assertThatThrownBy(this::start).isInstanceOf(YouTubeGatewayPort.Failure.class);
+        verifyNoInteractions(posts); verify(queue,never()).enqueue(any());
+    }
+    @Test void quotaExhaustionWaitsUntilPacificResetWithoutSendingBytes() {
+        var j=stage("QUEUED",null,null);
+        when(google.initiate(any(),any(),any(),anyLong())).thenThrow(new YouTubeGatewayPort.Failure("QUOTA_UPLOAD",null));
+        service.runOne();
+        verify(queue).progress(eq(j),eq("WAITING_QUOTA"),isNull(),eq(0L),isNull(),eq(0),
+                eq(Instant.parse("2026-12-03T08:00:05Z")),eq("QUOTA_UPLOAD"),eq(now));
+        verifyNoInteractions(media);
+    }
+    @Test void pendingComplianceCannotInitiateOrTransferToGoogle() {
+        var j=stage("QUEUED",null,null);
+        when(post.getStatus()).thenReturn(PostStatus.PENDING_CHECK);
+        service.runOne();
+        verify(queue).progress(eq(j),eq("QUEUED"),isNull(),eq(0L),isNull(),eq(0),eq(now.plusSeconds(15)),eq("COMPLIANCE_PENDING"),eq(now));
+        verify(google,never()).initiate(any(),any(),any(),anyLong());
+        verifyNoInteractions(media);
+    }
+    @Test void failedComplianceCannotPublishAnOtherwiseApprovedDraft() {
+        var j=stage("QUEUED",null,null);
+        when(post.getStatus()).thenReturn(PostStatus.INVALID);
+        service.runOne();
+        verify(queue).progress(eq(j),eq("FAILED"),isNull(),eq(0L),isNull(),eq(0),eq(now),eq("COMPLIANCE_FAILED"),eq(now));
+        verify(google,never()).initiate(any(),any(),any(),anyLong());
+        verifyNoInteractions(media);
+    }
+    @Test void persistSessionBeforeAnyBinaryTransfer() {
+        var j=stage("QUEUED",null,null);
+        when(google.initiate(any(),any(),any(),anyLong())).thenReturn("sensitive-session");
+        service.runOne();
+        verify(queue).progress(eq(j),eq("UPLOADING"),eq("sensitive-session"),eq(0L),isNull(),eq(0),eq(now),isNull(),eq(now));
+        verifyNoInteractions(media); verify(google,never()).upload(any(),any(),any(),anyLong(),anyLong(),any());
+    }
+    @Test void lostFinalResponseRecoversVideoIdByProbeWithoutAnotherUpload() {
+        var j=stage("RETRYING","sensitive-session",null);
+        when(google.probe(koc,account,"sensitive-session",1024)).thenReturn(new YouTubeGatewayPort.Progress(1024,"abcdefghijk"));
+        service.runOne();
+        verify(queue).progress(eq(j),eq("PROCESSING"),eq("sensitive-session"),eq(1024L),eq("abcdefghijk"),eq(0),eq(now),isNull(),eq(now));
+        verifyNoInteractions(media); verify(google,never()).initiate(any(),any(),any(),anyLong());
+        verify(google,never()).upload(any(),any(),any(),anyLong(),anyLong(),any());
+    }
+    @Test void networkFailureKeepsSessionForSafeRetry() {
+        var j=stage("UPLOADING","sensitive-session",null);
+        when(google.probe(koc,account,"sensitive-session",1024)).thenReturn(new YouTubeGatewayPort.Progress(0,null));
+        when(google.upload(any(),any(),any(),anyLong(),anyLong(),any())).thenThrow(new YouTubeGatewayPort.Failure("UPSTREAM_TEMPORARY",null));
+        service.runOne();
+        verify(queue).progress(eq(j),eq("RETRYING"),eq("sensitive-session"),eq(0L),isNull(),eq(1),any(),eq("UPSTREAM_TEMPORARY"),eq(now));
+        verify(google,never()).initiate(any(),any(),any(),anyLong());
+    }
+    @Test void expiredSessionNeverAutomaticallyCreatesAnotherVideo() {
+        var j=stage("UPLOADING","expired-session",null);
+        when(google.probe(any(),any(),any(),anyLong())).thenThrow(new YouTubeGatewayPort.Failure("SESSION_EXPIRED",null));
+        service.runOne();
+        verify(queue).progress(eq(j),eq("UNCERTAIN"),eq("expired-session"),eq(0L),isNull(),eq(0),eq(now),eq("SESSION_EXPIRED"),eq(now));
+        verify(google,never()).initiate(any(),any(),any(),anyLong());
+    }
+    @Test void privateVideoCannotCompleteCampaignPost() {
+        stage("PROCESSING","session","abcdefghijk");
+        when(google.status(koc,account,"abcdefghijk")).thenReturn(new YouTubeGatewayPort.Video("abcdefghijk","READY","private"));
+        service.runOne(); verify(posts,never()).confirmPublish(any(),any(),any());
+        verify(queue).progress(any(),eq("UPLOADED_PRIVATE"),any(),anyLong(),eq("abcdefghijk"),anyInt(),any(),isNull(),any());
+    }
+    @Test void publicProcessedVideoIsMappedToTheReservedCampaignPost() {
+        stage("PROCESSING","session","abcdefghijk");
+        when(google.status(koc,account,"abcdefghijk")).thenReturn(new YouTubeGatewayPort.Video("abcdefghijk","READY","public"));
+        service.runOne();
+        verify(posts).confirmPublish(user,postId,new ManagePostUseCase.ConfirmPublishCommand("https://www.youtube.com/watch?v=abcdefghijk"));
+        verify(queue).progress(any(),eq("PUBLISHED"),isNull(),eq(1024L),eq("abcdefghijk"),eq(0),eq(now),isNull(),eq(now));
+    }
+    @Test void resetUsesCalendarMidnightAcrossDaylightSavingTransitions() {
+        assertThat(YouTubePublishingService.nextReset(Instant.parse("2026-07-01T10:00:00Z"))).isEqualTo(Instant.parse("2026-07-02T07:00:00Z"));
+        assertThat(YouTubePublishingService.nextReset(Instant.parse("2026-12-03T05:00:00Z"))).isEqualTo(Instant.parse("2026-12-03T08:00:00Z"));
+        assertThat(YouTubePublishingService.nextReset(Instant.parse("2026-03-08T08:01:00Z"))).isEqualTo(Instant.parse("2026-03-09T07:00:00Z"));
+    }
+}

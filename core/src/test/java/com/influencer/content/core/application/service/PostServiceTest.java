@@ -138,6 +138,23 @@ class PostServiceTest {
     }
 
     @Test
+    void sameApprovedDraftCanHaveOnePostPerPlatform() {
+        ContentDraft draft=givenApprovedDraft();
+        PlatformCapabilityPort enabled=()->Map.of(
+                PlatformType.TIKTOK,new PlatformCapabilityPort.Capability(PlatformType.TIKTOK,"TikTok",true,true),
+                PlatformType.YOUTUBE,new PlatformCapabilityPort.Capability(PlatformType.YOUTUBE,"YouTube",true,true));
+        var useCase=service(enabled);
+        var tikTok=useCase.publish(USER_ID,new ManagePostUseCase.PublishCommand(draft.getId(),PlatformType.TIKTOK));
+        var youtube=useCase.publish(USER_ID,new ManagePostUseCase.PublishCommand(draft.getId(),PlatformType.YOUTUBE));
+        assertThat(tikTok.getId()).isNotEqualTo(youtube.getId());
+        assertThat(posts.rows).hasSize(2);
+        assertThatThrownBy(()->useCase.publish(USER_ID,new ManagePostUseCase.PublishCommand(draft.getId(),PlatformType.YOUTUBE)))
+                .isInstanceOf(ConflictException.class);
+        assertThatThrownBy(()->useCase.publish(USER_ID,new ManagePostUseCase.PublishCommand(draft.getId(),PlatformType.TIKTOK)))
+                .isInstanceOf(ConflictException.class);
+    }
+
+    @Test
     void publish_ganObligationTheoCampaignKoc() {
         ContentDraft draft = givenApprovedDraft();
         givenObligation(2, 7);
@@ -300,6 +317,31 @@ class PostServiceTest {
                 .isEqualTo(NOW.plus(Duration.ofDays(30)));
         assertThat(drafts.findById(draft.getId()).orElseThrow().getVideoRetentionReason())
                 .isEqualTo(com.influencer.content.core.domain.model.VideoRetentionReason.POST_PUBLISHED);
+    }
+
+    @Test
+    void crossPostingOneDraftDoesNotCountTheDeliverableTwiceOrBlockAFulfilledObligation() {
+        for (int required : new int[]{1, 2}) {
+            PublishingObligation obligation = givenObligation(required, 7);
+            ContentDraft draft = givenApprovedDraft();
+            PublishedPost first = PublishedPost.create(draft.getId(), CAMPAIGN_ID, BUSINESS_ID, KOC_ID,
+                    PlatformType.TIKTOK, obligation.getId(), NOW);
+            first.markChecked(PostStatus.VERIFIED);
+            first.confirmPublish("https://www.tiktok.com/@fixture/video/123", NOW);
+            posts.save(first);
+            obligation.confirmPost(NOW);
+            PublishedPost second = PublishedPost.create(draft.getId(), CAMPAIGN_ID, BUSINESS_ID, KOC_ID,
+                    PlatformType.YOUTUBE, obligation.getId(), NOW);
+            second.markChecked(PostStatus.VERIFIED);
+            posts.save(second);
+
+            service(catalog(PlatformType.YOUTUBE, true, false)).confirmPublish(USER_ID, second.getId(),
+                    new ManagePostUseCase.ConfirmPublishCommand("https://www.youtube.com/watch?v=abcdefghij" + required));
+
+            assertThat(second.getPostUrl()).contains("youtube.com");
+            assertThat(obligation.getVerifiedPostCount()).isEqualTo(1);
+            assertThat(obligation.getStatus()).isEqualTo(required == 1 ? ObligationStatus.FULFILLED : ObligationStatus.OPEN);
+        }
     }
 
     @Test
@@ -932,6 +974,9 @@ class PostServiceTest {
         @Override public Optional<PublishedPost> findById(UUID id) { return Optional.ofNullable(rows.get(id)); }
         @Override public Optional<PublishedPost> findByDraftId(UUID draftId) {
             return rows.values().stream().filter(p -> draftId.equals(p.getDraftId())).findFirst();
+        }
+        @Override public Optional<PublishedPost> findByDraftIdAndPlatform(UUID draftId, PlatformType platform) {
+            return rows.values().stream().filter(p -> draftId.equals(p.getDraftId()) && p.getPlatform() == platform).findFirst();
         }
         @Override public List<PublishedPost> findByCampaignId(UUID campaignId) {
             return rows.values().stream().filter(p -> campaignId.equals(p.getCampaignId())).toList();

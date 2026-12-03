@@ -12,7 +12,8 @@ import java.util.UUID;
 
 public interface PublishedPostJpaRepository extends JpaRepository<PublishedPostEntity, UUID> {
 
-    Optional<PublishedPostEntity> findByDraftId(UUID draftId);
+    Optional<PublishedPostEntity> findFirstByDraftIdOrderByIdAsc(UUID draftId);
+    Optional<PublishedPostEntity> findByDraftIdAndPlatform(UUID draftId, com.influencer.content.core.domain.model.PlatformType platform);
 
     List<PublishedPostEntity> findByCampaignId(UUID campaignId);
 

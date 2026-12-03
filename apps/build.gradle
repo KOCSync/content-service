@@ -16,6 +16,7 @@ dependencies {
     implementation 'com.fasterxml.jackson.core:jackson-databind'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.liquibase:liquibase-core'
     testImplementation 'jakarta.servlet:jakarta.servlet-api'
     testImplementation 'org.springframework.security:spring-security-test'
     // Jwt/@AuthenticationPrincipal trong test controller — api khai implementation nen khong truyen sang

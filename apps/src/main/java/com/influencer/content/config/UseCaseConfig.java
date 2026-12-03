@@ -47,6 +47,29 @@ import org.springframework.beans.factory.annotation.Value;
 /** Wiring use case beans (core thuan Java — khong annotation cua Spring). */
 @Configuration
 public class UseCaseConfig {
+    @org.springframework.context.annotation.Bean
+    com.influencer.content.core.application.service.YouTubeAnalyticsService youTubeAnalyticsService(
+            com.influencer.content.core.application.port.in.ManagePostUseCase posts,
+            com.influencer.content.core.application.port.out.YouTubeQueuePort jobs,
+            com.influencer.content.core.application.port.out.YouTubeAnalyticsCachePort cache,
+            com.influencer.content.core.application.port.out.YouTubeGatewayPort google, java.time.Clock clock) {
+        return new com.influencer.content.core.application.service.YouTubeAnalyticsService(posts,jobs,cache,google,clock);
+    }
+    @org.springframework.context.annotation.Bean
+    com.influencer.content.core.application.service.YouTubePublishingService youTubePublishingService(
+            com.influencer.content.core.application.port.in.ManageDraftUseCase drafts,
+            com.influencer.content.core.application.port.in.ManagePostUseCase posts,
+            com.influencer.content.core.application.port.out.PostRepositoryPort repository,
+            com.influencer.content.core.application.port.out.CampaignAgreementPort agreements,
+            com.influencer.content.core.application.port.out.KocResolvePort kocs,
+            com.influencer.content.core.application.port.out.YouTubeQueuePort queue,
+            com.influencer.content.core.application.port.out.YouTubeGatewayPort provider,
+            com.influencer.content.core.application.port.out.YouTubeDraftMediaPort media,
+            java.time.Clock clock,
+            @org.springframework.beans.factory.annotation.Value("${app.youtube.publishing-enabled:false}") boolean enabled) {
+        return new com.influencer.content.core.application.service.YouTubePublishingService(drafts, posts, repository,
+                agreements, kocs, queue, provider, media, clock, enabled);
+    }
 
     @Bean
     com.influencer.content.core.application.service.TikTokDirectPostService tikTokDirectPosts(

@@ -278,7 +278,7 @@ public class PostService implements ManagePostUseCase {
         if (draft.getStatus() != DraftStatus.APPROVED) {
             throw new ConflictException("BR-4.1: chỉ được đăng bài từ draft đã được doanh nghiệp APPROVED");
         }
-        if (posts.findByDraftId(draft.getId()).isPresent()) {
+        if (posts.findByDraftIdAndPlatform(draft.getId(), command.platform()).isPresent()) {
             throw new ConflictException("Draft này đã có bài đăng — dùng republish để đăng lại");
         }
         // A5 — gắn nghĩa vụ đăng bài của shipment (nếu KOC đã nhận hàng).
@@ -369,8 +369,21 @@ public class PostService implements ManagePostUseCase {
                     .findById(post.getObligationId())
                     .orElseThrow(() -> new PostNotFoundException(
                             "Không tìm thấy obligation " + post.getObligationId()));
-            obligation.confirmPost(clock.instant());
-            obligations.save(obligation);
+            // Cross-posting the same approved deliverable must not consume another
+            // required post or fail merely because its first platform fulfilled it.
+            boolean alreadyCounted = java.util.Arrays.stream(PlatformType.values())
+                    .filter(platform -> platform != post.getPlatform())
+                    .map(platform -> posts.findByDraftIdAndPlatform(post.getDraftId(), platform))
+                    .flatMap(java.util.Optional::stream)
+                    .anyMatch(other -> obligation.getId().equals(other.getObligationId())
+                            && other.getPostUrl() != null && !other.getPostUrl().isBlank());
+            boolean reusable = alreadyCounted && (obligation.getStatus()
+                    == com.influencer.content.core.domain.model.ObligationStatus.OPEN
+                    || obligation.getStatus() == com.influencer.content.core.domain.model.ObligationStatus.FULFILLED);
+            if (!reusable) {
+                obligation.confirmPost(clock.instant());
+                obligations.save(obligation);
+            }
             productUrl = shipments.findById(obligation.getShipmentId())
                     .map(com.influencer.content.core.domain.model.SampleShipment::getProductUrl)
                     .orElse(null);
