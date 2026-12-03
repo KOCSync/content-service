@@ -278,7 +278,7 @@ public class PostService implements ManagePostUseCase {
         if (draft.getStatus() != DraftStatus.APPROVED) {
             throw new ConflictException("BR-4.1: chỉ được đăng bài từ draft đã được doanh nghiệp APPROVED");
         }
-        if (posts.findByDraftId(draft.getId()).isPresent()) {
+        if (posts.findByDraftIdAndPlatform(draft.getId(), command.platform()).isPresent()) {
             throw new ConflictException("Draft này đã có bài đăng — dùng republish để đăng lại");
         }
         // A5 — gắn nghĩa vụ đăng bài của shipment (nếu KOC đã nhận hàng).

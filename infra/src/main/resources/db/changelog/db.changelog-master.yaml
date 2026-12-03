@@ -73,3 +73,5 @@ databaseChangeLog:
       file: db/changelog/changes/036-post-comments.xml
   - include:
       file: db/changelog/changes/037-published-posts-latest-metrics.xml
+  - include:
+      file: db/changelog/changes/038-youtube-publishing.xml

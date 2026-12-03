@@ -110,6 +110,10 @@ app:
     audit-read-timeout: ${AI_AUDIT_READ_TIMEOUT:20s}
   # Binh luan TikTok qua provider ben thu ba (Apify). token TRONG = tat:
   # endpoint tra available=false, khong loi 500. TikTok Display API khong co API doc binh luan.
+  youtube:
+    publishing-enabled: ${YOUTUBE_PUBLISHING_ENABLED:false}
+    upload-state-key: ${YOUTUBE_UPLOAD_STATE_KEY:${TIKTOK_MEDIA_SIGNING_KEY:}}
+    worker-delay-ms: ${YOUTUBE_WORKER_DELAY_MS:5000}
   tiktok-comments:
     base-url: ${APIFY_BASE_URL:https://api.apify.com/v2}
     token: ${APIFY_TIKTOK_COMMENTS_TOKEN:}

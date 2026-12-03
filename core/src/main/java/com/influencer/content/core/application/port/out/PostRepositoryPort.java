@@ -15,6 +15,9 @@ public interface PostRepositoryPort {
     Optional<PublishedPost> findById(UUID id);
 
     Optional<PublishedPost> findByDraftId(UUID draftId);
+    default Optional<PublishedPost> findByDraftIdAndPlatform(UUID draftId, PlatformType platform) {
+        return findByDraftId(draftId).filter(post -> post.getPlatform() == platform);
+    }
 
     List<PublishedPost> findByCampaignId(UUID campaignId);
 

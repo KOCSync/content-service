@@ -138,6 +138,23 @@ class PostServiceTest {
     }
 
     @Test
+    void sameApprovedDraftCanHaveOnePostPerPlatform() {
+        ContentDraft draft=givenApprovedDraft();
+        PlatformCapabilityPort enabled=()->Map.of(
+                PlatformType.TIKTOK,new PlatformCapabilityPort.Capability(PlatformType.TIKTOK,"TikTok",true,true),
+                PlatformType.YOUTUBE,new PlatformCapabilityPort.Capability(PlatformType.YOUTUBE,"YouTube",true,true));
+        var useCase=service(enabled);
+        var tikTok=useCase.publish(USER_ID,new ManagePostUseCase.PublishCommand(draft.getId(),PlatformType.TIKTOK));
+        var youtube=useCase.publish(USER_ID,new ManagePostUseCase.PublishCommand(draft.getId(),PlatformType.YOUTUBE));
+        assertThat(tikTok.getId()).isNotEqualTo(youtube.getId());
+        assertThat(posts.rows).hasSize(2);
+        assertThatThrownBy(()->useCase.publish(USER_ID,new ManagePostUseCase.PublishCommand(draft.getId(),PlatformType.YOUTUBE)))
+                .isInstanceOf(ConflictException.class);
+        assertThatThrownBy(()->useCase.publish(USER_ID,new ManagePostUseCase.PublishCommand(draft.getId(),PlatformType.TIKTOK)))
+                .isInstanceOf(ConflictException.class);
+    }
+
+    @Test
     void publish_ganObligationTheoCampaignKoc() {
         ContentDraft draft = givenApprovedDraft();
         givenObligation(2, 7);
@@ -932,6 +949,9 @@ class PostServiceTest {
         @Override public Optional<PublishedPost> findById(UUID id) { return Optional.ofNullable(rows.get(id)); }
         @Override public Optional<PublishedPost> findByDraftId(UUID draftId) {
             return rows.values().stream().filter(p -> draftId.equals(p.getDraftId())).findFirst();
+        }
+        @Override public Optional<PublishedPost> findByDraftIdAndPlatform(UUID draftId, PlatformType platform) {
+            return rows.values().stream().filter(p -> draftId.equals(p.getDraftId()) && p.getPlatform() == platform).findFirst();
         }
         @Override public List<PublishedPost> findByCampaignId(UUID campaignId) {
             return rows.values().stream().filter(p -> campaignId.equals(p.getCampaignId())).toList();
