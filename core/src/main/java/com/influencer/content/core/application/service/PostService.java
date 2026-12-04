@@ -377,6 +377,7 @@ public class PostService implements ManagePostUseCase {
         if (capability.verificationSupported()) verifyOwnership(post, externalPostId);
         String productUrl = null;
         boolean recoveredObligationCredit = false;
+        boolean additionalTaskPost = false;
         if (post.getObligationId() != null) {
             com.influencer.content.core.domain.model.PublishingObligation obligation = obligations
                     .findByIdForUpdate(post.getObligationId())
@@ -394,10 +395,11 @@ public class PostService implements ManagePostUseCase {
                     == com.influencer.content.core.domain.model.ObligationStatus.OPEN
                     || obligation.getStatus() == com.influencer.content.core.domain.model.ObligationStatus.FULFILLED);
             productUrl = productUrl(obligation);
+            additionalTaskPost = !reusable && canRecordAdditionalTaskPost(post, obligation);
             // Old no-shipment confirmations saved the counter before findById(null)
             // failed. Reuse only a demonstrable orphan credit, without reopening an
             // obligation, increasing its counter or extending its deadline.
-            if (!reusable && obligation.getShipmentId() == null && obligation.getVerifiedPostCount() > 0
+            if (!reusable && !additionalTaskPost && obligation.getShipmentId() == null && obligation.getVerifiedPostCount() > 0
                     && obligation.getVerifiedPostCount() <= obligation.getRequiredPosts()
                     && obligation.getStatus() != com.influencer.content.core.domain.model.ObligationStatus.BREACHED
                     && !clock.instant().isAfter(obligation.getDeadline())) {
@@ -407,7 +409,7 @@ public class PostService implements ManagePostUseCase {
                         .map(PublishedPost::getDraftId).distinct().count();
                 recoveredObligationCredit = confirmedDrafts < obligation.getVerifiedPostCount();
             }
-            if (!reusable && !recoveredObligationCredit) {
+            if (!reusable && !recoveredObligationCredit && !additionalTaskPost) {
                 obligation.confirmPost(clock.instant());
                 obligations.save(obligation);
             }
@@ -423,7 +425,8 @@ public class PostService implements ManagePostUseCase {
                 ContentAuditLog.ENTITY_POST, saved.getId(),
                 ContentAuditEventType.POST_CONFIRMED, null, "CONFIRMED",
                 callerUserId,
-                ContentAuditLog.json("platform", saved.getPlatform(), "recoveredObligationCredit", recoveredObligationCredit),
+                ContentAuditLog.json("platform", saved.getPlatform(), "recoveredObligationCredit", recoveredObligationCredit,
+                        "additionalTaskPost", additionalTaskPost),
                 clock.instant()));
         if (!capability.verificationSupported()) {
             appendVerificationAudit(saved, ContentAuditEventType.POST_VERIFICATION_SKIPPED,
@@ -444,6 +447,32 @@ public class PostService implements ManagePostUseCase {
             }
         }
         return new ConfirmPublishResult(saved, productUrl);
+    }
+
+    private boolean canRecordAdditionalTaskPost(PublishedPost post,
+            com.influencer.content.core.domain.model.PublishingObligation obligation) {
+        if (obligation.getStatus() != com.influencer.content.core.domain.model.ObligationStatus.FULFILLED
+                || clock.instant().isAfter(obligation.getDeadline())) {
+            return false;
+        }
+        UUID taskId = drafts.findById(post.getDraftId())
+                .filter(draft -> draft.getStatus() == DraftStatus.APPROVED)
+                .map(ContentDraft::getTaskId)
+                .orElse(null);
+        if (taskId == null) return false;
+
+        // The obligation is a minimum. Extra approved tasks keep their links without adding obligation credit.
+        var confirmedTasks = posts.findByCampaignIdAndKocId(post.getCampaignId(), post.getKocId()).stream()
+                .filter(other -> obligation.getId().equals(other.getObligationId()))
+                .filter(other -> other.getPostUrl() != null && !other.getPostUrl().isBlank())
+                .map(PublishedPost::getDraftId)
+                .distinct()
+                .map(drafts::findById)
+                .flatMap(java.util.Optional::stream)
+                .map(ContentDraft::getTaskId)
+                .filter(Objects::nonNull)
+                .collect(java.util.stream.Collectors.toSet());
+        return confirmedTasks.size() >= obligation.getRequiredPosts() && !confirmedTasks.contains(taskId);
     }
 
     private String productUrl(com.influencer.content.core.domain.model.PublishingObligation obligation) {

@@ -140,7 +140,11 @@ class PostServiceTest {
     }
 
     private ContentDraft givenApprovedDraft() {
-        ContentDraft draft = ContentDraft.create(CAMPAIGN_ID, null, BUSINESS_ID, KOC_ID,
+        return givenApprovedDraft(null);
+    }
+
+    private ContentDraft givenApprovedDraft(UUID taskId) {
+        ContentDraft draft = ContentDraft.create(CAMPAIGN_ID, taskId, BUSINESS_ID, KOC_ID,
                 1, "https://cdn.example.com/draft.mp4", NOW);
         draft.applyDecision(com.influencer.content.core.domain.model.FeedbackDecision.APPROVED);
         drafts.save(draft);
@@ -165,7 +169,11 @@ class PostServiceTest {
     }
 
     private PublishedPost givenVerifiedPost(PublishingObligation obligation) {
-        ContentDraft draft = givenApprovedDraft();
+        return givenVerifiedPost(obligation, null);
+    }
+
+    private PublishedPost givenVerifiedPost(PublishingObligation obligation, UUID taskId) {
+        ContentDraft draft = givenApprovedDraft(taskId);
         PublishedPost post = PublishedPost.create(draft.getId(), CAMPAIGN_ID, BUSINESS_ID, KOC_ID,
                 PlatformType.TIKTOK, obligation.getId(), NOW);
         post.markChecked(PostStatus.VERIFIED);
@@ -595,6 +603,31 @@ class PostServiceTest {
                 new ManagePostUseCase.ConfirmPublishCommand("https://www.tiktok.com/@fixture/video/456")))
                 .isInstanceOf(ConflictException.class);
         assertThat(another.getPostUrl()).isNull();
+        assertThat(obligation.getVerifiedPostCount()).isEqualTo(1);
+    }
+
+    @Test
+    void distinctApprovedTasksKeepSeparatePostsAfterMinimumIsMet() {
+        var obligation = PublishingObligation.createWithoutShipment(CAMPAIGN_ID, KOC_ID, BUSINESS_ID, 1, 7, NOW);
+        obligations.save(obligation);
+        UUID firstTask = UUID.randomUUID();
+        var first = givenVerifiedPost(obligation, firstTask);
+        var second = givenVerifiedPost(obligation, UUID.randomUUID());
+        var sameTask = givenVerifiedPost(obligation, firstTask);
+        var ownVideo = new PlatformVideoQueryPort.VideoInfo(true, true, "Owned", "", List.of(), null, null, null, null);
+        tikTokVideos.byVideoId.put("456", ownVideo);
+        tikTokVideos.byVideoId.put("789", ownVideo);
+        service().confirmPublish(USER_ID, first.getId(),
+                new ManagePostUseCase.ConfirmPublishCommand("https://www.tiktok.com/@fixture/video/123"));
+        service().confirmPublish(USER_ID, second.getId(),
+                new ManagePostUseCase.ConfirmPublishCommand("https://www.tiktok.com/@fixture/video/456"));
+        assertThatThrownBy(() -> service().confirmPublish(USER_ID, sameTask.getId(),
+                new ManagePostUseCase.ConfirmPublishCommand("https://www.tiktok.com/@fixture/video/789")))
+                .isInstanceOf(ConflictException.class);
+        assertThat(first.getPostUrl()).endsWith("/123");
+        assertThat(second.getPostUrl()).endsWith("/456");
+        assertThat(sameTask.getPostUrl()).isNull();
+        assertThat(obligation.getStatus()).isEqualTo(ObligationStatus.FULFILLED);
         assertThat(obligation.getVerifiedPostCount()).isEqualTo(1);
     }
 
