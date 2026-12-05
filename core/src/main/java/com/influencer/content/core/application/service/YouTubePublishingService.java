@@ -57,6 +57,21 @@ public final class YouTubePublishingService {
     public Job retry(UUID user, UUID draftId) {
         var job = find(user, draftId).orElseThrow(() -> new BadRequestException("Không có yêu cầu đăng YouTube"));
         approved(user, draftId); provider.check(job.kocId(), job.accountId());
+        if ("FAILED".equals(job.status()) && "COMPLIANCE_FAILED".equals(job.error())) {
+            if (job.videoId() != null || job.sessionUrl() != null || job.offset() != 0) {
+                throw new ConflictException("Cần kiểm tra phiên tải YouTube trước khi thử lại");
+            }
+            var post = postRepository.findById(job.postId()).orElseThrow();
+            if (post.getPostUrl() != null) {
+                throw new ConflictException("Bản nháp đã có bài YouTube được xác nhận");
+            }
+            if (post.getStatus() == PostStatus.INVALID) {
+                post = posts.republish(user, job.postId(), new ManagePostUseCase.RepublishCommand());
+            }
+            if (post.getStatus() != PostStatus.VERIFIED) {
+                throw new ConflictException("Bài đăng còn lỗi kiểm duyệt cần được xử lý");
+            }
+        }
         if (!queue.retry(job.id(), job.kocId(), clock.instant())) throw new ConflictException("Yêu cầu chưa thể thử lại");
         return queue.findByDraft(draftId).orElseThrow();
     }
