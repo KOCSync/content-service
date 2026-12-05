@@ -27,7 +27,7 @@ import java.util.UUID;
  */
 public final class PostCommentService implements FetchPostCommentsUseCase {
 
-    static final Duration CACHE_TTL = Duration.ofHours(1);
+    static final Duration DEFAULT_CACHE_TTL = Duration.ofHours(1);
     static final String PROVIDER_NOT_CONFIGURED = "COMMENT_PROVIDER_NOT_CONFIGURED";
     static final String PROVIDER_UNAVAILABLE = "COMMENT_PROVIDER_UNAVAILABLE";
     static final String PLATFORM_NOT_SUPPORTED = "COMMENT_PLATFORM_NOT_SUPPORTED";
@@ -36,14 +36,23 @@ public final class PostCommentService implements FetchPostCommentsUseCase {
     private final PostCommentRepositoryPort comments;
     private final TikTokCommentPort provider;
     private final KocResolvePort kocResolve;
+    private final Duration cacheTtl;
     private final Clock clock;
 
     public PostCommentService(PostRepositoryPort posts, PostCommentRepositoryPort comments,
                               TikTokCommentPort provider, KocResolvePort kocResolve, Clock clock) {
+        this(posts, comments, provider, kocResolve, DEFAULT_CACHE_TTL, clock);
+    }
+
+    public PostCommentService(PostRepositoryPort posts, PostCommentRepositoryPort comments,
+                              TikTokCommentPort provider, KocResolvePort kocResolve,
+                              Duration cacheTtl, Clock clock) {
         this.posts = Objects.requireNonNull(posts, "posts");
         this.comments = Objects.requireNonNull(comments, "comments");
         this.provider = Objects.requireNonNull(provider, "provider");
         this.kocResolve = Objects.requireNonNull(kocResolve, "kocResolve");
+        this.cacheTtl = cacheTtl == null || cacheTtl.isZero() || cacheTtl.isNegative()
+                ? DEFAULT_CACHE_TTL : cacheTtl;
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
@@ -57,7 +66,7 @@ public final class PostCommentService implements FetchPostCommentsUseCase {
         }
         List<PostComment> cached = comments.findByPostId(postId);
         Instant cachedAt = newestFetchedAt(cached);
-        if (cachedAt != null && cachedAt.isAfter(clock.instant().minus(CACHE_TTL))) {
+        if (cachedAt != null && cachedAt.isAfter(clock.instant().minus(cacheTtl))) {
             return new View(true, false, cachedAt, cached, null);
         }
         if (!provider.isConfigured()) {

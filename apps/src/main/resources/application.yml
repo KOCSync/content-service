@@ -116,9 +116,15 @@ app:
     worker-delay-ms: ${YOUTUBE_WORKER_DELAY_MS:5000}
   tiktok-comments:
     base-url: ${APIFY_BASE_URL:https://api.apify.com/v2}
-    token: ${APIFY_TIKTOK_COMMENTS_TOKEN:}
-    actor: ${APIFY_TIKTOK_COMMENTS_ACTOR:clockworks~tiktok-comments-scraper}
-    max-comments: ${TIKTOK_COMMENTS_MAX:50}
+    token: ${APIFY_TOKEN:${APIFY_TIKTOK_COMMENTS_TOKEN:}}
+    actor: ${APIFY_TIKTOK_ACTOR_ID:${APIFY_TIKTOK_COMMENTS_ACTOR:clockworks~tiktok-comments-scraper}}
+    # Actor cho Facebook (chua co adapter su dung — giu cau hinh cho giai doan sau).
+    facebook-actor: ${APIFY_FACEBOOK_ACTOR_ID:}
+    max-comments: ${APIFY_MAX_COMMENTS_PER_POST:${TIKTOK_COMMENTS_MAX:50}}
+    # Cache binh luan theo bai (gio). 0/am → mac dinh trong code.
+    cache-ttl-hours: ${APIFY_CACHE_TTL_HOURS:24}
+    # Ngan sach thang (USD) — hien CHUA enforce, chi luu cau hinh.
+    monthly-budget-usd: ${APIFY_MONTHLY_BUDGET_USD:4.00}
     connect-timeout: ${TIKTOK_COMMENTS_CONNECT_TIMEOUT:5s}
     read-timeout: ${TIKTOK_COMMENTS_READ_TIMEOUT:120s}
   # SEC-8 — quét mã độc file upload (ClamAV daemon, giao thức INSTREAM TCP).
