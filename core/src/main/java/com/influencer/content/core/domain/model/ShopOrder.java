@@ -39,18 +39,20 @@ public final class ShopOrder {
         this.status = Status.NEW;
     }
 
-    public void confirm() { transition(Status.NEW, Status.CONFIRMED); }
-    public void complete() { transition(Status.CONFIRMED, Status.COMPLETED); }
+    public void confirm() { transition(Status.CONFIRMED); }
+    public void complete() { transition(Status.COMPLETED); }
 
     public void cancel() {
-        if (status != Status.NEW && status != Status.CONFIRMED) {
-            throw new ConflictException("Không thể hủy đơn ở trạng thái hiện tại");
-        }
-        status = Status.CANCELLED;
+        transition(Status.CANCELLED);
     }
 
-    private void transition(Status expected, Status next) {
-        if (status != expected) throw new ConflictException("Trạng thái đơn không hợp lệ");
+    public static boolean canTransition(Status previous, Status next) {
+        return (previous == Status.NEW && (next == Status.CONFIRMED || next == Status.CANCELLED))
+                || (previous == Status.CONFIRMED && (next == Status.COMPLETED || next == Status.CANCELLED));
+    }
+
+    private void transition(Status next) {
+        if (!canTransition(status, next)) throw new ConflictException("Trạng thái đơn không hợp lệ");
         status = next;
     }
 

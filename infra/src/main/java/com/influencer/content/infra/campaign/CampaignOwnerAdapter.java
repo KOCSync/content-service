@@ -1,6 +1,7 @@
 package com.influencer.content.infra.campaign;
 
 import com.influencer.content.core.application.port.out.CampaignOwnerPort;
+import com.influencer.content.core.application.port.out.ShopParticipantPort;
 import com.influencer.content.core.domain.exception.OperationNotPermittedException;
 import com.influencer.content.core.domain.exception.VerificationTemporarilyUnavailableException;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,7 +18,7 @@ import java.time.Duration;
 import java.util.UUID;
 
 @Component
-public class CampaignOwnerAdapter implements CampaignOwnerPort {
+public class CampaignOwnerAdapter implements CampaignOwnerPort, ShopParticipantPort {
 
     private final RestClient client;
 
@@ -57,4 +58,30 @@ public class CampaignOwnerAdapter implements CampaignOwnerPort {
     }
 
     private record CampaignOwner(UUID id, UUID businessId) {}
+
+    @Override
+    public void requireConfirmedWorkspace(UUID workspaceId, UUID campaignId, UUID kocId) {
+        if (!(SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken jwt)) {
+            throw new OperationNotPermittedException("Cần đăng nhập để xác minh workspace");
+        }
+        Workspace workspace;
+        try {
+            workspace = client.get().uri("/api/v1/workspaces/{id}", workspaceId)
+                    .headers(headers -> headers.setBearerAuth(jwt.getToken().getTokenValue()))
+                    .retrieve().body(Workspace.class);
+        } catch (RestClientResponseException ex) {
+            if (ex.getStatusCode().is4xxClientError() && ex.getStatusCode().value() != 429) {
+                throw new OperationNotPermittedException("Không có quyền truy cập workspace");
+            }
+            throw unavailable(ex);
+        } catch (RestClientException ex) {
+            throw unavailable(ex);
+        }
+        if (workspace == null || !workspaceId.equals(workspace.id()) || !campaignId.equals(workspace.campaignId())
+                || !kocId.equals(workspace.kocId()) || !workspace.kocOnboarded() || !"ACTIVE".equalsIgnoreCase(workspace.status())) {
+            throw new OperationNotPermittedException("Bạn chưa xác nhận tham gia chiến dịch");
+        }
+    }
+
+    private record Workspace(UUID id, UUID campaignId, UUID kocId, boolean kocOnboarded, String status) {}
 }

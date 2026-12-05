@@ -26,15 +26,23 @@ public final class ShopProductService {
 
     public Product save(UUID businessId, UUID campaignId, String name, String imageUrl, long price,
                         BigDecimal rate, boolean active) {
+        return save(businessId, campaignId, name, imageUrl, price, rate, active, null);
+    }
+
+    public Product save(UUID businessId, UUID campaignId, String name, String imageUrl, long price,
+                        BigDecimal rate, boolean active, BigDecimal discountRate) {
         requireOwner(businessId, campaignId);
         if (name == null || name.isBlank() || name.strip().length() > 200 || price <= 0 || rate == null
                 || rate.scale() > 4 || rate.signum() < 0 || rate.compareTo(BigDecimal.valueOf(100)) > 0
-                || (imageUrl != null && imageUrl.length() > 2048)) {
+                || price > 1_000_000_000L || (imageUrl != null && imageUrl.length() > 2048)
+                || (discountRate != null && (discountRate.scale() > 4 || discountRate.signum() < 0
+                    || discountRate.compareTo(BigDecimal.valueOf(100)) >= 0))) {
             throw new BadRequestException("Thông tin sản phẩm không hợp lệ");
         }
         var existing = products.findByCampaign(campaignId);
         UUID id = existing.map(Product::id).orElseGet(UUID::randomUUID);
-        return products.save(new Product(id, campaignId, businessId, name.strip(), imageUrl, price, rate, active));
+        BigDecimal discount = discountRate == null ? existing.map(Product::discountRate).orElse(BigDecimal.ZERO) : discountRate;
+        return products.save(new Product(id, campaignId, businessId, name.strip(), imageUrl, price, rate, active, discount));
     }
 
     private void requireOwner(UUID businessId, UUID campaignId) {

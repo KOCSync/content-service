@@ -77,3 +77,5 @@ databaseChangeLog:
       file: db/changelog/changes/038-youtube-publishing.xml
   - include:
       file: db/changelog/changes/039-campaign-mini-shop.xml
+  - include:
+      file: db/changelog/changes/040-shop-checkout.xml

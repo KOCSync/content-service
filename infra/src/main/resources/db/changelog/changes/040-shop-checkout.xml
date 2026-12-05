@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+    <changeSet id="040-shop-checkout" author="content-service" dbms="postgresql">
+        <sql><![CDATA[
+ALTER TABLE campaign_shop_products ADD COLUMN discount_rate NUMERIC(7,4) NOT NULL DEFAULT 0
+    CHECK (discount_rate >= 0 AND discount_rate < 100);
+ALTER TABLE campaign_shop_orders
+    ALTER COLUMN koc_id DROP NOT NULL,
+    ALTER COLUMN link_id DROP NOT NULL,
+    ADD COLUMN coupon_code VARCHAR(80),
+    ADD COLUMN discount_vnd NUMERIC(22,0) NOT NULL DEFAULT 0,
+    ADD COLUMN attributed_by VARCHAR(10) NOT NULL DEFAULT 'LINK',
+    ADD CONSTRAINT chk_shop_order_discount CHECK (discount_vnd >= 0 AND discount_vnd < unit_price_vnd::numeric * quantity),
+    ADD CONSTRAINT chk_shop_order_attribution CHECK (
+        (attributed_by = 'LINK' AND koc_id IS NOT NULL AND link_id IS NOT NULL AND coupon_code IS NULL AND discount_vnd = 0) OR
+        (attributed_by = 'COUPON' AND koc_id IS NOT NULL AND link_id IS NULL AND coupon_code IS NOT NULL) OR
+        (attributed_by = 'NONE' AND koc_id IS NULL AND link_id IS NULL AND coupon_code IS NULL AND discount_vnd = 0)
+    );
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>

@@ -14,6 +14,9 @@ import com.influencer.content.core.application.port.in.RunComplianceUseCase;
 import com.influencer.content.core.application.port.out.CampaignAgreementPort;
 import com.influencer.content.core.application.port.out.CampaignOwnerPort;
 import com.influencer.content.core.application.port.out.ShopProductRepositoryPort;
+import com.influencer.content.core.application.port.out.ShopCheckoutPort;
+import com.influencer.content.core.application.port.out.ShopParticipantPort;
+import com.influencer.content.core.application.service.ShopCheckoutService;
 import com.influencer.content.core.application.service.ShopProductService;
 import com.influencer.content.core.application.port.out.CampaignFinancePort;
 import com.influencer.content.core.application.port.out.ClickEventRepositoryPort;
@@ -50,6 +53,12 @@ import org.springframework.beans.factory.annotation.Value;
 /** Wiring use case beans (core thuan Java — khong annotation cua Spring). */
 @Configuration
 public class UseCaseConfig {
+    @Bean
+    ShopCheckoutService shopCheckoutService(ShopProductRepositoryPort products, ShopCheckoutPort checkout,
+            CampaignOwnerPort owners, CampaignAgreementPort agreements, KocResolvePort kocs, ShopParticipantPort participants,
+            com.influencer.content.core.application.port.out.BatchTransactionPort transactions, java.time.Clock clock) {
+        return new ShopCheckoutService(products, checkout, owners, agreements, kocs, participants, transactions, clock);
+    }
     @Bean
     ShopProductService shopProductService(CampaignOwnerPort owners, ShopProductRepositoryPort products) {
         return new ShopProductService(owners, products);

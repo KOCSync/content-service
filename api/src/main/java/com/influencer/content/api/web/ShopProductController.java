@@ -21,7 +21,7 @@ public class ShopProductController {
     public ShopProductController(ShopProductService products) { this.products = products; }
 
     public record SaveProduct(@NotBlank String name, String imageUrl, long priceVnd,
-                              @NotNull BigDecimal commissionRate, boolean active) { }
+                              @NotNull BigDecimal commissionRate, boolean active, BigDecimal discountRate) { }
 
     @GetMapping
     public ResponseEntity<Product> get(@PathVariable UUID campaignId, @AuthenticationPrincipal Jwt jwt) {
@@ -33,6 +33,6 @@ public class ShopProductController {
     public Product save(@PathVariable UUID campaignId, @Valid @RequestBody SaveProduct body,
                         @AuthenticationPrincipal Jwt jwt) {
         return products.save(CallerBusinessId.of(jwt), campaignId, body.name(), body.imageUrl(),
-                body.priceVnd(), body.commissionRate(), body.active());
+                body.priceVnd(), body.commissionRate(), body.active(), body.discountRate());
     }
 }
