@@ -13,6 +13,8 @@ import com.influencer.content.core.application.port.in.ManageShipmentUseCase;
 import com.influencer.content.core.application.port.in.RunComplianceUseCase;
 import com.influencer.content.core.application.port.out.CampaignAgreementPort;
 import com.influencer.content.core.application.port.out.CampaignOwnerPort;
+import com.influencer.content.core.application.port.out.ShopProductRepositoryPort;
+import com.influencer.content.core.application.service.ShopProductService;
 import com.influencer.content.core.application.port.out.CampaignFinancePort;
 import com.influencer.content.core.application.port.out.ClickEventRepositoryPort;
 import com.influencer.content.core.application.port.out.ComplianceCheckRepositoryPort;
@@ -48,6 +50,10 @@ import org.springframework.beans.factory.annotation.Value;
 /** Wiring use case beans (core thuan Java — khong annotation cua Spring). */
 @Configuration
 public class UseCaseConfig {
+    @Bean
+    ShopProductService shopProductService(CampaignOwnerPort owners, ShopProductRepositoryPort products) {
+        return new ShopProductService(owners, products);
+    }
     @org.springframework.context.annotation.Bean
     com.influencer.content.core.application.service.YouTubeAnalyticsService youTubeAnalyticsService(
             com.influencer.content.core.application.port.in.ManagePostUseCase posts,
