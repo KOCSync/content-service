@@ -59,6 +59,9 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/public/shop/{campaignId}").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/public/shop/{campaignId}/quote",
+                                "/api/v1/public/shop/{campaignId}/orders").permitAll()
                         .requestMatchers(PUBLIC_URLS).permitAll()
                         .anyRequest().authenticated()
                 )

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+    <changeSet id="039-campaign-mini-shop" author="content-service" dbms="postgresql">
+        <comment>One COD product per campaign with distinct creator links and order snapshots.</comment>
+        <sql><![CDATA[
+CREATE TABLE campaign_shop_products (
+    id UUID PRIMARY KEY,
+    campaign_id UUID NOT NULL UNIQUE,
+    business_id UUID NOT NULL,
+    name VARCHAR(200) NOT NULL,
+    image_url TEXT,
+    price_vnd BIGINT NOT NULL CHECK (price_vnd > 0),
+    commission_rate NUMERIC(7,4) NOT NULL CHECK (commission_rate >= 0 AND commission_rate <= 100),
+    active BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT chk_shop_product_name CHECK (length(btrim(name)) > 0),
+    CONSTRAINT uq_shop_product_campaign UNIQUE (id, campaign_id),
+    CONSTRAINT uq_shop_product_business UNIQUE (id, campaign_id, business_id)
+);
+CREATE INDEX idx_shop_product_business ON campaign_shop_products (business_id, campaign_id);
+
+CREATE TABLE campaign_shop_links (
+    id UUID PRIMARY KEY,
+    campaign_id UUID NOT NULL,
+    product_id UUID NOT NULL,
+    koc_id UUID NOT NULL,
+    token_hash CHAR(64) NOT NULL UNIQUE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    revoked_at TIMESTAMPTZ,
+    CONSTRAINT fk_shop_link_product FOREIGN KEY (product_id, campaign_id)
+        REFERENCES campaign_shop_products (id, campaign_id),
+    CONSTRAINT uq_shop_link_identity UNIQUE (id, product_id, campaign_id, koc_id)
+);
+CREATE UNIQUE INDEX uq_shop_link_active_koc ON campaign_shop_links (campaign_id, koc_id) WHERE revoked_at IS NULL;
+
+CREATE TABLE campaign_shop_orders (
+    id UUID PRIMARY KEY,
+    order_code VARCHAR(40) NOT NULL UNIQUE,
+    campaign_id UUID NOT NULL,
+    product_id UUID NOT NULL,
+    business_id UUID NOT NULL,
+    koc_id UUID NOT NULL,
+    link_id UUID NOT NULL,
+    product_name VARCHAR(200) NOT NULL,
+    quantity INTEGER NOT NULL CHECK (quantity > 0),
+    unit_price_vnd BIGINT NOT NULL CHECK (unit_price_vnd > 0),
+    commission_rate NUMERIC(7,4) NOT NULL CHECK (commission_rate >= 0 AND commission_rate <= 100),
+    customer_name VARCHAR(200) NOT NULL CHECK (length(btrim(customer_name)) > 0),
+    customer_phone VARCHAR(30) NOT NULL CHECK (length(btrim(customer_phone)) > 0),
+    delivery_address TEXT NOT NULL CHECK (length(btrim(delivery_address)) > 0),
+    status VARCHAR(20) NOT NULL DEFAULT 'NEW' CHECK (status IN ('NEW','CONFIRMED','COMPLETED','CANCELLED')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    completed_at TIMESTAMPTZ,
+    CONSTRAINT chk_shop_order_completion CHECK ((status = 'COMPLETED') = (completed_at IS NOT NULL)),
+    CONSTRAINT fk_shop_order_link FOREIGN KEY (link_id, product_id, campaign_id, koc_id)
+        REFERENCES campaign_shop_links (id, product_id, campaign_id, koc_id),
+    CONSTRAINT fk_shop_order_business FOREIGN KEY (product_id, campaign_id, business_id)
+        REFERENCES campaign_shop_products (id, campaign_id, business_id)
+);
+CREATE INDEX idx_shop_order_business ON campaign_shop_orders (business_id, campaign_id, created_at DESC);
+CREATE INDEX idx_shop_order_koc ON campaign_shop_orders (koc_id, campaign_id, status);
+        ]]></sql>
+        <rollback>
+            <sql>DROP TABLE campaign_shop_orders; DROP TABLE campaign_shop_links; DROP TABLE campaign_shop_products;</sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>
