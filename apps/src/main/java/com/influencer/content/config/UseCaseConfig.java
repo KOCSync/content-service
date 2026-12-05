@@ -16,6 +16,7 @@ import com.influencer.content.core.application.port.out.CampaignOwnerPort;
 import com.influencer.content.core.application.port.out.CampaignFinancePort;
 import com.influencer.content.core.application.port.out.ClickEventRepositoryPort;
 import com.influencer.content.core.application.port.out.ComplianceCheckRepositoryPort;
+import com.influencer.content.core.application.port.out.ComplianceFlagResolutionRepositoryPort;
 import com.influencer.content.core.application.port.out.ContentAuditLogPort;
 import com.influencer.content.core.application.port.out.DraftRepositoryPort;
 import com.influencer.content.core.application.port.out.EventBusPort;
@@ -186,7 +187,7 @@ public class UseCaseConfig {
                                         com.influencer.content.core.application.port.out.BatchTransactionPort batchTransactions,
                                         com.influencer.content.core.application.port.out.PostCaptionPort captions,
                                         ContentAuditLogPort auditLog,
-                                        com.influencer.content.core.application.port.out.ComplianceFlagResolutionRepositoryPort flagResolutions,
+                                        ComplianceFlagResolutionRepositoryPort flagResolutions,
                                         @Value("${app.post-verification.anomaly-min-age-days:7}")
                                         long anomalyMinAgeDays,
                                         @Value("${app.draft-video.published-days:30}")
@@ -271,8 +272,8 @@ public class UseCaseConfig {
     @Bean
     RunComplianceUseCase runComplianceUseCase(PostRepositoryPort posts,
                                                ComplianceCheckRepositoryPort checks,
-                                               DraftRepositoryPort drafts) {
-        return new ComplianceService(posts, checks, drafts);
+                                               ComplianceFlagResolutionRepositoryPort flagResolutions) {
+        return new ComplianceService(posts, checks, flagResolutions);
     }
 
     @Bean

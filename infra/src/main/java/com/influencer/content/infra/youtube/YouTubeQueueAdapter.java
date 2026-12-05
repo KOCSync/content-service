@@ -67,7 +67,12 @@ public class YouTubeQueueAdapter implements YouTubeQueuePort {
     @Override public boolean retry(UUID id, UUID koc, Instant now) {
         return jdbc.update("""
                 UPDATE youtube_posting_jobs SET status='RETRYING',failures=0,last_error=NULL,next_attempt_at=?,updated_at=?
-                WHERE id=? AND koc_id=? AND status IN ('NEEDS_REAUTH','ACTION_REQUIRED','UPLOADED_PRIVATE')
+                WHERE id=? AND koc_id=?
+                  AND (status IN ('NEEDS_REAUTH','ACTION_REQUIRED','UPLOADED_PRIVATE')
+                    OR (status='FAILED' AND last_error='COMPLIANCE_FAILED' AND uploaded_bytes=0
+                      AND video_id IS NULL AND upload_session_encrypted IS NULL
+                      AND EXISTS (SELECT 1 FROM published_posts p WHERE p.id=youtube_posting_jobs.post_id
+                        AND p.status='VERIFIED' AND p.post_url IS NULL)))
                   AND (lease_until IS NULL OR lease_until < ?) AND next_attempt_at <= ?
                 """, time(now), time(now), id, koc, time(now), time(now)) == 1;
     }

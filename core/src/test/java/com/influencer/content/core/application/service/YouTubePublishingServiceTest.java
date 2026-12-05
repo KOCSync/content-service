@@ -87,6 +87,46 @@ class YouTubePublishingServiceTest {
         verify(google,never()).initiate(any(),any(),any(),anyLong());
         verifyNoInteractions(media);
     }
+    @Test void retriesTheSameComplianceFailedJobAfterRecheck() {
+        var j = stageComplianceFailure(null);
+        when(post.getStatus()).thenReturn(PostStatus.INVALID);
+        var rechecked = mock(PublishedPost.class);
+        when(rechecked.getStatus()).thenReturn(PostStatus.VERIFIED);
+        when(posts.republish(eq(user), eq(postId), any())).thenReturn(rechecked);
+        when(queue.retry(j.id(), koc, now)).thenReturn(true);
+
+        assertThat(service.retry(user, draftId).id()).isEqualTo(j.id());
+        verify(queue).retry(j.id(), koc, now);
+        verify(google, never()).initiate(any(), any(), any(), anyLong());
+    }
+
+    @Test void recheckThatStillFailsCannotQueueTheJob() {
+        stageComplianceFailure(null);
+        when(post.getStatus()).thenReturn(PostStatus.INVALID);
+        when(posts.republish(eq(user), eq(postId), any())).thenReturn(post);
+
+        assertThatThrownBy(() -> service.retry(user, draftId))
+                .isInstanceOf(com.influencer.content.core.domain.exception.ConflictException.class);
+        verify(queue, never()).retry(any(), any(), any());
+    }
+
+    @Test void complianceFailureWithExistingUploadSessionCannotRestart() {
+        stageComplianceFailure("existing-session");
+        assertThatThrownBy(() -> service.retry(user, draftId))
+                .isInstanceOf(com.influencer.content.core.domain.exception.ConflictException.class);
+        verifyNoInteractions(posts);
+        verify(queue, never()).retry(any(), any(), any());
+    }
+
+    private Job stageComplianceFailure(String session) {
+        var j = stage("FAILED", session, null);
+        var failed = new Job(j.id(), j.draftId(), j.campaignId(), j.userId(), j.kocId(), j.accountId(),
+                j.postId(), j.settings(), j.size(), j.fingerprint(), j.status(), session, 0, null, 0,
+                now, "COMPLIANCE_FAILED", null, now, now);
+        stored.set(failed);
+        return failed;
+    }
+
     @Test void persistSessionBeforeAnyBinaryTransfer() {
         var j=stage("QUEUED",null,null);
         when(google.initiate(any(),any(),any(),anyLong())).thenReturn("sensitive-session");

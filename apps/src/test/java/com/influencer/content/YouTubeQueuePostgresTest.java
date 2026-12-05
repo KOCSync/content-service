@@ -30,7 +30,7 @@ class YouTubeQueuePostgresTest {
         admin=new JdbcTemplate(new DriverManagerDataSource(url,"kyc_e2e",""));admin.execute("CREATE SCHEMA "+schema);
         data=new DriverManagerDataSource(url+"?currentSchema="+schema,"kyc_e2e","");jdbc=new JdbcTemplate(data);
         jdbc.execute("CREATE TABLE content_drafts(id uuid PRIMARY KEY)");
-        jdbc.execute("CREATE TABLE published_posts(id uuid PRIMARY KEY,draft_id uuid NOT NULL CONSTRAINT uq_published_posts_draft_id UNIQUE,platform varchar(20) NOT NULL)");
+        jdbc.execute("CREATE TABLE published_posts(id uuid PRIMARY KEY,draft_id uuid NOT NULL CONSTRAINT uq_published_posts_draft_id UNIQUE,platform varchar(20) NOT NULL,status varchar(30),post_url text)");
         try(var l=new Liquibase("db/changelog/changes/038-youtube-publishing.xml",new ClassLoaderResourceAccessor(),new JdbcConnection(data.getConnection()))) {l.update(new Contexts());}
         queue=new YouTubeQueueAdapter(jdbc,new ObjectMapper(),KEY,true);
     }
@@ -48,6 +48,18 @@ class YouTubeQueuePostgresTest {
         assertThatThrownBy(()->jdbc.update("INSERT INTO published_posts VALUES (?,?,'YOUTUBE')",UUID.randomUUID(),j.draftId()))
                 .isInstanceOf(org.springframework.dao.DuplicateKeyException.class);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM published_posts WHERE draft_id=?",Integer.class,j.draftId())).isEqualTo(2);
+    }
+    @Test void retryRequiresVerifiedUnpublishedPostAndCannotQueueTwice() {
+        var j = fixture();
+        assertThat(queue.enqueue(j)).isTrue();
+        var claimed = queue.claim(now).orElseThrow();
+        assertThat(queue.progress(claimed, "FAILED", null, 0, null, 0, now, "COMPLIANCE_FAILED", now)).isTrue();
+        jdbc.update("UPDATE published_posts SET status='INVALID' WHERE id=?", j.postId());
+        assertThat(queue.retry(j.id(), j.kocId(), now)).isFalse();
+        jdbc.update("UPDATE published_posts SET status='VERIFIED' WHERE id=?", j.postId());
+        assertThat(queue.retry(j.id(), j.kocId(), now)).isTrue();
+        assertThat(queue.retry(j.id(), j.kocId(), now)).isFalse();
+        assertThat(queue.findByDraft(j.draftId()).orElseThrow().status()).isEqualTo("RETRYING");
     }
     @Test void concurrentEnqueueAndClaimHaveOnlyOneWinner() throws Exception {
         var j=fixture();var pool=Executors.newFixedThreadPool(4);
