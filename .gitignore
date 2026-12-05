@@ -2,3 +2,6 @@ build/
 *.jar
 !gradle/wrapper/gradle-wrapper.jar
 .gradle/
+.env
+.env.local
+*.env.local

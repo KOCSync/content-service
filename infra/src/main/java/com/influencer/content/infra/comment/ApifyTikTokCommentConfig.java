@@ -35,6 +35,12 @@ public class ApifyTikTokCommentConfig {
                     + "— comment ingestion is disabled");
             return TikTokCommentPort.NOT_CONFIGURED;
         }
+        if (actor == null || actor.isBlank()) {
+            throw new IllegalStateException(
+                    "app.tiktok-comments.actor (APIFY_TIKTOK_ACTOR_ID) is required when a token is set");
+        }
+        // Apify actor ID trong URL path dung dang owner~actor-name (khong phai owner/actor-name).
+        String normalizedActor = actor.trim().replace('/', '~');
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout((int) connectTimeout.toMillis());
         factory.setReadTimeout((int) readTimeout.toMillis());
@@ -43,7 +49,7 @@ public class ApifyTikTokCommentConfig {
                 .requestFactory(factory)
                 .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .build();
-        log.info("TikTok comment provider configured (actor={}, maxComments={})", actor, maxComments);
-        return new ApifyTikTokCommentAdapter(client, actor, maxComments);
+        log.info("TikTok comment provider configured (actor={}, maxComments={})", normalizedActor, maxComments);
+        return new ApifyTikTokCommentAdapter(client, normalizedActor, maxComments);
     }
 }

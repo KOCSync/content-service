@@ -199,9 +199,11 @@ public class UseCaseConfig {
             PostRepositoryPort posts,
             com.influencer.content.core.application.port.out.PostCommentRepositoryPort comments,
             com.influencer.content.core.application.port.out.TikTokCommentPort provider,
-            KocResolvePort kocResolve, java.time.Clock clock) {
+            KocResolvePort kocResolve, java.time.Clock clock,
+            @Value("${app.tiktok-comments.cache-ttl-hours:24}") long cacheTtlHours) {
         return new com.influencer.content.core.application.service.PostCommentService(
-                posts, comments, provider, kocResolve, clock);
+                posts, comments, provider, kocResolve,
+                java.time.Duration.ofHours(Math.max(1, cacheTtlHours)), clock);
     }
 
     @Bean
