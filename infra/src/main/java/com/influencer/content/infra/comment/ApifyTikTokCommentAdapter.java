@@ -14,8 +14,10 @@ import org.springframework.web.client.RestClientResponseException;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Adapter lấy bình luận TikTok qua provider bên thứ ba (mặc định Apify actor
@@ -52,9 +54,10 @@ public class ApifyTikTokCommentAdapter implements TikTokCommentPort {
     @Override
     public CommentPage listComments(String postUrl, int maxCount) {
         int limit = maxCount <= 0 ? defaultMaxComments : Math.min(maxCount, MAX_PAGE);
-        Map<String, Object> body = Map.of(
-                "postURLs", List.of(postUrl),
-                "commentsPerPost", limit);
+        Map<String, Object> body = actor.equalsIgnoreCase("apidojo~tiktok-comments-scraper")
+                ? Map.of("postURLs", List.of(postUrl), "maxCommentsPerPost", limit,
+                        "maxItems", limit, "includeReplies", false)
+                : Map.of("postURLs", List.of(postUrl), "commentsPerPost", limit);
         try {
             String raw = restClient.post()
                     .uri(uriBuilder -> uriBuilder
@@ -95,9 +98,10 @@ public class ApifyTikTokCommentAdapter implements TikTokCommentPort {
                     "TikTok comment provider returned an unexpected payload", null);
         }
         List<VideoComment> comments = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
         for (JsonNode item : root) {
             VideoComment comment = toComment(item);
-            if (comment != null) {
+            if (comment != null && seen.add(comment.commentId())) {
                 comments.add(comment);
             }
             if (comments.size() >= limit) {
@@ -118,11 +122,17 @@ public class ApifyTikTokCommentAdapter implements TikTokCommentPort {
         }
         String author = nestedText(item, "user", "uniqueId");
         if (author == null) {
+            author = nestedText(item, "user", "username");
+        }
+        if (author == null) {
             author = firstText(item, "uniqueId", "authorName", "nickname");
         }
-        String avatar = nestedText(item, "user", "avatarThumbnail");
-        if (avatar == null) {
-            avatar = firstText(item, "avatarThumbnail", "avatar");
+        String avatar = null;
+        if (!actor.equalsIgnoreCase("apidojo~tiktok-comments-scraper")) {
+            avatar = nestedText(item, "user", "avatarThumbnail");
+            if (avatar == null) {
+                avatar = firstText(item, "avatarThumbnail", "avatar");
+            }
         }
         return new VideoComment(
                 cut(id, PostCommentJpaEntity.COMMENT_ID_MAX),
@@ -174,10 +184,10 @@ public class ApifyTikTokCommentAdapter implements TikTokCommentPort {
         if (epoch.isIntegralNumber()) {
             return Instant.ofEpochSecond(epoch.asLong());
         }
-        JsonNode iso = node.path("createTimeISO");
-        if (iso.isTextual()) {
+        String iso = firstText(node, "createdAt", "createTimeISO");
+        if (iso != null) {
             try {
-                return Instant.parse(iso.asText());
+                return Instant.parse(iso);
             } catch (RuntimeException ignored) {
                 return null;
             }
