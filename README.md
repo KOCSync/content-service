@@ -66,7 +66,7 @@ Image của CI dùng Dockerfile chung trong `ci-workflows`, repo này không có
 
 ## CI/CD
 
-`.github/workflows/ci-dev.yml` chỉ gọi workflow dùng chung `VodyaSimp/ci-workflows` (`service-ci.yml@main`):
+`.github/workflows/ci-dev.yml` chỉ gọi workflow dùng chung `KOCSync/ci-workflows` (`service-ci.yml@main`):
 
 - PR vào `main`: build + test + build thử Docker image.
 - Merge vào `main`: push `ghcr.io/<owner>/content-service:<sha>` → bump `application-workload/env/dev/content-service/values.yaml` → ArgoCD sync dev.
