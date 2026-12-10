@@ -79,3 +79,5 @@ databaseChangeLog:
       file: db/changelog/changes/039-campaign-mini-shop.xml
   - include:
       file: db/changelog/changes/040-shop-checkout.xml
+  - include:
+      file: db/changelog/changes/041-campaign-comment-sentiment.xml

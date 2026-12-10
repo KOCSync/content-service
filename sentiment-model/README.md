@@ -1,0 +1,7 @@
+# Internal comment sentiment inference
+
+Build this directory as a separate CPU image. Mount an approved PhoBERT sentiment model snapshot read-only at `SENTIMENT_MODEL_DIR`; the snapshot must contain both tokenizer and model files. Set `SENTIMENT_MODEL_VERSION` to the pinned artifact revision plus the preprocessing version (for example, `<revision>-pyvi1`). The same version goes into Content Service. The service loads files offline, listens on port 8080, and provides `GET /health`.
+
+Allow network access to the inference service only from Content Service. Set `SENTIMENT_MODEL_URL` to the private service URL in Content Service. If either setting is absent the campaign endpoint reports that analysis is unavailable. Apply Content Liquibase changeset 041 before exposing the feature. Content processes at most 500 of the most recently fetched stored comments per campaign and reuses a successful result for the same sample and model version.
+
+Configure Analytics Service `CONTENT_BASE_URL` with the internal Content Service base URL including its context path. Deploy Content first because analytics comparison depends on the post status field in the existing metrics API. Deploy Analytics, then the website. On staging, compare the reported totals with at least two real campaign payout and performance records and use a de-identified, reviewed Vietnamese sample to assess model output before enabling the feature in production.

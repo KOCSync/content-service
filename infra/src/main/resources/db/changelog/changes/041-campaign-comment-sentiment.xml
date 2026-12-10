@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="041-campaign-comment-sentiment" author="content-service">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="campaign_comment_sentiment"/></not>
+        </preConditions>
+        <sql>
+            CREATE TABLE campaign_comment_sentiment (
+                campaign_id uuid NOT NULL,
+                fingerprint char(64) NOT NULL,
+                model_version varchar(128) NOT NULL,
+                attempt uuid NOT NULL,
+                status varchar(16) NOT NULL CHECK (status IN ('RUNNING', 'READY', 'UNAVAILABLE')),
+                sample_size integer NOT NULL,
+                positive integer NOT NULL DEFAULT 0,
+                neutral integer NOT NULL DEFAULT 0,
+                negative integer NOT NULL DEFAULT 0,
+                unclassified integer NOT NULL DEFAULT 0,
+                updated_at timestamptz NOT NULL,
+                PRIMARY KEY (campaign_id, fingerprint, model_version)
+            );
+        </sql>
+        <rollback><dropTable tableName="campaign_comment_sentiment"/></rollback>
+    </changeSet>
+</databaseChangeLog>
