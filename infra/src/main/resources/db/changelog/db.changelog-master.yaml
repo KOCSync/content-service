@@ -81,3 +81,5 @@ databaseChangeLog:
       file: db/changelog/changes/040-shop-checkout.xml
   - include:
       file: db/changelog/changes/041-campaign-comment-sentiment.xml
+  - include:
+      file: db/changelog/changes/042-engagement-rule-audits.xml

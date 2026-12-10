@@ -1,6 +1,7 @@
 package com.influencer.content.api.web.dto;
 
 import com.influencer.content.core.application.port.in.AuditEngagementUseCase;
+import com.influencer.content.core.application.port.out.EngagementRuleAuditStore;
 import com.influencer.content.core.domain.model.PostEngagementAudit;
 
 import java.time.Instant;
@@ -21,7 +22,12 @@ public record PostEngagementAuditResponse(
         String summary,
         List<Reason> reasons,
         String error,
-        Instant checkedAt) {
+        Instant checkedAt,
+        UUID assessmentId,
+        String summaryStatus,
+        EngagementRuleAuditStore.Evidence evidence,
+        String reviewStatus,
+        EngagementRuleAuditStore.Review review) {
 
     public record Reason(String code, String detail, String severity) { }
 
@@ -48,6 +54,21 @@ public record PostEngagementAuditResponse(
                         .map(r -> new Reason(r.code(), r.detail(), r.severity()))
                         .toList(),
                 audit.getError(),
-                audit.getUpdatedAt());
+                audit.getUpdatedAt(), null, null, null, null, null);
+    }
+
+    public static PostEngagementAuditResponse fromRules(EngagementRuleAuditStore.Audit audit) {
+        var result = audit.evidence().result();
+        var reasons = result.signals().stream().filter(signal -> "TRIGGERED".equals(signal.status()))
+                .map(signal -> new Reason(signal.code(), "Observed: " + signal.observed()
+                        + ", threshold: " + signal.threshold()
+                        + (signal.interactionRatio() == null ? "" : ", interaction ratio: "
+                            + signal.interactionRatio() + ", maximum: " + signal.interactionThreshold()), null))
+                .toList();
+        return new PostEngagementAuditResponse(audit.postId(), null, null,
+                result.hasComputedSignals() ? "DONE" : "INSUFFICIENT_DATA",
+                null, null, null, null, null, audit.summary(), reasons, null, audit.computedAt(),
+                audit.id(), audit.summaryStatus(), audit.evidence(),
+                audit.review() == null ? "UNREVIEWED" : "REVIEWED_VALID", audit.review());
     }
 }

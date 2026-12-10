@@ -13,6 +13,10 @@ import java.util.UUID;
  * {@link com.influencer.content.core.domain.exception.VerificationTemporarilyUnavailableException}.</p>
  */
 public interface PostEngagementAuditPort {
+    default String summarize(List<com.influencer.content.core.domain.service.EngagementSignalRules.Signal> signals,
+                             List<String> insufficient) {
+        return null;
+    }
 
     /** false khi chưa cấu hình AI_SCORING_URL → controller trả 503. */
     boolean isConfigured();

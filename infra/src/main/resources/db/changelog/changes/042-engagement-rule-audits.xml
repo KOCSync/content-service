@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="042-engagement-rule-audits" author="content-service">
+        <sql>
+            CREATE TABLE engagement_rule_audits (
+                id uuid PRIMARY KEY,
+                post_id uuid NOT NULL REFERENCES published_posts(id),
+                computed_at timestamptz NOT NULL,
+                evidence jsonb NOT NULL,
+                summary text,
+                summary_status varchar(20) NOT NULL
+            );
+            CREATE INDEX ix_engagement_rule_audits_post_time ON engagement_rule_audits(post_id, computed_at DESC, id DESC);
+            CREATE TABLE engagement_rule_reviews (
+                audit_id uuid PRIMARY KEY REFERENCES engagement_rule_audits(id) ON DELETE CASCADE,
+                moderator_id uuid NOT NULL,
+                reason varchar(1000) NOT NULL CHECK (length(btrim(reason)) > 0),
+                reviewed_at timestamptz NOT NULL
+            );
+        </sql>
+        <rollback>
+            <dropTable tableName="engagement_rule_reviews"/>
+            <dropTable tableName="engagement_rule_audits"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>
