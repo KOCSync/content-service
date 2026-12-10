@@ -3,6 +3,8 @@ package com.influencer.content.core.application.service;
 import com.influencer.content.core.application.port.out.KocResolvePort;
 import com.influencer.content.core.application.port.out.PostCaptionPort;
 import com.influencer.content.core.application.port.out.PostEngagementAuditPort;
+import com.influencer.content.core.application.port.out.EngagementRuleAuditStore;
+import com.influencer.content.core.domain.service.EngagementSignalRules.Signal;
 import com.influencer.content.core.application.port.out.PostEngagementAuditRepositoryPort;
 import com.influencer.content.core.application.port.out.PostPerformanceRepositoryPort;
 import com.influencer.content.core.application.port.out.PostRepositoryPort;
@@ -32,6 +34,72 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Audit AI: quyền chạy/xem, throttle 1 giờ, AI chưa cấu hình, gom dữ liệu, cập nhật trạng thái job. */
 class EngagementAuditServiceTest {
+
+    @Test
+    void ruleAuditWithNoComputableSignalSkipsAiAndCachesUntilOneHour() {
+        var post = givenPost();
+        var store = new RuleStore();
+        var rules = new EngagementRuleAuditService(posts, performance, store, ai, clock);
+        var first = rules.start(BUSINESS_ID, false, post.getId());
+        assertThat(first.summaryStatus()).isEqualTo("NOT_REQUESTED");
+        assertThat(ai.summaries).isZero();
+        assertThat(ai.submitted).isZero();
+        clock.advance(java.time.Duration.ofMinutes(59));
+        assertThat(rules.start(BUSINESS_ID, false, post.getId()).id()).isEqualTo(first.id());
+        clock.advance(java.time.Duration.ofMinutes(1));
+        assertThat(rules.start(BUSINESS_ID, false, post.getId()).id()).isNotEqualTo(first.id());
+    }
+
+    @Test
+    void rulesRemainAvailableWhenTheSummaryServiceRejectsTheRequest() {
+        var post = givenPost();
+        performance.saved.add(PostPerformanceSnapshot.createManualRefresh(post.getId(), KOC_ID,
+                CAMPAIGN_ID, 1100, 50, 8, 3, NOW.plusSeconds(3600)));
+        performance.saved.add(PostPerformanceSnapshot.createManualRefresh(post.getId(), KOC_ID,
+                CAMPAIGN_ID, 1500, 50, 8, 3, NOW.plusSeconds(7200)));
+        ai.rejectSummary = true;
+        var rules = new EngagementRuleAuditService(posts, performance, new RuleStore(), ai, clock);
+        var audit = rules.start(BUSINESS_ID, false, post.getId());
+        assertThat(audit.summaryStatus()).isEqualTo("UNAVAILABLE");
+        assertThat(audit.summary()).isNull();
+        assertThat(audit.evidence().result().signals()).anySatisfy(signal -> {
+            assertThat(signal.code()).isEqualTo("R6");
+            assertThat(signal.status()).isEqualTo("TRIGGERED");
+        });
+        assertThat(rules.start(BUSINESS_ID, false, post.getId()).id()).isEqualTo(audit.id());
+        assertThat(ai.summaries).isEqualTo(1);
+    }
+
+    @Test
+    void ruleAuditSummarizesOnlyComputedSignalsAndRequiresModeratorForReview() {
+        var post = givenPost();
+        performance.saved.add(PostPerformanceSnapshot.createManualRefresh(post.getId(), KOC_ID,
+                CAMPAIGN_ID, 1100, 50, 8, 3, NOW.plusSeconds(3600)));
+        performance.saved.add(PostPerformanceSnapshot.createManualRefresh(post.getId(), KOC_ID,
+                CAMPAIGN_ID, 1500, 50, 8, 3, NOW.plusSeconds(7200)));
+        var rules = new EngagementRuleAuditService(posts, performance, new RuleStore(), ai, clock);
+        var audit = rules.start(BUSINESS_ID, false, post.getId());
+        assertThat(audit.summary()).isEqualTo("Computed signal summary");
+        assertThat(ai.computed).extracting(Signal::code).containsExactly("R6", "R7");
+        assertThat(ai.missing).contains("R1", "R5");
+        assertThat(audit.evidence().postSnapshots()).hasSize(3);
+        assertThatThrownBy(() -> rules.review(USER_ID, false, post.getId(), audit.id(), "Test"))
+                .isInstanceOf(OperationNotPermittedException.class);
+    }
+
+    private static final class RuleStore implements EngagementRuleAuditStore {
+        private Audit row;
+        public Optional<Audit> latest(UUID postId) { return Optional.ofNullable(row); }
+        public Audit saveOrReuse(Audit value, Instant cutoff) { row = value; return row; }
+        public Optional<Audit> find(UUID postId, UUID id) { return latest(postId); }
+        public Optional<Audit> review(UUID postId, UUID id, Review review) {
+            row = new Audit(row.id(), row.postId(), row.computedAt(), row.evidence(), row.summary(), row.summaryStatus(), review);
+            return Optional.of(row);
+        }
+        public void completeSummary(UUID id, String text, String status) {
+            row = new Audit(row.id(), row.postId(), row.computedAt(), row.evidence(), text, status, row.review());
+        }
+    }
 
     private static final Instant NOW = Instant.parse("2026-01-01T10:00:00Z");
     private static final UUID BUSINESS_ID = UUID.randomUUID();
@@ -282,6 +350,18 @@ class EngagementAuditServiceTest {
     }
 
     private static final class FakeAi implements PostEngagementAuditPort {
+        int summaries;
+        boolean rejectSummary;
+        List<Signal> computed;
+        List<String> missing;
+
+        @Override public String summarize(List<Signal> signals, List<String> insufficient) {
+            summaries++;
+            if (rejectSummary) throw new IllegalStateException("Summary endpoint returned HTTP 503");
+            computed = signals;
+            missing = insufficient;
+            return "Computed signal summary";
+        }
         boolean configured = true;
         int submitted;
         AuditRequest lastRequest;

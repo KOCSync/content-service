@@ -25,6 +25,20 @@ public class PostEngagementAuditAdapter implements PostEngagementAuditPort {
 
     private final RestClient client;
 
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record Summary(String summary) {}
+
+    @Override
+    public String summarize(List<com.influencer.content.core.domain.service.EngagementSignalRules.Signal> signals,
+                            List<String> insufficient) {
+        var response = client.post().uri("/api/v1/engagement/summary")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("signals", signals, "insufficient_rules", insufficient, "instruction",
+                        "Tóm tắt tín hiệu đã tính bằng tiếng Việt. Nêu rõ luật thiếu dữ liệu. Không tính điểm hoặc kết luận gian lận."))
+                .retrieve().body(Summary.class);
+        return response == null ? null : response.summary();
+    }
+
     PostEngagementAuditAdapter(RestClient client) {
         this.client = client;
     }

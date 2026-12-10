@@ -48,6 +48,15 @@ import org.springframework.beans.factory.annotation.Value;
 /** Wiring use case beans (core thuan Java — khong annotation cua Spring). */
 @Configuration
 public class UseCaseConfig {
+
+    @Bean
+    com.influencer.content.core.application.service.EngagementRuleAuditService engagementRuleAuditService(
+            com.influencer.content.core.application.port.out.PostRepositoryPort posts,
+            com.influencer.content.core.application.port.out.PostPerformanceRepositoryPort performance,
+            com.influencer.content.core.application.port.out.EngagementRuleAuditStore store,
+            com.influencer.content.core.application.port.out.PostEngagementAuditPort ai, java.time.Clock clock) {
+        return new com.influencer.content.core.application.service.EngagementRuleAuditService(posts, performance, store, ai, clock);
+    }
     @org.springframework.context.annotation.Bean
     com.influencer.content.core.application.service.YouTubeAnalyticsService youTubeAnalyticsService(
             com.influencer.content.core.application.port.in.ManagePostUseCase posts,
