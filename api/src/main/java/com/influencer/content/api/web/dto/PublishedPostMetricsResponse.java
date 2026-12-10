@@ -29,7 +29,8 @@ public record PublishedPostMetricsResponse(
         BigDecimal latestEngagementRate,
         Instant latestFetchedAt,
         long snapshotCount,
-        String anomalyStatus) {
+        String anomalyStatus,
+        String status) {
 
     public static PublishedPostMetricsResponse from(PublishedPostMetrics metrics) {
         PublishedPost post = metrics.post();
@@ -48,6 +49,7 @@ public record PublishedPostMetricsResponse(
                 post.getLatestEngagementRate(),
                 post.getLatestFetchedAt(),
                 metrics.snapshotCount(),
-                metrics.latestAnomalyStatus());
+                metrics.latestAnomalyStatus(),
+                post.getStatus().name());
     }
 }
