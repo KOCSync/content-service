@@ -12,10 +12,9 @@ import java.time.Duration;
 @Component
 public class YouTubeDraftMediaAdapter implements YouTubeDraftMediaPort {
     private final ManageDraftUseCase drafts;
-    private final FileStoragePort storage;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5))
             .followRedirects(HttpClient.Redirect.NEVER).build();
-    public YouTubeDraftMediaAdapter(ManageDraftUseCase drafts, FileStoragePort storage) { this.drafts = drafts; this.storage = storage; }
+    public YouTubeDraftMediaAdapter(ManageDraftUseCase drafts) { this.drafts = drafts; }
     @Override public byte[] read(ContentDraft draft, long offset, int length) {
         var preview = drafts.preview(draft);
         if (draft.getStatus() != DraftStatus.APPROVED || preview == null || !"video/mp4".equals(preview.contentType())
@@ -23,9 +22,6 @@ public class YouTubeDraftMediaAdapter implements YouTubeDraftMediaPort {
             throw new IllegalArgumentException("Approved draft media is not available");
         }
         try {
-            if (draft.getVideoFilePath() != null && !draft.getVideoFilePath().isBlank()) {
-                try (InputStream in = storage.open(draft.getVideoFilePath())) { in.skipNBytes(offset); return exact(in, length); }
-            }
             URI u = URI.create(preview.url());
             if (!"https".equals(u.getScheme()) || !"api.cloudinary.com".equals(u.getHost()) || u.getPort() != -1
                     || u.getUserInfo() != null || u.getFragment() != null) throw new IllegalArgumentException("Untrusted media source");

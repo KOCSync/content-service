@@ -233,7 +233,6 @@ class TaskViewServiceTest {
         @Override public List<ContentDraft> findAll() { return all; }
         @Override public int findMaxVersion(UUID c, UUID k) { return all.stream().filter(d -> c.equals(d.getCampaignId()) && k.equals(d.getKocId())).mapToInt(ContentDraft::getVersion).max().orElse(0); }
         @Override public boolean existsSubmitted(UUID c, UUID k) { return all.stream().anyMatch(d -> c.equals(d.getCampaignId()) && k.equals(d.getKocId()) && d.getStatus().name().equals("SUBMITTED")); }
-        @Override public List<ContentDraft> findDueVideos(java.time.Instant n, UUID lastId, int l) { return List.of(); }
         @Override public List<ContentDraft> findVideosByCampaignId(UUID c) { return List.of(); }
         @Override public List<ContentDraft> findVideosByKocId(UUID k) { return List.of(); }
         @Override public List<ContentDraft> findByTaskId(UUID t) { return all.stream().filter(d -> t.equals(d.getTaskId())).toList(); }

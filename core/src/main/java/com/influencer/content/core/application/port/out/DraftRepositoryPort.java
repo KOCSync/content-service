@@ -50,11 +50,6 @@ public interface DraftRepositoryPort {
         return false;
     }
 
-    /** Cleanup retention — draft APPROVED nộp trước cutoff mà còn video trên storage. */
-    default List<ContentDraft> findDueVideos(java.time.Instant now, UUID lastId, int limit) {
-        return List.of();
-    }
-
     default List<ContentDraft> findVideosByCampaignId(UUID campaignId) {
         return List.of();
     }

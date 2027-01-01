@@ -55,10 +55,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Dữ liệu request đầu vào — endpoint không JWT:
- * /api/v1/internal/posts/*, /api/v1/internal/content-drafts/{id}/video (secret qua header Authorization),
+ * /api/v1/internal/posts/* (secret qua header Authorization),
  * /api/v1/tracking/{postId}[/count], /api/v1/webhooks/orders (chữ ký HMAC).
  */
-@WebMvcTest(controllers = {InternalPostController.class, InternalDraftVideoController.class,
+@WebMvcTest(controllers = {InternalPostController.class,
         TrackingController.class, OrderWebhookController.class})
 @Import(SecurityConfig.class)
 @EnableConfigurationProperties(WebSecurityProperties.class)
@@ -91,7 +91,6 @@ class PublicAndInternalRequestValidationTest {
         when(posts.findByKocId(any())).thenReturn(List.of());
         when(postUseCase.verifyForPayout(any(), any()))
                 .thenReturn(new ManagePostUseCase.PayoutVerificationResult(true, null, ID));
-        when(drafts.forceDeleteVideo(any())).thenReturn(draft);
         when(attribution.importWebhook(any(), any(), any(), any()))
                 .thenReturn(new ManageCampaignAttributionUseCase.OrderImportResult(1, "O1", "IMPORTED", "ATTRIBUTED", KOC, null));
     }
@@ -210,36 +209,12 @@ class PublicAndInternalRequestValidationTest {
                 .andExpect(status().isForbidden());
     }
 
-    // ================= DELETE /internal/content-drafts/{id}/video =================
-
-    private static final String FORCE = "/api/v1/internal/content-drafts/";
+    // ================= DELETE /internal/content-drafts/{id}/video — đã bỏ (video không còn trên pod) =================
 
     @Test
-    void forceDelete_hopLe_tra200() throws Exception {
-        mvc.perform(delete(FORCE + ID + "/video").header(HttpHeaders.AUTHORIZATION, SECRET))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.deleted").value(true))
-                .andExpect(jsonPath("$.draftId").value(draft.getId().toString()));
-        verify(drafts).forceDeleteVideo(ID);
-    }
-
-    @Test
-    void forceDelete_saiSecret_tra403_khongGoiUseCase() throws Exception {
-        mvc.perform(delete(FORCE + ID + "/video").header(HttpHeaders.AUTHORIZATION, "x"))
-                .andExpect(status().isForbidden()).andExpect(jsonPath("$.deleted").value(false));
-        verify(drafts, never()).forceDeleteVideo(any());
-    }
-
-    @Test
-    void forceDelete_thieuSecret_tra403() throws Exception {
-        mvc.perform(delete(FORCE + ID + "/video")).andExpect(status().isForbidden());
-    }
-
-    @Test
-    void forceDelete_idSai_khongThay() throws Exception {
-        mvc.perform(delete(FORCE + "abc/video").header(HttpHeaders.AUTHORIZATION, SECRET)).andExpectAll(RequestFixtures.malformed());
-        when(drafts.forceDeleteVideo(any())).thenThrow(new DraftNotFoundException("x"));
-        mvc.perform(delete(FORCE + ID + "/video").header(HttpHeaders.AUTHORIZATION, SECRET)).andExpectAll(RequestFixtures.notFound());
+    void forceDeleteVideo_daBo_tra404() throws Exception {
+        mvc.perform(delete("/api/v1/internal/content-drafts/" + ID + "/video").header(HttpHeaders.AUTHORIZATION, SECRET))
+                .andExpect(status().isNotFound());
     }
 
     // ================= GET /tracking/{postId} =================
