@@ -65,7 +65,7 @@ app:
     base-url: ${CAMPAIGN_BASE_URL:http://localhost:8080}
     # Secret CUA campaign-service — CampaignTaskKpiAdapter gui khi bao KPI nhiem vu
     # (PUT /api/v1/internal/tasks/{id}/kpi-result). TRONG = job bao KPI tu bo qua.
-    internal-secret: ${CAMPAIGN_INTERNAL_SECRET:}
+    internal-secret: ${CAMPAIGN_INTERNAL_SECRET:${CONTENT_INTERNAL_SECRET:}} # mọi *_INTERNAL_SECRET cùng 1 giá trị (create-service-secrets.sh)
   webhook:
     master-key: ${CONTENT_WEBHOOK_MASTER_KEY:}
   security:
