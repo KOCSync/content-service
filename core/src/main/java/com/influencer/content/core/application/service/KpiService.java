@@ -80,7 +80,7 @@ public class KpiService implements ManageCampaignKpiUseCase {
             if (post.getStatus() != PostStatus.VERIFIED) continue;
             List<PostPerformanceSnapshot> snaps = perfRepo.findByPostId(post.getId());
             if (snaps.isEmpty()) continue;
-            PostPerformanceSnapshot latest = snaps.get(snaps.size() - 1);
+            PostPerformanceSnapshot latest = snaps.get(0); // findByPostId sắp checkedAt giảm dần: phần tử đầu là mới nhất
             if (latest.getViewCount() != null) {
                 totalViews += latest.getViewCount();
             }
