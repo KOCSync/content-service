@@ -6,6 +6,7 @@ import com.influencer.content.core.application.port.in.GetTaskViewQuery;
 import com.influencer.content.core.application.port.in.GetTaskViewQuery.TaskPage;
 import com.influencer.content.core.application.port.out.DraftRepositoryPort;
 import com.influencer.content.core.application.port.out.KocResolvePort;
+import com.influencer.content.core.domain.exception.BadRequestException;
 import com.influencer.content.core.domain.model.ContentDraft;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -28,6 +29,8 @@ import java.util.UUID;
 @RequestMapping("/api/v1/tasks")
 public class TaskController {
 
+    static final int MAX_PAGE_SIZE = 100;
+
     private final GetTaskViewQuery query;
     private final KocResolvePort kocResolve;
     private final DraftRepositoryPort drafts;
@@ -45,6 +48,15 @@ public class TaskController {
                              @RequestParam(required = false) UUID campaignId,
                              @RequestParam(defaultValue = "0") int page,
                              @RequestParam(defaultValue = "20") int size) {
+        if (page < 0) {
+            throw new BadRequestException("page phải >= 0");
+        }
+        if (size < 1 || size > MAX_PAGE_SIZE) {
+            throw new BadRequestException("size phải trong khoảng 1.." + MAX_PAGE_SIZE);
+        }
+        if ((long) page * size > Integer.MAX_VALUE) {
+            throw new BadRequestException("page quá lớn");
+        }
         UUID userId = TokenRoles.userId(jwt);
         UUID kocId = kocResolve.resolveKocId(userId);
         TaskPage taskPage = query.listForKoc(kocId, campaignId, page, size);

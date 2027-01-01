@@ -5,6 +5,7 @@ import com.influencer.content.core.application.port.out.TikTokAttemptPort.Attemp
 import com.influencer.content.core.application.port.out.TikTokDirectPostPort.Settings;
 import com.influencer.content.core.application.service.TikTokDirectPostService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -23,7 +24,8 @@ public class TikTokDirectPostController {
         this.posts = posts;
     }
 
-    public record StartRequest(@NotNull UUID accountId, @NotNull Settings settings, Integer durationSeconds,
+    public record StartRequest(@NotNull UUID accountId, @NotNull Settings settings,
+                               @Min(value = 1, message = "durationSeconds phải >= 1") Integer durationSeconds,
                                UUID retryUncertainAttemptId) {}
 
     @GetMapping

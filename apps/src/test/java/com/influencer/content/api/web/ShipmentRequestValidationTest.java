@@ -10,7 +10,6 @@ import com.influencer.content.core.domain.exception.ShipmentNotFoundException;
 import com.influencer.content.core.domain.model.PublishingObligation;
 import com.influencer.content.core.domain.model.SampleShipment;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -181,7 +180,6 @@ class ShipmentRequestValidationTest {
                 .andExpectAll(RequestFixtures.invalidField("productUrl"));
     }
 
-    @Disabled("BUG: productUrl không validate định dạng URL — chuỗi 'javascript:alert(1)' / 'khong-phai-url' vẫn 201")
     @ParameterizedTest
     @ValueSource(strings = {"khong-phai-url", "javascript:alert(1)", "ftp://shop/x"})
     void create_productUrlSaiDinhDang_tra400(String url) throws Exception {
@@ -284,7 +282,6 @@ class ShipmentRequestValidationTest {
                 .with(TestTokens.business(BIZ))).andExpect(status().isOk());
     }
 
-    @Disabled("BUG: ShipShipmentRequest có @Size(max=255) nhưng controller thiếu @Valid — trackingNo 256 ký tự vẫn 200")
     @Test
     void ship_tracking256_tra400() throws Exception {
         mvc.perform(json(put(URL + "/" + ID + "/ship"), "{\"trackingNo\":\"" + chars(256) + "\"}")

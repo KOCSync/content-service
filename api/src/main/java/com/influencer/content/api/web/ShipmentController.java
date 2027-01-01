@@ -77,7 +77,7 @@ public class ShipmentController {
     @PutMapping("/{id}/ship")
     @PreAuthorize("hasAnyRole('BUSINESS', 'ADMIN')")
     public ShipmentResponse ship(@PathVariable UUID id,
-                                 @RequestBody(required = false) ShipShipmentRequest request,
+                                 @Valid @RequestBody(required = false) ShipShipmentRequest request,
                                  @AuthenticationPrincipal Jwt jwt) {
         String trackingNo = request == null ? null : request.trackingNo();
         return ShipmentResponse.from(useCase.ship(CallerBusinessId.of(jwt), id, trackingNo));

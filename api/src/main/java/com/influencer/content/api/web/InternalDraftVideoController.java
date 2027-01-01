@@ -38,7 +38,7 @@ public class InternalDraftVideoController {
     @DeleteMapping("/{draftId}/video")
     public ResponseEntity<Map<String, Object>> forceDeleteVideo(
             @PathVariable UUID draftId,
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String secret) {
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String secret) {
         if (!verifySecret(secret)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body(Map.of("deleted", false));

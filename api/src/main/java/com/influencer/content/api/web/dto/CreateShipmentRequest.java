@@ -4,6 +4,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.util.UUID;
@@ -33,5 +34,6 @@ public record CreateShipmentRequest(
 
         /** BIZ-5 — link sản phẩm TikTok Shop để KOC gắn vào bài (optional). */
         @Size(max = 500, message = "productUrl tối đa 500 ký tự")
+        @Pattern(regexp = "(?i)(|https?://[^\\s/?#]+[^\\s]*)", message = "productUrl phải là URL http/https")
         String productUrl) {
 }

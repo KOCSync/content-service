@@ -21,7 +21,6 @@ import com.influencer.content.core.domain.model.PostPerformanceSnapshot;
 import com.influencer.content.core.domain.model.PublishedPost;
 import com.influencer.content.core.domain.model.PublishedPostMetrics;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -166,8 +165,6 @@ class PublishedPostRequestValidationTest {
         verify(useCase, never()).runComplianceCheck(any(), anyList());
     }
 
-    @Disabled("BUG: RunComplianceCheckRequest.checks thiếu @Valid trên List<CheckItem> → ràng buộc phần tử không chạy; "
-            + "ruleType/result sai → IllegalArgumentException từ valueOf → 500, thiếu ruleType → NPE → 500; mong đợi 400")
     @ParameterizedTest
     @ValueSource(strings = {
             "{\"checks\":[{\"ruleType\":\"KHONG_CO\",\"result\":\"PASS\"}]}",
@@ -181,7 +178,6 @@ class PublishedPostRequestValidationTest {
                 .andExpect(status().isBadRequest());
     }
 
-    @Disabled("BUG: thiếu @Valid trên phần tử — flagReason 2001 ký tự vẫn được ghi (mong đợi 400)")
     @Test
     void compliance_flagReasonQuaDai_tra400() throws Exception {
         mvc.perform(json(post(URL + "/" + ID + "/compliance-checks"),

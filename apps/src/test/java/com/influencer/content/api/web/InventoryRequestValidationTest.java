@@ -8,7 +8,6 @@ import com.influencer.content.core.domain.exception.ConflictException;
 import com.influencer.content.core.domain.exception.InventoryNotFoundException;
 import com.influencer.content.core.domain.model.ProductInventory;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -186,7 +185,6 @@ class InventoryRequestValidationTest {
                 .andExpectAll(RequestFixtures.malformed());
     }
 
-    @Disabled("BUG: số thập phân 1.5 bị Jackson cắt thành 1 (ACCEPT_FLOAT_AS_INT) — nhận dữ liệu sai mà không báo lỗi")
     @Test
     void create_totalQuantityThapPhan_tra400() throws Exception {
         mvc.perform(json(post(URL), body("\"" + CAMPAIGN + "\"", "\"Son\"", "1.5")).with(TestTokens.business(BIZ)))
@@ -269,7 +267,6 @@ class InventoryRequestValidationTest {
                 .andExpectAll(RequestFixtures.conflict());
     }
 
-    @Disabled("BUG: Content-Type text/plain rơi vào handler Throwable → 500; mong đợi 415")
     @Test
     void create_contentTypeSai_tra415() throws Exception {
         mvc.perform(post(URL).contentType(MediaType.TEXT_PLAIN).content(validBody()).with(TestTokens.business(BIZ)))

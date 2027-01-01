@@ -11,7 +11,6 @@ import com.influencer.content.core.domain.exception.OperationNotPermittedExcepti
 import com.influencer.content.core.domain.model.ContentDraft;
 import com.influencer.content.core.domain.model.FeedbackDecision;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -186,7 +185,6 @@ class ContentDraftRequestValidationTest {
                 .with(TestTokens.koc())).andExpectAll(RequestFixtures.malformed());
     }
 
-    @Disabled("BUG: thiếu part 'file' → MissingServletRequestPartException rơi vào handler Throwable → 500; mong đợi 400")
     @Test
     void submitMultipart_thieuFile_tra400() throws Exception {
         mvc.perform(multipart(URL).param("campaignId", CAMPAIGN.toString()).with(TestTokens.koc()))
@@ -264,7 +262,6 @@ class ContentDraftRequestValidationTest {
         verify(useCase).uploadVideo(eq(TestTokens.USER_ID), eq(ID), eq("d.mp4"), eq("video/mp4"), any());
     }
 
-    @Disabled("BUG: thiếu part 'file' → MissingServletRequestPartException → 500; mong đợi 400")
     @Test
     void uploadVideo_thieuFile_tra400() throws Exception {
         mvc.perform(multipart(URL + "/" + ID + "/video").with(TestTokens.koc())).andExpect(status().isBadRequest());
@@ -490,7 +487,6 @@ class ContentDraftRequestValidationTest {
         mvc.perform(json(put(URL + "/" + ID + "/review"), "{\"decision\":\"APPROVED\"}")).andExpect(status().isUnauthorized());
     }
 
-    @Disabled("BUG: Content-Type application/xml cho endpoint JSON → HttpMediaTypeNotSupportedException → 500; mong đợi 415")
     @Test
     void review_contentTypeSai_tra415() throws Exception {
         mvc.perform(put(URL + "/" + ID + "/review").contentType(MediaType.APPLICATION_XML).content("<x/>")

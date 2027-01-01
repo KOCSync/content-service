@@ -12,6 +12,8 @@ public enum ErrorCode {
     REQ_002("REQ_002", HttpStatus.BAD_REQUEST, "Bad Request"),
     REQ_003("REQ_003", HttpStatus.BAD_REQUEST, "Bad Request"),
     REQ_004("REQ_004", HttpStatus.METHOD_NOT_ALLOWED, "Method Not Allowed"),
+    REQ_005("REQ_005", HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Unsupported Media Type"),
+    REQ_006("REQ_006", HttpStatus.PAYLOAD_TOO_LARGE, "Payload Too Large"),
     CNT_004("CNT_004", HttpStatus.UNPROCESSABLE_ENTITY, "Unprocessable Entity"),
     SYS_002("SYS_002", HttpStatus.SERVICE_UNAVAILABLE, "Service Unavailable"),
     SYS_001("SYS_001", HttpStatus.INTERNAL_SERVER_ERROR, "Internal Server Error");

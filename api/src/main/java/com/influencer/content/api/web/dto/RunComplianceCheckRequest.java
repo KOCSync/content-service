@@ -1,5 +1,6 @@
 package com.influencer.content.api.web.dto;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -15,7 +16,7 @@ import java.util.List;
  */
 public record RunComplianceCheckRequest(
         @NotEmpty(message = "checks không được để trống")
-        List<CheckItem> checks) {
+        List<@Valid @NotNull(message = "checks không được chứa phần tử null") CheckItem> checks) {
 
     public record CheckItem(
             @NotBlank(message = "ruleType không được để trống")
