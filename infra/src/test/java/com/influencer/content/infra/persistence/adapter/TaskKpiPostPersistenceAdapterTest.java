@@ -17,6 +17,7 @@ class TaskKpiPostPersistenceAdapterTest {
         String sql = TaskKpiPostPersistenceAdapter.CANDIDATES_SQL;
         assertThat(sql).contains("JOIN content_drafts d ON d.id = p.draft_id",
                 "p.status = 'VERIFIED'", "p2.status = 'VERIFIED'", "d2.task_id IS NOT NULL",
+                "p.post_url IS NOT NULL", "p2.post_url IS NOT NULL",
                 "(p2.kpi_reported_at IS NULL OR p2.kpi_reported_at < p2.published_at)",
                 "ORDER BY d.task_id, p.id");
         assertThat(sql).doesNotContain("%");

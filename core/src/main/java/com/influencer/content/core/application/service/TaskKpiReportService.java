@@ -27,8 +27,9 @@ import java.util.UUID;
  * <ul>
  *   <li>Nhóm bài VERIFIED theo taskId. Nhiệm vụ đến hạn khi MỌI bài VERIFIED đã qua
  *       {@code publishedAt + 7 ngày} và còn bài chưa báo (port chỉ trả các nhiệm vụ đó).</li>
- *   <li>Giá trị mỗi bài = snapshot mới nhất có {@code publishedAt ≤ checkedAt ≤ publishedAt + 7 ngày + 24h}.
- *       Không có → lấy số liệu mới từ nền tảng (lưu thành snapshot MANUAL_REFRESH) và dùng nó.
+ *   <li>Giá trị mỗi bài = snapshot mới nhất có {@code publishedAt ≤ checkedAt ≤ publishedAt + 7 ngày + 24h};
+ *       không có thì snapshot sớm nhất sau mốc đó. Không có snapshot nào kể từ khi đăng → lấy số liệu mới
+ *       từ nền tảng (lưu thành snapshot MANUAL_REFRESH, lần sau dùng lại) và dùng nó.
  *       Vẫn không có → bỏ qua nhiệm vụ lần này, hôm sau thử lại.</li>
  *   <li>views/likes = tổng các bài (null = 0). 204/409 → đánh dấu đã báo; lỗi khác → thử lại lần sau.</li>
  * </ul>
@@ -118,11 +119,19 @@ public final class TaskKpiReportService implements ReportTaskKpiUseCase {
     private Measurement measure(TaskPost post, Instant now) {
         Instant cutoff = post.publishedAt().plus(MEASURE_AFTER).plus(SNAPSHOT_GRACE);
         PostPerformanceSnapshot best = null;
+        PostPerformanceSnapshot firstAfter = null;
         for (PostPerformanceSnapshot s : performance.findByPostId(post.postId())) {
             Instant at = s.getCheckedAt();
-            if (at == null || at.isAfter(cutoff) || at.isBefore(post.publishedAt())) continue;
-            if (best == null || at.isAfter(best.getCheckedAt())) best = s;
+            if (at == null || at.isBefore(post.publishedAt())) continue;
+            if (at.isAfter(cutoff)) {
+                if (firstAfter == null || at.isBefore(firstAfter.getCheckedAt())) firstAfter = s;
+            } else if (best == null || at.isAfter(best.getCheckedAt())) {
+                best = s;
+            }
         }
+        // Không có trong cửa sổ: dùng snapshot sớm nhất sau mốc (gần mốc nhất, gồm cả snapshot live
+        // đã lưu ở lần trước) — tránh fetch lại mỗi lần làm số liệu trôi xa mốc đăng + 7 ngày.
+        if (best == null) best = firstAfter;
         if (best != null) {
             return new Measurement(orZero(best.getViewCount()), orZero(best.getLikeCount()), best.getCheckedAt());
         }

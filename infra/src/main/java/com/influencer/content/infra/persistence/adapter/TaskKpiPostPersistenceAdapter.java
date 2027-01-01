@@ -31,11 +31,13 @@ public class TaskKpiPostPersistenceAdapter implements TaskKpiPostPort {
             FROM published_posts p
             JOIN content_drafts d ON d.id = p.draft_id
             WHERE p.status = 'VERIFIED'
+              AND p.post_url IS NOT NULL
               AND d.task_id IN (
                   SELECT d2.task_id
                   FROM published_posts p2
                   JOIN content_drafts d2 ON d2.id = p2.draft_id
                   WHERE p2.status = 'VERIFIED'
+                    AND p2.post_url IS NOT NULL
                     AND d2.task_id IS NOT NULL
                     AND %s)
             ORDER BY d.task_id, p.id

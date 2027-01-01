@@ -199,8 +199,8 @@ class TaskKpiReportServiceTest {
         Instant published = Instant.parse("2026-12-20T00:00:00Z");
         TaskPost p = post(task, PlatformType.YOUTUBE, published);
         when(posts.findVerifiedPostsOfUnreportedTasks()).thenReturn(List.of(p));
-        // chỉ có snapshot sau cửa sổ → coi như không có
-        when(performance.findByPostId(p.postId())).thenReturn(List.of(snap(p, 1, 1, NOW.minusSeconds(60))));
+        // chỉ có snapshot trước khi đăng (lần đăng cũ) → coi như không có
+        when(performance.findByPostId(p.postId())).thenReturn(List.of(snap(p, 1, 1, published.minusSeconds(60))));
         when(youtube.fetchVideoInfo(p.kocId(), p.externalPostId())).thenReturn(
                 new VideoInfo(true, true, "t", "d", List.of(), 12_000, 800, 5, 1));
 
@@ -213,6 +213,24 @@ class TaskKpiReportServiceTest {
         assertThat(saved.getValue().getPostId()).isEqualTo(p.postId());
         verify(campaign).reportKpiResult(task, 12_000, 800, NOW);
         assertThat(markedIds()).containsExactly(p.postId());
+    }
+
+    @Test
+    void noSnapshotInWindowUsesEarliestSnapshotAfterWindowInsteadOfFetchingAgain() {
+        UUID task = UUID.randomUUID();
+        Instant published = Instant.parse("2026-12-20T00:00:00Z");
+        TaskPost p = post(task, PlatformType.TIKTOK, published);
+        when(posts.findVerifiedPostsOfUnreportedTasks()).thenReturn(List.of(p));
+        Instant firstAfter = published.plus(Duration.ofDays(8)).plusSeconds(1);
+        when(performance.findByPostId(p.postId())).thenReturn(List.of(
+                snap(p, 9_999, 999, NOW.minusSeconds(60)),
+                snap(p, 4_000, 400, firstAfter)));
+
+        assertThat(service.reportDueTasks()).isEqualTo(1);
+
+        verify(campaign).reportKpiResult(task, 4_000, 400, firstAfter);
+        verifyNoInteractions(tiktok);
+        verify(performance, never()).save(any());
     }
 
     @Test
