@@ -167,22 +167,6 @@ public final class ContentDraft {
         this.videoFileSize = fileSize;
     }
 
-    /** KOC xoá video chủ động (GDPR / upload lại) — chỉ khi draft chưa APPROVED. */
-    public void clearVideo() {
-        if (status == DraftStatus.APPROVED) {
-            throw new ConflictException(
-                    "Không thể xoá video — draft đã được duyệt (APPROVED), liên hệ hỗ trợ để xin đặt lại");
-        }
-        this.videoFilePath = null;
-        this.videoFileSize = 0;
-    }
-
-    /** Force xoá video — internal/admin + scheduled cleanup, không gate status. */
-    public void clearVideoAnyStatus() {
-        this.videoFilePath = null;
-        this.videoFileSize = 0;
-    }
-
     public void recordVideoActivity(Instant occurredAt, java.time.Duration inactivityRetention) {
         Instant at = occurredAt == null ? Instant.now() : occurredAt;
         this.videoLastActivityAt = at;
@@ -220,7 +204,7 @@ public final class ContentDraft {
         videoLegalHoldReason = null;
     }
 
-    /** Draft còn video trên storage không? */
+    /** Bản ghi cũ còn trỏ video trên pod (đã bỏ lưu trên pod, chỉ còn dữ liệu cũ)? */
     public boolean hasVideo() {
         return videoFilePath != null && !videoFilePath.isBlank();
     }

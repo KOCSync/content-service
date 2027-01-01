@@ -13,9 +13,9 @@ apps  ──► api   ──► core
 
 | Module  | Vai trò | Nội dung |
 |---------|---------|----------|
-| `core`  | Domain + application | `ContentDraft`, `PublishedPost`, `PublishingObligation`, `SampleShipment`, domain exceptions; use case (`port.in`), port outbound (`port.out`), `DraftService`, `PostService`, `DraftVideoCleanupService`. **Pure Java** — không phụ thuộc framework |
+| `core`  | Domain + application | `ContentDraft`, `PublishedPost`, `PublishingObligation`, `SampleShipment`, domain exceptions; use case (`port.in`), port outbound (`port.out`), `DraftService`, `PostService`. **Pure Java** — không phụ thuộc framework |
 | `api`   | Inbound adapter | REST controllers, DTO, `GlobalExceptionHandler` (ProblemDetail), `SecurityConfig` (resource server + RBAC), webhook campaign attribution |
-| `infra` | Outbound adapter | JPA/PostgreSQL (17 entities), Liquibase changelog (chạy local), S3/MinIO storage adapter, ClamAV virus scan, Kafka retention event listener, koc-service adapter (resolve, reputation, video query) |
+| `infra` | Outbound adapter | JPA/PostgreSQL (17 entities), Liquibase changelog (chạy local), upload-service client (file draft trên Cloudinary), ClamAV virus scan (chưa dùng), Kafka retention event listener, koc-service adapter (resolve, reputation, video query) |
 | `apps`  | Bootstrap | `ContentServiceApplication`, `UseCaseConfig`, `application.yml`, Kafka retention config + context test |
 
 `api` và `infra` không thấy nhau; chiều phụ thuộc được Gradle ép ở compile-time.
@@ -24,12 +24,11 @@ apps  ──► api   ──► core
 
 | Method | Path | Quyền |
 |--------|------|-------|
-| POST | `/api/v1/content-drafts` | KOC — tạo draft mới |
+| POST | `/api/v1/content-drafts/from-upload` | KOC — nộp draft bằng `fileId` đã upload qua upload-service |
+| PUT | `/api/v1/content-drafts/{id}/file` | KOC — thay file draft đang chờ duyệt |
 | GET | `/api/v1/content-drafts/mine` | KOC — danh sách draft của tôi |
 | GET | `/api/v1/content-drafts/{id}` | KOC, BUSINESS, ADMIN |
 | POST | `/api/v1/content-drafts/{id}/submit` | KOC — nộp draft |
-| POST | `/api/v1/content-drafts/{id}/video/upload-url` | KOC — presigned upload URL |
-| POST | `/api/v1/content-drafts/{id}/video/complete` | KOC — xác nhận upload |
 | PUT | `/api/v1/content-drafts/{id}/video-retention-hold` | ADMIN — giữ pháp lý video |
 | DELETE | `/api/v1/content-drafts/{id}/video-retention-hold` | ADMIN — bỏ giữ pháp lý |
 | GET | `/api/v1/published-posts/campaigns/{id}/final-verify` | BUSINESS — kiểm duyệt cuối |
@@ -50,7 +49,7 @@ Xem `.env.example`. Quan trọng:
 - `KOC_BASE_URL` — URL nội bộ koc-service (ví dụ `http://koc-service.dev-koc-service.svc.cluster.local/koc`).
 - `KOC_INTERNAL_SECRET` — secret của koc-service (gọi internal API).
 - `JWK_SET_URI` — JWKS identity-service (ví dụ `http://identity-service.dev-identity-service.svc.cluster.local/identity/.well-known/jwks.json`).
-- `STORAGE_TYPE` — `s3` (MinIO cluster) hoặc `local` (không PVC, mất dữ liệu khi pod restart).
+- `UPLOAD_BASE_URL`, `UPLOAD_INTERNAL_SECRET` — upload-service (file draft trên Cloudinary; service không lưu file trên pod).
 - `APP_RETENTION_KAFKA_LISTENER_ENABLED` — mặc định `false` (chưa có Kafka cluster).
 - `CLAMAV_ENABLED` — mặc định `false` (dev; bật khi deploy ClamAV).
 

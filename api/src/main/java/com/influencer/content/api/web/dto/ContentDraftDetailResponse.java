@@ -6,7 +6,10 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-/** Response draft chi tiết — kèm toàn bộ feedback (BR-3.4 lưu trữ) + video URL. */
+/**
+ * Response draft chi tiết — kèm toàn bộ feedback (BR-3.4 lưu trữ) + preview file trên upload-service.
+ * {@code videoFileUrl}/{@code videoFileSize} giữ cho tương thích client cũ, luôn null/0.
+ */
 public record ContentDraftDetailResponse(
         UUID id,
         UUID campaignId,

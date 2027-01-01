@@ -11,7 +11,4 @@ dependencies {
     implementation 'org.springframework.security:spring-security-oauth2-jose'
     implementation 'com.fasterxml.jackson.core:jackson-databind'
     runtimeOnly 'org.postgresql:postgresql'
-    // AWS SDK S3 cho MinIO (draft video upload)
-    implementation platform('software.amazon.awssdk:bom:2.25.0')
-    implementation 'software.amazon.awssdk:s3'
 }

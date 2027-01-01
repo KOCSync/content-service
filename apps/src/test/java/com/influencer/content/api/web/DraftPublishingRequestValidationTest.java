@@ -7,7 +7,6 @@ import com.influencer.content.core.application.port.in.ManageDraftUseCase;
 import com.influencer.content.core.application.port.in.ManageDraftVideoRetentionUseCase;
 import com.influencer.content.core.application.port.in.ReplaceDraftFileUseCase;
 import com.influencer.content.core.application.port.out.CampaignAgreementPort;
-import com.influencer.content.core.application.port.out.FileStoragePort;
 import com.influencer.content.core.application.port.out.KocResolvePort;
 import com.influencer.content.core.application.port.out.TikTokAttemptPort;
 import com.influencer.content.core.application.port.out.TikTokDirectPostPort;
@@ -101,8 +100,6 @@ class DraftPublishingRequestValidationTest {
     private DraftAiReviewUseCase aiReview;
     @MockitoBean
     private ManageDraftUseCase drafts;
-    @MockitoBean
-    private FileStoragePort storage;
     @MockitoBean
     private CampaignAgreementPort agreements;
     @MockitoBean

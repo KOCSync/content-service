@@ -2,7 +2,6 @@ package com.influencer.content.api.web;
 
 import com.influencer.content.api.security.TokenRoles;
 import com.influencer.content.core.application.port.in.ManageDraftUseCase;
-import com.influencer.content.core.application.port.out.FileStoragePort;
 import com.influencer.content.core.application.port.out.CampaignAgreementPort;
 import com.influencer.content.core.application.port.out.KocResolvePort;
 import com.influencer.content.core.application.port.out.TikTokMediaUrlPort;
@@ -39,7 +38,6 @@ import java.util.UUID;
 public class TikTokMediaController implements TikTokMediaUrlPort {
     private static final Set<String> TYPES = Set.of("video/mp4", "image/jpeg", "image/png");
     private final ManageDraftUseCase drafts;
-    private final FileStoragePort storage;
     private final CampaignAgreementPort agreements;
     private final KocResolvePort kocs;
     private final TikTokMediaTicket tickets;
@@ -47,12 +45,11 @@ public class TikTokMediaController implements TikTokMediaUrlPort {
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5))
             .followRedirects(HttpClient.Redirect.NEVER).build();
 
-    public TikTokMediaController(ManageDraftUseCase drafts, FileStoragePort storage,
+    public TikTokMediaController(ManageDraftUseCase drafts,
             CampaignAgreementPort agreements, KocResolvePort kocs,
             @Value("${app.tiktok-media.signing-key:}") String key,
             @Value("${app.tiktok-media.public-prefix:}") String publicPrefix) {
         this.drafts = drafts;
-        this.storage = storage;
         this.agreements = agreements;
         this.kocs = kocs;
         this.tickets = new TikTokMediaTicket(key, Clock.systemUTC());
@@ -103,11 +100,6 @@ public class TikTokMediaController implements TikTokMediaUrlPort {
         response.setHeader("X-Content-Type-Options", "nosniff");
         response.setContentType(preview.contentType());
         response.setContentLengthLong(preview.size());
-        String path = draft.getVideoFilePath();
-        if (path != null && !path.isBlank()) {
-            try (InputStream input = storage.open(path)) { input.transferTo(response.getOutputStream()); }
-            return;
-        }
         URI source;
         try {
             source = URI.create(preview.url());

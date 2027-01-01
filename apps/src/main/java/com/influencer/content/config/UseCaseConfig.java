@@ -4,7 +4,6 @@ import com.influencer.content.core.application.service.TaskViewService;
 import com.influencer.content.core.application.port.in.GetTaskViewQuery;
 import com.influencer.content.core.application.port.in.ManageCampaignAgreementUseCase;
 import com.influencer.content.core.application.port.in.ManageCampaignKpiUseCase;
-import com.influencer.content.core.application.port.in.CleanupDraftVideosUseCase;
 import com.influencer.content.core.application.port.in.ManageDraftUseCase;
 import com.influencer.content.core.application.port.in.ManageDraftVideoRetentionUseCase;
 import com.influencer.content.core.application.port.in.ManageInventoryUseCase;
@@ -21,7 +20,6 @@ import com.influencer.content.core.application.port.out.ContentAuditLogPort;
 import com.influencer.content.core.application.port.out.DraftRepositoryPort;
 import com.influencer.content.core.application.port.out.EventBusPort;
 import com.influencer.content.core.application.port.out.FeedbackRepositoryPort;
-import com.influencer.content.core.application.port.out.FileStoragePort;
 import com.influencer.content.core.application.port.out.FileUploadServicePort;
 import com.influencer.content.core.application.port.out.InventoryRepositoryPort;
 import com.influencer.content.core.application.port.out.KocResolvePort;
@@ -30,11 +28,9 @@ import com.influencer.content.core.application.port.out.ObligationRepositoryPort
 import com.influencer.content.core.application.port.out.PostPerformanceRepositoryPort;
 import com.influencer.content.core.application.port.out.PostRepositoryPort;
 import com.influencer.content.core.application.port.out.ShipmentRepositoryPort;
-import com.influencer.content.core.application.port.out.VirusScanPort;
 import com.influencer.content.core.application.service.CampaignAgreementService;
 import com.influencer.content.core.application.service.ComplianceService;
 import com.influencer.content.core.application.service.DraftService;
-import com.influencer.content.core.application.service.DraftVideoCleanupService;
 import com.influencer.content.core.application.service.DraftVideoRetentionService;
 import com.influencer.content.core.application.service.InventoryService;
 import com.influencer.content.core.application.service.KpiService;
@@ -130,13 +126,11 @@ public class UseCaseConfig {
                                           KocResolvePort kocResolve,
                                           CampaignAgreementPort agreements,
                                           CampaignOwnerPort campaignOwners,
-                                          FileStoragePort fileStorage,
                                           FileUploadServicePort fileUploadService,
-                                          VirusScanPort virusScan,
                                           ContentAuditLogPort auditLog,
                                           @Value("${app.draft-video.inactivity-days:90}") long inactivityDays) {
-        return new DraftService(drafts, feedbacks, shipments, kocResolve, agreements, campaignOwners, fileStorage,
-                fileUploadService, virusScan, auditLog, java.time.Duration.ofDays(inactivityDays));
+        return new DraftService(drafts, feedbacks, shipments, kocResolve, agreements, campaignOwners,
+                fileUploadService, auditLog, java.time.Duration.ofDays(inactivityDays));
     }
 
     /** KOC thay tệp bản nháp đang chờ duyệt; tệp cũ xoá qua outbox upload.file-replaced. */
@@ -160,14 +154,6 @@ public class UseCaseConfig {
             java.time.Clock clock) {
         return new com.influencer.content.core.application.service.DraftAiReviewService(drafts, reviews, briefs,
                 fileUploadService, ai, clock);
-    }
-
-    /** Scheduler video retention dùng riêng port này (service rieng, khong danh nhau bean). */
-    @Bean
-    CleanupDraftVideosUseCase cleanupDraftVideosUseCase(DraftRepositoryPort drafts,
-                                                        FileStoragePort fileStorage,
-                                                        ContentAuditLogPort auditLog) {
-        return new DraftVideoCleanupService(drafts, fileStorage, auditLog);
     }
 
     @Bean

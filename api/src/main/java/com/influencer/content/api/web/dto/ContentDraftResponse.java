@@ -5,7 +5,10 @@ import com.influencer.content.core.domain.model.ContentDraft;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Response bản nháp nội dung (content_drafts). */
+/**
+ * Response bản nháp nội dung (content_drafts). {@code videoFileUrl}/{@code videoFileSize} giữ cho
+ * tương thích client cũ, luôn null/0 (đã bỏ lưu video trên pod) — xem file qua preview của chi tiết draft.
+ */
 public record ContentDraftResponse(
         UUID id,
         UUID campaignId,
@@ -31,19 +34,5 @@ public record ContentDraftResponse(
                 draft.getStatus().name(),
                 draft.getSubmittedAt(),
                 null, 0);
-    }
-
-    public static ContentDraftResponse from(ContentDraft draft, String videoFileUrl) {
-        return new ContentDraftResponse(
-                draft.getId(),
-                draft.getCampaignId(),
-                draft.getTaskId(),
-                draft.getPreviousDraftId(),
-                draft.getKocId(),
-                draft.getVersion(),
-                draft.getMediaUrl(),
-                draft.getStatus().name(),
-                draft.getSubmittedAt(),
-                videoFileUrl, draft.getVideoFileSize());
     }
 }

@@ -5,11 +5,9 @@ import com.influencer.content.core.application.port.out.CampaignAgreementPort;
 import com.influencer.content.core.application.port.out.ContentAuditLogPort;
 import com.influencer.content.core.application.port.out.DraftRepositoryPort;
 import com.influencer.content.core.application.port.out.FeedbackRepositoryPort;
-import com.influencer.content.core.application.port.out.FileStoragePort;
 import com.influencer.content.core.application.port.out.FileUploadServicePort;
 import com.influencer.content.core.application.port.out.KocResolvePort;
 import com.influencer.content.core.application.port.out.ShipmentRepositoryPort;
-import com.influencer.content.core.application.port.out.VirusScanPort;
 import com.influencer.content.core.domain.exception.BadRequestException;
 import com.influencer.content.core.domain.exception.ConflictException;
 import com.influencer.content.core.domain.exception.DraftNotFoundException;
@@ -53,26 +51,12 @@ class DraftServiceTest {
     private final FakeShipmentRepo shipments = new FakeShipmentRepo();
     private final FakeKocResolve kocResolve = new FakeKocResolve(USER_ID, KOC_ID);
     private final FakeAgreementPort agreements = new FakeAgreementPort();
-    private final FakeFileStoragePort fileStorage = new FakeFileStoragePort();
     private final FakeFileUploadService fileUploadService = new FakeFileUploadService();
-    private final FakeVirusScan virusScan = new FakeVirusScan();
     private final FakeAuditLog auditLog = new FakeAuditLog();
 
     private ManageDraftUseCase service() {
-        return new DraftService(drafts, feedbacks, shipments, kocResolve, agreements, campaignId -> BUSINESS_ID, fileStorage,
-                fileUploadService, virusScan, auditLog);
-    }
-
-    /** Video mẫu có chữ ký MP4 hợp lệ (ftyp + major brand isom). */
-    private static byte[] mp4() {
-        byte[] data = new byte[24];
-        data[4] = 'f';
-        data[5] = 't';
-        data[6] = 'y';
-        data[7] = 'p';
-        byte[] brand = "isom".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
-        System.arraycopy(brand, 0, data, 8, 4);
-        return data;
+        return new DraftService(drafts, feedbacks, shipments, kocResolve, agreements, campaignId -> BUSINESS_ID,
+                fileUploadService, auditLog);
     }
 
     private ContentDraft givenDraft(UUID businessId, UUID kocId) {
@@ -201,9 +185,8 @@ class DraftServiceTest {
         shipment.markDelivered(NOW);
         shipments.save(shipment);
 
-        ContentDraft draft = service().submit(USER_ID,
-                new ManageDraftUseCase.SubmitCommand(CAMPAIGN_ID, null,
-                        mp4(), "draft.mp4", "video/mp4"));
+        ContentDraft draft = service().submitFromUpload(USER_ID,
+                new ManageDraftUseCase.SubmitFromUploadCommand(CAMPAIGN_ID, null, UUID.randomUUID()));
 
         assertThat(draft.getBusinessId()).isEqualTo(BUSINESS_ID);
         assertThat(draft.getKocId()).isEqualTo(KOC_ID);
@@ -211,9 +194,8 @@ class DraftServiceTest {
 
     @Test
     void submitWithoutShipment_assignsVerifiedCampaignOwner() {
-        ContentDraft draft = service().submit(USER_ID,
-                new ManageDraftUseCase.SubmitCommand(CAMPAIGN_ID, null,
-                        mp4(), "draft.mp4", "video/mp4"));
+        ContentDraft draft = service().submitFromUpload(USER_ID,
+                new ManageDraftUseCase.SubmitFromUploadCommand(CAMPAIGN_ID, null, UUID.randomUUID()));
 
         assertThat(draft.getBusinessId()).isEqualTo(BUSINESS_ID);
         assertThat(service().list(BUSINESS_ID, USER_ID, false, CAMPAIGN_ID)).containsExactly(draft);
@@ -244,9 +226,8 @@ class DraftServiceTest {
         shipments.save(SampleShipment.create(CAMPAIGN_ID, BUSINESS_ID, KOC_ID, "Son moi",
                 1, 7, NOW));
 
-        assertThatThrownBy(() -> service().submit(USER_ID,
-                new ManageDraftUseCase.SubmitCommand(CAMPAIGN_ID, null,
-                        mp4(), "draft.mp4", "video/mp4")))
+        assertThatThrownBy(() -> service().submitFromUpload(USER_ID,
+                new ManageDraftUseCase.SubmitFromUploadCommand(CAMPAIGN_ID, null, UUID.randomUUID())))
                 .isInstanceOf(OperationNotPermittedException.class);
     }
 
@@ -323,305 +304,26 @@ class DraftServiceTest {
                 .isInstanceOf(ConflictException.class);
     }
 
-    @Test
-    void submitThuong_khongTheNeLineageRevisionRequested() {
-        ContentDraft previous = givenDraft(BUSINESS_ID, KOC_ID);
-        service().review(BUSINESS_ID, USER_ID, previous.getId(),
-                new ManageDraftUseCase.ReviewCommand(FeedbackDecision.REVISION_REQUESTED, "sửa"));
-
-        assertThatThrownBy(() -> service().submit(USER_ID,
-                new ManageDraftUseCase.SubmitCommand(CAMPAIGN_ID, null,
-                        mp4(), "draft.mp4", "video/mp4")))
-                .isInstanceOf(ConflictException.class)
-                .hasMessageContaining("resubmit");
-    }
-
-    // ===== video retention — R-GDPR =====
+    // ===== bỏ lưu video trên pod =====
 
     @Test
-    void uploadVideo_thayVideo_xoaFileCu() {
-        ContentDraft draft = givenDraft(BUSINESS_ID, KOC_ID);
-        draft.storeVideo(draft.getId() + "/old.mp4", 100);
-        drafts.save(draft);
+    void preview_draftCuChiCoVideoTrenPod_khongCoPreview() {
+        ContentDraft legacy = givenDraft(BUSINESS_ID, KOC_ID);
+        legacy.storeVideo(legacy.getId() + "/old.mp4", 100);
+        drafts.save(legacy);
 
-        service().uploadVideo(USER_ID, draft.getId(), "new.mp4", "video/mp4", mp4());
-
-        assertThat(fileStorage.deleted).containsExactly(draft.getId() + "/old.mp4");
-        assertThat(drafts.rows.get(draft.getId()).getVideoFilePath()).isEqualTo(draft.getId() + "/new.mp4");
+        assertThat(service().preview(legacy)).isNull();
     }
 
     @Test
-    void deleteVideo_kocChu_xoaFileVaClearDB() {
-        ContentDraft draft = givenDraft(BUSINESS_ID, KOC_ID);
-        draft.storeVideo(draft.getId() + "/v.mp4", 200);
-        drafts.save(draft);
+    void preview_draftCoFileUpload_layTuUploadService() {
+        ContentDraft draft = service().submitFromUpload(USER_ID,
+                new ManageDraftUseCase.SubmitFromUploadCommand(CAMPAIGN_ID, null, UUID.randomUUID()));
 
-        service().deleteVideo(USER_ID, draft.getId());
-
-        ContentDraft after = drafts.rows.get(draft.getId());
-        assertThat(after.hasVideo()).isFalse();
-        assertThat(fileStorage.deleted).containsExactly(draft.getId() + "/v.mp4");
-    }
-
-    @Test
-    void deleteVideo_draftAPPROVED_biChan409() {
-        ContentDraft draft = givenDraft(BUSINESS_ID, KOC_ID);
-        draft.storeVideo(draft.getId() + "/v.mp4", 200);
-        drafts.save(draft);
-        service().review(BUSINESS_ID, USER_ID, draft.getId(),
-                new ManageDraftUseCase.ReviewCommand(FeedbackDecision.APPROVED, "ok"));
-
-        assertThatThrownBy(() -> service().deleteVideo(USER_ID, draft.getId()))
-                .isInstanceOf(ConflictException.class);
-        assertThat(drafts.rows.get(draft.getId()).hasVideo()).isTrue();
-        assertThat(fileStorage.deleted).isEmpty();
-    }
-
-    @Test
-    void deleteVideo_kocKhac_tra404() {
-        ContentDraft draft = givenDraft(BUSINESS_ID, KOC_ID);
-        draft.storeVideo(draft.getId() + "/v.mp4", 200);
-        drafts.save(draft);
-        kocResolve.mappedKocId = UUID.randomUUID();
-
-        assertThatThrownBy(() -> service().deleteVideo(USER_ID, draft.getId()))
-                .isInstanceOf(DraftNotFoundException.class);
-        assertThat(fileStorage.deleted).isEmpty();
-    }
-
-    // ===== SEC-8 — file validation + virus scan =====
-
-    @Test
-    void uploadVideo_duoiMp4NhungMagicSai_biChan() {
-        ContentDraft draft = givenDraft(BUSINESS_ID, KOC_ID);
-
-        assertThatThrownBy(() -> service().uploadVideo(USER_ID, draft.getId(),
-                "malware.mp4", "video/mp4", new byte[32]))
-                .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("ftyp");
-        assertThat(fileStorage.lastSaved).isNull();
-        assertThat(drafts.rows.get(draft.getId()).hasVideo()).isFalse();
-    }
-
-    @Test
-    void uploadVideo_scanInfected_biChanKhongLuu() {
-        ContentDraft draft = givenDraft(BUSINESS_ID, KOC_ID);
-        virusScan.result = new VirusScanPort.ScanResult(
-                VirusScanPort.Status.INFECTED, "Eicar-Test-Signature");
-
-        assertThatThrownBy(() -> service().uploadVideo(USER_ID, draft.getId(),
-                "ok.mp4", "video/mp4", mp4()))
-                .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("Eicar-Test-Signature");
-        assertThat(fileStorage.lastSaved).isNull();
-        assertThat(drafts.rows.get(draft.getId()).hasVideo()).isFalse();
-    }
-
-    @Test
-    void uploadVideo_scanTat_boQuaVanLuuDuoc() {
-        ContentDraft draft = givenDraft(BUSINESS_ID, KOC_ID);
-        virusScan.result = VirusScanPort.ScanResult.SKIPPED;
-
-        service().uploadVideo(USER_ID, draft.getId(), "ok.mp4", "video/mp4", mp4());
-
-        assertThat(drafts.rows.get(draft.getId()).hasVideo()).isTrue();
-        assertThat(virusScan.scanned).isTrue();
-    }
-
-    @Test
-    void uploadVideo_scanLoiKetNoi_boQuaVanLuuDuoc() {
-        ContentDraft draft = givenDraft(BUSINESS_ID, KOC_ID);
-        virusScan.result = new VirusScanPort.ScanResult(VirusScanPort.Status.ERROR, "connection");
-
-        service().uploadVideo(USER_ID, draft.getId(), "ok.mp4", "video/mp4", mp4());
-
-        assertThat(drafts.rows.get(draft.getId()).hasVideo()).isTrue();
-    }
-
-    // ===== presigned upload-url + complete (flow trực tiếp MinIO) =====
-
-    @Test
-    void presignVideo_kocChu_hopLe_capUrlVaObjectPath() {
-        ContentDraft draft = givenDraft(BUSINESS_ID, KOC_ID);
-
-        var token = service().presignVideoUploadUrl(USER_ID, draft.getId(), "review.mp4");
-
-        assertThat(token.uploadUrl()).startsWith("https://minio.local/presigned-put/");
-        assertThat(token.objectPath()).startsWith(draft.getId() + "/");
-        assertThat(token.objectPath()).endsWith(".mp4");
-        assertThat(token.contentType()).isEqualTo("video/mp4");
-        assertThat(token.maxBytes()).isEqualTo(200L * 1024 * 1024);
-        assertThat(token.ttlSeconds()).isEqualTo(900);
-    }
-
-    @Test
-    void presignVideo_fileKhongMp4_biChan() {
-        ContentDraft draft = givenDraft(BUSINESS_ID, KOC_ID);
-
-        assertThatThrownBy(() -> service().presignVideoUploadUrl(USER_ID, draft.getId(), "video.exe"))
-                .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining(".mp4");
-    }
-
-    @Test
-    void presignVideo_draftAPPROVED_biChan409() {
-        ContentDraft draft = givenDraft(BUSINESS_ID, KOC_ID);
-        draft.applyDecision(FeedbackDecision.APPROVED);
-        drafts.save(draft);
-
-        assertThatThrownBy(() -> service().presignVideoUploadUrl(USER_ID, draft.getId(), "v.mp4"))
-                .isInstanceOf(ConflictException.class)
-                .hasMessageContaining("APPROVED");
-    }
-
-    @Test
-    void presignVideo_kocKhac_tra404() {
-        ContentDraft draft = givenDraft(BUSINESS_ID, KOC_ID);
-        kocResolve.mappedKocId = UUID.randomUUID();
-
-        assertThatThrownBy(() -> service().presignVideoUploadUrl(USER_ID, draft.getId(), "v.mp4"))
-                .isInstanceOf(DraftNotFoundException.class);
-    }
-
-    @Test
-    void presignVideo_localStorage_biChanRangBuoc() {
-        ContentDraft draft = givenDraft(BUSINESS_ID, KOC_ID);
-        fileStorage.presignSupported = false;
-
-        assertThatThrownBy(() -> service().presignVideoUploadUrl(USER_ID, draft.getId(), "v.mp4"))
-                .isInstanceOf(OperationNotPermittedException.class)
-                .hasMessageContaining("STORAGE_TYPE=s3");
-    }
-
-    @Test
-    void completeVideo_1MB_hopLe_capNhatVideoVaXoaFileCu() {
-        ContentDraft draft = givenDraft(BUSINESS_ID, KOC_ID);
-        // Old video of the same draft already exists — the new upload must delete it
-        String oldPath = "old/old.mp4";
-        draft.storeVideo(oldPath, 123);
-        drafts.save(draft);
-
-        String objectPath = draft.getId() + "/ab12cd34-review.mp4";
-        long size1Mb = 1024 * 1024;
-        fileStorage.heads.put(objectPath,
-                new FileStoragePort.StoredObjectInfo(size1Mb, "video/mp4"));
-        fileStorage.openData.put(objectPath, mp4());
-        virusScan.result = VirusScanPort.ScanResult.SKIPPED;
-
-        service().completeVideoUpload(USER_ID, draft.getId(), objectPath);
-
-        ContentDraft saved = drafts.rows.get(draft.getId());
-        assertThat(saved.getVideoFilePath()).isEqualTo(objectPath);
-        assertThat(saved.getVideoFileSize()).isEqualTo(size1Mb);
-        assertThat(fileStorage.deleted).containsExactlyInAnyOrder(objectPath.isEmpty() ? "" : oldPath);
-        assertThat(auditLog.logs).hasSize(1);
-        assertThat(auditLog.logs.get(0).getEventType().name().contains("UPLOADED")).isTrue();
-        assertThat(objectPath).contains("ab12cd34-");
-    }
-
-    @Test
-    void completeVideo_201MB_vuotNguong_biXoaObjectVaChan() {
-        ContentDraft draft = givenDraft(BUSINESS_ID, KOC_ID);
-        String objectPath = draft.getId() + "/aa11bb22-big.mp4";
-        fileStorage.heads.put(objectPath,
-                new FileStoragePort.StoredObjectInfo(201L * 1024 * 1024, "video/mp4"));
-        fileStorage.openData.put(objectPath, mp4());
-
-        assertThatThrownBy(() -> service().completeVideoUpload(USER_ID, draft.getId(), objectPath))
-                .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("200MB");
-
-        assertThat(fileStorage.deleted).containsExactly(objectPath);
-        assertThat(drafts.rows.get(draft.getId()).hasVideo()).isFalse();
-    }
-
-    @Test
-    void completeVideo_50MB_hopLe() {
-        ContentDraft draft = givenDraft(BUSINESS_ID, KOC_ID);
-        String objectPath = draft.getId() + "/cc55dd66-mid.mp4";
-        long size50Mb = 50L * 1024 * 1024;
-        fileStorage.heads.put(objectPath,
-                new FileStoragePort.StoredObjectInfo(size50Mb, "video/mp4"));
-        fileStorage.openData.put(objectPath, mp4());
-
-        service().completeVideoUpload(USER_ID, draft.getId(), objectPath);
-
-        assertThat(drafts.rows.get(draft.getId()).getVideoFileSize()).isEqualTo(size50Mb);
-    }
-
-    @Test
-    void completeVideo_mimeKhongMp4_hiHatKhongLuu() {
-        ContentDraft draft = givenDraft(BUSINESS_ID, KOC_ID);
-        String objectPath = draft.getId() + "/ee77ff88-weird.mp4";
-        fileStorage.heads.put(objectPath,
-                new FileStoragePort.StoredObjectInfo(1024, "application/octet-stream"));
-        fileStorage.openData.put(objectPath, mp4());
-
-        assertThatThrownBy(() -> service().completeVideoUpload(USER_ID, draft.getId(), objectPath))
-                .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("video/mp4");
-
-        assertThat(fileStorage.deleted).containsExactly(objectPath);
-        assertThat(drafts.rows.get(draft.getId()).hasVideo()).isFalse();
-    }
-
-    @Test
-    void completeVideo_magicBytesKhongMp4_biXoaObject() {
-        ContentDraft draft = givenDraft(BUSINESS_ID, KOC_ID);
-        String objectPath = draft.getId() + "/ff99aa00-fake.mp4";
-        fileStorage.heads.put(objectPath,
-                new FileStoragePort.StoredObjectInfo(1024, "video/mp4"));
-        // exe có đuôi .mp4 — prefix bytes SZDD (không phải ftyp)
-        byte[] exeBytes = { 'S','Z','D','D','x','e','x','e',' ','x','X','x' };
-        fileStorage.openData.put(objectPath, exeBytes);
-
-        assertThatThrownBy(() -> service().completeVideoUpload(USER_ID, draft.getId(), objectPath))
-                .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("MP4");
-
-        assertThat(fileStorage.deleted).containsExactly(objectPath);
-    }
-
-    @Test
-    void completeVideo_virusInfected_biXoaObjectVaChan() {
-        ContentDraft draft = givenDraft(BUSINESS_ID, KOC_ID);
-        String objectPath = draft.getId() + "/aa55cc77-virus.mp4";
-        fileStorage.heads.put(objectPath,
-                new FileStoragePort.StoredObjectInfo(1024, "video/mp4"));
-        fileStorage.openData.put(objectPath, mp4());
-        virusScan.result = new VirusScanPort.ScanResult(VirusScanPort.Status.INFECTED, "Win.Eicar");
-
-        assertThatThrownBy(() -> service().completeVideoUpload(USER_ID, draft.getId(), objectPath))
-                .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("mã độc");
-
-        assertThat(fileStorage.deleted).containsExactly(objectPath);
-        assertThat(drafts.rows.get(draft.getId()).hasVideo()).isFalse();
-    }
-
-    @Test
-    void completeVideo_chuaUpHoacHetHan_biChan() {
-        ContentDraft draft = givenDraft(BUSINESS_ID, KOC_ID);
-
-        assertThatThrownBy(() -> service().completeVideoUpload(
-                USER_ID, draft.getId(), draft.getId() + "/bb44dd55-none.mp4"))
-                .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("object");
-    }
-
-    @Test
-    void completeVideo_objectPathKhacToken_biChan() {
-        ContentDraft draft = givenDraft(BUSINESS_ID, KOC_ID);
-
-        assertThatThrownBy(() -> service().completeVideoUpload(
-                USER_ID, draft.getId(), "other/malicious.mp4"))
-                .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("objectPath");
-
-        assertThatThrownBy(() -> service().completeVideoUpload(
-                USER_ID, draft.getId(), draft.getId() + "/../escape.mp4"))
-                .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("objectPath");
+        var preview = service().preview(draft);
+        assertThat(preview).isNotNull();
+        assertThat(preview.url()).isEqualTo("https://cdn.example.com/task_image.jpg");
+        assertThat(preview.contentType()).isEqualTo("image/jpeg");
     }
 
     // ===== submitFromUpload =====
@@ -857,44 +559,6 @@ class DraftServiceTest {
         @Override public java.util.Optional<com.influencer.content.core.domain.model.KocCampaignTerm> findLatestTerm(UUID campaignId) { return java.util.Optional.empty(); }
         @Override public com.influencer.content.core.domain.model.KocAgreement saveAgreement(com.influencer.content.core.domain.model.KocAgreement agreement) { return agreement; }
         @Override public boolean existsJoined(UUID campaignId, UUID kocId) { return true; }
-    }
-
-    private static final class FakeFileStoragePort implements FileStoragePort {
-        String lastSaved;
-        final List<String> deleted = new ArrayList<>();
-        // Cấu hình cho presigned flow tests
-        java.util.Map<String, FileStoragePort.StoredObjectInfo> heads = new java.util.HashMap<>();
-        java.util.Map<String, byte[]> openData = new java.util.HashMap<>();
-        boolean presignSupported = true;
-
-        @Override public String save(String path, java.io.InputStream data, long length) { lastSaved = path; return path; }
-        @Override public String getSignedUrl(String path, java.time.Duration ttl) { return "https://minio.local/" + path; }
-        @Override public void delete(String path) { deleted.add(path); }
-        @Override public java.io.InputStream open(String path) {
-            byte[] data = openData.getOrDefault(path, new byte[0]);
-            return new java.io.ByteArrayInputStream(data);
-        }
-        @Override public String presignPutUrl(String path, java.time.Duration ttl, String contentType) {
-            return presignSupported ? "https://minio.local/presigned-put/" + path : null;
-        }
-        @Override public FileStoragePort.StoredObjectInfo head(String path) {
-            return heads.get(path);
-        }
-    }
-
-    private static final class FakeVirusScan implements VirusScanPort {
-        ScanResult result = ScanResult.SKIPPED;
-        boolean scanned;
-
-        @Override public ScanResult scan(byte[] data) {
-            scanned = true;
-            return result;
-        }
-
-        @Override public ScanResult scan(java.io.InputStream data) {
-            scanned = true;
-            return result;
-        }
     }
 
     private static final class FakeAuditLog implements ContentAuditLogPort {

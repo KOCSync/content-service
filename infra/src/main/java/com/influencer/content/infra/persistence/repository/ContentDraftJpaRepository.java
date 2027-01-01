@@ -43,20 +43,6 @@ public interface ContentDraftJpaRepository extends JpaRepository<ContentDraftEnt
 
     boolean existsByPreviousDraftId(UUID previousDraftId);
 
-    /** Cleanup retention — draft APPROVED nộp trước cutoff mà còn video. */
-    @Query(value = """
-            SELECT * FROM content_drafts
-             WHERE video_file_path IS NOT NULL
-               AND video_delete_after <= :now
-               AND (video_legal_hold_until IS NULL OR video_legal_hold_until <= :now)
-               AND (CAST(:lastId AS uuid) IS NULL OR id > CAST(:lastId AS uuid))
-             ORDER BY id
-             LIMIT :limit
-            """, nativeQuery = true)
-    List<ContentDraftEntity> findDueVideos(@Param("now") LocalDateTime now,
-                                           @Param("lastId") UUID lastId,
-                                           @Param("limit") int limit);
-
     List<ContentDraftEntity> findByCampaignIdAndVideoFilePathIsNotNull(UUID campaignId);
 
     List<ContentDraftEntity> findByKocIdAndVideoFilePathIsNotNull(UUID kocId);

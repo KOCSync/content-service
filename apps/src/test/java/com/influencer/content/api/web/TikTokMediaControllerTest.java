@@ -1,7 +1,6 @@
 package com.influencer.content.api.web;
 
 import com.influencer.content.core.application.port.in.ManageDraftUseCase;
-import com.influencer.content.core.application.port.out.FileStoragePort;
 import com.influencer.content.core.application.port.out.CampaignAgreementPort;
 import com.influencer.content.core.application.port.out.KocResolvePort;
 import com.influencer.content.core.domain.model.ContentDraft;
@@ -11,7 +10,6 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.io.ByteArrayInputStream;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -21,10 +19,9 @@ import static org.mockito.Mockito.*;
 
 class TikTokMediaControllerTest {
     private final ManageDraftUseCase drafts = mock(ManageDraftUseCase.class);
-    private final FileStoragePort storage = mock(FileStoragePort.class);
     private final CampaignAgreementPort agreements = mock(CampaignAgreementPort.class);
     private final KocResolvePort kocs = mock(KocResolvePort.class);
-    private final TikTokMediaController controller = new TikTokMediaController(drafts, storage, agreements, kocs,
+    private final TikTokMediaController controller = new TikTokMediaController(drafts, agreements, kocs,
             "test-key-with-at-least-32-characters", "https://ko-sync.io.vn/content/api/v1/tiktok-media/");
     private final UUID user = UUID.randomUUID();
     private final UUID id = UUID.randomUUID();
@@ -32,7 +29,7 @@ class TikTokMediaControllerTest {
             .issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(60)).build();
 
     @Test
-    void approvedFileCanBeReadThroughSignedUrlAndRechecksOwner() throws Exception {
+    void legacyPodPathIsIgnored_onlyUploadServiceSourceIsServed_andRechecksOwner() throws Exception {
         ContentDraft draft = mock(ContentDraft.class);
         when(drafts.getById(null, user, true, id)).thenReturn(draft);
         when(draft.getId()).thenReturn(id);
@@ -42,13 +39,16 @@ class TikTokMediaControllerTest {
         when(draft.getCampaignId()).thenReturn(campaign);
         when(kocs.resolveKocId(user)).thenReturn(koc);
         when(agreements.existsJoined(campaign, koc)).thenReturn(true);
+        // Bản ghi cũ còn trỏ file trên pod: không đọc pod nữa, chỉ nhận nguồn Cloudinary từ preview
         when(draft.getVideoFilePath()).thenReturn("draft.mp4");
-        when(drafts.preview(draft)).thenReturn(new ManageDraftUseCase.DraftPreview("ignored", "video/mp4", "x.mp4", 3));
-        when(storage.open("draft.mp4")).thenReturn(new ByteArrayInputStream(new byte[]{1, 2, 3}));
+        when(drafts.preview(draft)).thenReturn(new ManageDraftUseCase.DraftPreview(
+                "https://evil.example/x.mp4", "video/mp4", "x.mp4", 3));
         String url = controller.create(id, jwt).getBody().get("url");
         MockHttpServletResponse response = new MockHttpServletResponse();
-        controller.download(url.substring(url.lastIndexOf('/') + 1), response);
-        assertThat(response.getContentAsByteArray()).containsExactly(1, 2, 3);
+        assertThatThrownBy(() -> controller.download(url.substring(url.lastIndexOf('/') + 1), response))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode().value()).isEqualTo(503));
+        assertThat(response.getContentAsByteArray()).isEmpty();
         assertThat(response.getHeader("Cache-Control")).contains("no-store");
         verify(drafts, times(3)).getById(null, user, true, id);
     }
@@ -60,7 +60,7 @@ class TikTokMediaControllerTest {
         when(draft.getId()).thenReturn(id);
         when(draft.getStatus()).thenReturn(DraftStatus.APPROVED);
         assertThatThrownBy(() -> controller.create(id, jwt)).isInstanceOf(ResponseStatusException.class);
-        verifyNoInteractions(storage);
+        verify(drafts, never()).preview(any());
     }
 
     @Test
@@ -71,6 +71,6 @@ class TikTokMediaControllerTest {
         assertThatThrownBy(() -> controller.create(id, jwt)).isInstanceOf(ResponseStatusException.class);
         assertThatThrownBy(() -> controller.download("bad.ticket", new MockHttpServletResponse()))
                 .isInstanceOf(ResponseStatusException.class);
-        verifyNoInteractions(storage);
+        verify(drafts, never()).preview(any());
     }
 }

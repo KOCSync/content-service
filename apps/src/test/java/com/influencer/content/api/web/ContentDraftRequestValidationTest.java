@@ -3,7 +3,6 @@ package com.influencer.content.api.web;
 import com.influencer.content.api.security.SecurityConfig;
 import com.influencer.content.api.security.WebSecurityProperties;
 import com.influencer.content.core.application.port.in.ManageDraftUseCase;
-import com.influencer.content.core.application.port.out.FileStoragePort;
 import com.influencer.content.core.domain.exception.BadRequestException;
 import com.influencer.content.core.domain.exception.ConflictException;
 import com.influencer.content.core.domain.exception.DraftNotFoundException;
@@ -66,27 +65,14 @@ class ContentDraftRequestValidationTest {
     @MockitoBean
     private ManageDraftUseCase useCase;
 
-    @MockitoBean
-    private FileStoragePort fileStorage;
-
     private final ContentDraft draft = ContentDraft.create(CAMPAIGN, null, BIZ, KOC, 1, "https://cdn.example.com/d.mp4", NOW);
 
     @BeforeEach
     void stub() {
-        when(useCase.submit(any(), any())).thenReturn(draft);
         when(useCase.submitFromUpload(any(), any())).thenReturn(draft);
         when(useCase.resubmit(any(), any(), any())).thenReturn(draft);
-        when(useCase.uploadVideo(any(), any(), any(), any(), any())).thenReturn(draft);
-        when(useCase.completeVideoUpload(any(), any(), any())).thenReturn(draft);
-        when(useCase.deleteVideo(any(), any())).thenReturn(draft);
         when(useCase.getById(any(), any(), anyBoolean(), any())).thenReturn(draft);
         when(useCase.list(any(), any(), anyBoolean(), any())).thenReturn(List.of(draft));
-        when(useCase.presignVideoUploadUrl(any(), any(), anyString())).thenReturn(
-                new ManageDraftUseCase.VideoUploadUrlToken("https://storage/put", "drafts/x.mp4", "video/mp4", 200, 900));
-    }
-
-    private static MockMultipartFile mp4() {
-        return new MockMultipartFile("file", "d.mp4", "video/mp4", new byte[]{0, 0, 0, 0x18, 'f', 't', 'y', 'p'});
     }
 
     // ---------- POST /from-upload ----------
@@ -156,55 +142,6 @@ class ContentDraftRequestValidationTest {
                 .andExpectAll(RequestFixtures.domainBadRequest());
     }
 
-    // ---------- POST multipart ----------
-
-    @Test
-    void submitMultipart_hopLe_tra201() throws Exception {
-        mvc.perform(multipart(URL).file(mp4()).param("campaignId", CAMPAIGN.toString()).with(TestTokens.koc()))
-                .andExpect(status().isCreated());
-        verify(useCase).submit(eq(TestTokens.USER_ID), argThat(c -> c.campaignId().equals(CAMPAIGN)
-                && c.taskId() == null && "d.mp4".equals(c.filename()) && "video/mp4".equals(c.contentType())));
-    }
-
-    @Test
-    void submitMultipart_thieuCampaignId_tra400() throws Exception {
-        mvc.perform(multipart(URL).file(mp4()).with(TestTokens.koc())).andExpectAll(RequestFixtures.malformed());
-        verify(useCase, never()).submit(any(), any());
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"abc", "123", ""})
-    void submitMultipart_campaignIdSai_tra400(String v) throws Exception {
-        mvc.perform(multipart(URL).file(mp4()).param("campaignId", v).with(TestTokens.koc()))
-                .andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void submitMultipart_taskIdSai_tra400() throws Exception {
-        mvc.perform(multipart(URL).file(mp4()).param("campaignId", CAMPAIGN.toString()).param("taskId", "x")
-                .with(TestTokens.koc())).andExpectAll(RequestFixtures.malformed());
-    }
-
-    @Test
-    void submitMultipart_thieuFile_tra400() throws Exception {
-        mvc.perform(multipart(URL).param("campaignId", CAMPAIGN.toString()).with(TestTokens.koc()))
-                .andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void submitMultipart_fileSaiLoai_useCaseTuChoi_tra400() throws Exception {
-        when(useCase.submit(any(), any())).thenThrow(new BadRequestException("định dạng không hỗ trợ"));
-        mvc.perform(multipart(URL).file(new MockMultipartFile("file", "a.exe", "application/octet-stream", new byte[]{1}))
-                        .param("campaignId", CAMPAIGN.toString()).with(TestTokens.koc()))
-                .andExpectAll(RequestFixtures.domainBadRequest());
-    }
-
-    @Test
-    void submitMultipart_business_tra403() throws Exception {
-        mvc.perform(multipart(URL).file(mp4()).param("campaignId", CAMPAIGN.toString()).with(TestTokens.business(BIZ)))
-                .andExpectAll(RequestFixtures.forbidden());
-    }
-
     // ---------- POST /{id}/resubmit ----------
 
     @Test
@@ -252,134 +189,6 @@ class ContentDraftRequestValidationTest {
     void resubmit_business_tra403() throws Exception {
         mvc.perform(json(post(URL + "/" + ID + "/resubmit"), "{\"mediaUrl\":\"x\"}").with(TestTokens.business(BIZ)))
                 .andExpectAll(RequestFixtures.forbidden());
-    }
-
-    // ---------- POST /{id}/video (multipart) ----------
-
-    @Test
-    void uploadVideo_hopLe_tra200() throws Exception {
-        mvc.perform(multipart(URL + "/" + ID + "/video").file(mp4()).with(TestTokens.koc())).andExpect(status().isOk());
-        verify(useCase).uploadVideo(eq(TestTokens.USER_ID), eq(ID), eq("d.mp4"), eq("video/mp4"), any());
-    }
-
-    @Test
-    void uploadVideo_thieuFile_tra400() throws Exception {
-        mvc.perform(multipart(URL + "/" + ID + "/video").with(TestTokens.koc())).andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void uploadVideo_idSai_tra400_business_tra403() throws Exception {
-        mvc.perform(multipart(URL + "/abc/video").file(mp4()).with(TestTokens.koc())).andExpectAll(RequestFixtures.malformed());
-        mvc.perform(multipart(URL + "/" + ID + "/video").file(mp4()).with(TestTokens.business(BIZ)))
-                .andExpectAll(RequestFixtures.forbidden());
-    }
-
-    @Test
-    void uploadVideo_quaLon_useCaseTuChoi_tra400() throws Exception {
-        when(useCase.uploadVideo(any(), any(), any(), any(), any())).thenThrow(new BadRequestException("> 200MB"));
-        mvc.perform(multipart(URL + "/" + ID + "/video").file(mp4()).with(TestTokens.koc()))
-                .andExpectAll(RequestFixtures.domainBadRequest());
-    }
-
-    // ---------- POST /{id}/video/upload-url ----------
-
-    @Test
-    void uploadUrl_khongBody_macDinhVideoMp4() throws Exception {
-        mvc.perform(post(URL + "/" + ID + "/video/upload-url").with(TestTokens.koc()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.uploadUrl").value("https://storage/put"))
-                .andExpect(jsonPath("$.objectPath").value("drafts/x.mp4"));
-        verify(useCase).presignVideoUploadUrl(TestTokens.USER_ID, ID, "video.mp4");
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"{}", "{\"filename\":null}", "{\"filename\":\"\"}", "{\"filename\":\"  \"}"})
-    void uploadUrl_filenameRong_macDinhVideoMp4(String raw) throws Exception {
-        mvc.perform(json(post(URL + "/" + ID + "/video/upload-url"), raw).with(TestTokens.koc())).andExpect(status().isOk());
-        verify(useCase).presignVideoUploadUrl(TestTokens.USER_ID, ID, "video.mp4");
-    }
-
-    @Test
-    void uploadUrl_coFilename_truyenXuong() throws Exception {
-        mvc.perform(json(post(URL + "/" + ID + "/video/upload-url"), "{\"filename\":\"clip.mp4\"}").with(TestTokens.koc()))
-                .andExpect(status().isOk());
-        verify(useCase).presignVideoUploadUrl(TestTokens.USER_ID, ID, "clip.mp4");
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"{\"filename\":", "{\"filename\":{}}"})
-    void uploadUrl_jsonHong_tra400(String raw) throws Exception {
-        mvc.perform(json(post(URL + "/" + ID + "/video/upload-url"), raw).with(TestTokens.koc()))
-                .andExpectAll(RequestFixtures.malformed());
-    }
-
-    @Test
-    void uploadUrl_tenFileSaiDuoi_useCaseTuChoi_tra400() throws Exception {
-        when(useCase.presignVideoUploadUrl(any(), any(), anyString())).thenThrow(new BadRequestException("chỉ .mp4"));
-        mvc.perform(json(post(URL + "/" + ID + "/video/upload-url"), "{\"filename\":\"a.exe\"}").with(TestTokens.koc()))
-                .andExpectAll(RequestFixtures.domainBadRequest());
-    }
-
-    @Test
-    void uploadUrl_idSai_tra400_business_tra403() throws Exception {
-        mvc.perform(post(URL + "/abc/video/upload-url").with(TestTokens.koc())).andExpectAll(RequestFixtures.malformed());
-        mvc.perform(post(URL + "/" + ID + "/video/upload-url").with(TestTokens.business(BIZ)))
-                .andExpectAll(RequestFixtures.forbidden());
-    }
-
-    // ---------- POST /{id}/video/complete ----------
-
-    @Test
-    void complete_hopLe_tra200() throws Exception {
-        mvc.perform(json(post(URL + "/" + ID + "/video/complete"), "{\"objectPath\":\"drafts/x.mp4\"}").with(TestTokens.koc()))
-                .andExpect(status().isOk());
-        verify(useCase).completeVideoUpload(TestTokens.USER_ID, ID, "drafts/x.mp4");
-    }
-
-    @Test
-    void complete_khongBody_tra400Req003() throws Exception {
-        mvc.perform(post(URL + "/" + ID + "/video/complete").with(TestTokens.koc()))
-                .andExpectAll(RequestFixtures.domainBadRequest());
-        verify(useCase, never()).completeVideoUpload(any(), any(), any());
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"{}", "{\"objectPath\":null}", "{\"objectPath\":\"\"}", "{\"objectPath\":\"   \"}"})
-    void complete_thieuObjectPath_tra400Req003(String raw) throws Exception {
-        mvc.perform(json(post(URL + "/" + ID + "/video/complete"), raw).with(TestTokens.koc()))
-                .andExpectAll(RequestFixtures.domainBadRequest())
-                .andExpect(jsonPath("$.message").value("objectPath bắt buộc"));
-    }
-
-    @Test
-    void complete_jsonHong_tra400() throws Exception {
-        mvc.perform(json(post(URL + "/" + ID + "/video/complete"), "{\"objectPath\":").with(TestTokens.koc()))
-                .andExpectAll(RequestFixtures.malformed());
-    }
-
-    @Test
-    void complete_objectKhongHopLe_tra400_business_tra403() throws Exception {
-        when(useCase.completeVideoUpload(any(), any(), any())).thenThrow(new BadRequestException("MIME sai"));
-        mvc.perform(json(post(URL + "/" + ID + "/video/complete"), "{\"objectPath\":\"../etc\"}").with(TestTokens.koc()))
-                .andExpectAll(RequestFixtures.domainBadRequest());
-        mvc.perform(json(post(URL + "/" + ID + "/video/complete"), "{\"objectPath\":\"x\"}").with(TestTokens.business(BIZ)))
-                .andExpectAll(RequestFixtures.forbidden());
-    }
-
-    // ---------- DELETE /{id}/video ----------
-
-    @Test
-    void deleteVideo_hopLe_tra200() throws Exception {
-        mvc.perform(delete(URL + "/" + ID + "/video").with(TestTokens.koc())).andExpect(status().isOk());
-        verify(useCase).deleteVideo(TestTokens.USER_ID, ID);
-    }
-
-    @Test
-    void deleteVideo_idSai_daApproved_business() throws Exception {
-        mvc.perform(delete(URL + "/abc/video").with(TestTokens.koc())).andExpectAll(RequestFixtures.malformed());
-        mvc.perform(delete(URL + "/" + ID + "/video").with(TestTokens.business(BIZ))).andExpectAll(RequestFixtures.forbidden());
-        when(useCase.deleteVideo(any(), any())).thenThrow(new ConflictException("đã APPROVED"));
-        mvc.perform(delete(URL + "/" + ID + "/video").with(TestTokens.koc())).andExpectAll(RequestFixtures.conflict());
     }
 
     // ---------- GET list / mine / {id} ----------

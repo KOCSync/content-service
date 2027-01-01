@@ -7,9 +7,7 @@ spring:
 
   servlet:
     multipart:
-      # Legacy multipart upload (PATH presigned PUT không đi qua đây).
-      # Nâng theo spec video ≤200MB (trước đây 5MB gây 413 cho video lớn);
-      # khuyến nghị client dùng POST /{draftId}/video/upload-url + complete.
+      # Chỉ còn import file đơn hàng (CampaignAttributionController). Video/ảnh draft đi qua upload-service (Cloudinary).
       max-file-size: 210MB
       max-request-size: 215MB
 
@@ -84,15 +82,12 @@ app:
   # A5 — scheduler chot BREACHED cho obligation OPEN qua deadline (mac dinh 6h/lan).
   sample-shipment:
     check-cron: ${SAMPLE_SHIPMENT_CHECK_CRON:0 0 */6 * * *}
-  # Retention video draft (GDPR): xoá video draft APPROVED sau N ngày, chạy 3h sáng.
+  # Retention video draft (GDPR): số ngày để tính hạn xoá video (video_delete_after).
   draft-video:
     inactivity-days: ${DRAFT_VIDEO_INACTIVITY_DAYS:90}
     published-days: ${DRAFT_VIDEO_PUBLISHED_DAYS:30}
     terminal-campaign-days: ${DRAFT_VIDEO_TERMINAL_CAMPAIGN_DAYS:30}
     deleted-koc-days: ${DRAFT_VIDEO_DELETED_KOC_DAYS:30}
-    batch-size: ${DRAFT_VIDEO_BATCH_SIZE:500}
-    enforcement-enabled: ${RETENTION_ENFORCEMENT_ENABLED:false}
-    cleanup-cron: ${DRAFT_VIDEO_CLEANUP_CRON:0 0 3 * * *}
   post-verification:
     batch-size: ${POST_VERIFICATION_BATCH_SIZE:500}
     rate-limit-per-second: ${POST_VERIFICATION_RATE_LIMIT_PER_SECOND:10}
@@ -141,16 +136,6 @@ app:
     host: ${CLAMAV_HOST:localhost}
     port: ${CLAMAV_PORT:3310}
     timeout-ms: ${CLAMAV_TIMEOUT_MS:10000}
-  # MinIO (S3) cho draft video upload — bucket rieng draft-videos.
-  storage:
-    type: ${STORAGE_TYPE:s3}
-    base-path: ${STORAGE_BASE_PATH:/data/content-videos}
-    s3:
-      endpoint: ${S3_ENDPOINT:http://localhost:9000}
-      region: ${S3_REGION:us-east-1}
-      access-key: ${S3_ACCESS_KEY:minioadmin}
-      secret-key: ${S3_SECRET_KEY:minioadmin}
-      bucket: ${CONTENT_STORAGE_BUCKET:draft-videos}
 
 management:
   endpoints:
