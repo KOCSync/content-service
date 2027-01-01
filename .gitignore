@@ -1,7 +1,7 @@
-build/
-*.jar
-!gradle/wrapper/gradle-wrapper.jar
 .gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+.idea/
+*.iml
+out/
 .env
-.env.local
-*.env.local
