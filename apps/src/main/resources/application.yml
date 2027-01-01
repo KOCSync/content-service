@@ -63,6 +63,9 @@ app:
     publish-delay-ms: ${FILE_REPLACED_OUTBOX_PUBLISH_DELAY_MS:2000}
   campaign:
     base-url: ${CAMPAIGN_BASE_URL:http://localhost:8080}
+    # Secret CUA campaign-service — CampaignTaskKpiAdapter gui khi bao KPI nhiem vu
+    # (PUT /api/v1/internal/tasks/{id}/kpi-result). TRONG = job bao KPI tu bo qua.
+    internal-secret: ${CAMPAIGN_INTERNAL_SECRET:${CONTENT_INTERNAL_SECRET:}} # mọi *_INTERNAL_SECRET cùng 1 giá trị (create-service-secrets.sh)
   webhook:
     master-key: ${CONTENT_WEBHOOK_MASTER_KEY:}
   security:
@@ -97,6 +100,10 @@ app:
     anomaly-min-age-days: ${POST_ANOMALY_MIN_AGE_DAYS:7}
   kpi:
     cron: ${KPI_CRON:0 30 2 * * *}
+  # KPI nhiem vu (luot xem/like) chot tai moc dang + 7 ngay -> campaign-service. Sau snapshot 02:00, KPI 02:30.
+  task-kpi:
+    enabled: ${TASK_KPI_REPORT_ENABLED:true}
+    cron: ${TASK_KPI_REPORT_CRON:0 45 2 * * *}
   # AI cham diem KOC (VPS rieng). base-url TRONG = tat. Da cau hinh thi api-key bat buoc (>= 32 ky tu).
   # 04:00 day daily snapshot + caption + don theo ma sang AI (sau reverify 02:00, KPI 02:30).
   ai:

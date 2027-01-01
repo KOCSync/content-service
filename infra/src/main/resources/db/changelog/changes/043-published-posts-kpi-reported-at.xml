@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="043-published-posts-kpi-reported-at" author="content-service">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="published_posts" columnName="kpi_reported_at"/></not>
+        </preConditions>
+        <comment>Mốc job đo KPI nhiệm vụ (đăng + 7 ngày) đã báo số liệu bài này sang campaign-service.
+            NULL hoặc cũ hơn published_at (bài đăng lại) = chưa báo. timestamp không múi giờ = UTC như published_at.</comment>
+
+        <sql>
+            ALTER TABLE published_posts ADD COLUMN kpi_reported_at timestamp without time zone;
+        </sql>
+
+        <rollback>
+            <sql>
+                ALTER TABLE published_posts DROP COLUMN kpi_reported_at;
+            </sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>
