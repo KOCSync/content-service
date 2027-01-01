@@ -22,7 +22,6 @@ import com.influencer.content.core.domain.exception.OperationNotPermittedExcepti
 import com.influencer.content.core.domain.model.ContentDraft;
 import com.influencer.content.core.domain.model.DraftStatus;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -307,7 +306,6 @@ class DraftPublishingRequestValidationTest {
         mvc.perform(json(post(D + ID + "/tiktok-post"), tiktokBody("")).with(TestTokens.koc())).andExpectAll(RequestFixtures.forbidden());
     }
 
-    @Disabled("BUG: durationSeconds âm/0 không được validate ở controller lẫn TikTokDirectPostService — chuyển thẳng sang TikTok; mong đợi 400")
     @ParameterizedTest
     @ValueSource(ints = {-1, 0})
     void tiktokStart_durationKhongDuong_tra400(int duration) throws Exception {
@@ -428,7 +426,6 @@ class DraftPublishingRequestValidationTest {
         mvc.perform(post(D + ID + "/tiktok-media-ticket").with(TestTokens.koc())).andExpectAll(RequestFixtures.notFound());
     }
 
-    @Disabled("BUG: ResponseStatusException (409 'Draft is not approved') bị @ExceptionHandler(Throwable) nuốt → 500")
     @Test
     void mediaTicket_draftChuaDuyet_tra409() throws Exception {
         ContentDraft notApproved = mock(ContentDraft.class);
@@ -437,7 +434,6 @@ class DraftPublishingRequestValidationTest {
         mvc.perform(post(D + ID + "/tiktok-media-ticket").with(TestTokens.koc())).andExpect(status().isConflict());
     }
 
-    @Disabled("BUG: ticket sai/giả mạo → ResponseStatusException(404) bị handler Throwable đổi thành 500; mong đợi 404")
     @ParameterizedTest
     @ValueSource(strings = {"abc", "a.b.c.d", "00000000-0000-0000-0000-0000000000e1.x.1.sig"})
     void mediaDownload_ticketSai_tra404(String ticket) throws Exception {

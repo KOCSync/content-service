@@ -46,7 +46,7 @@ public class InternalPostController {
     @GetMapping("/pending-final-verify")
     public ResponseEntity<Map<String, Boolean>> hasPendingFinalVerify(
             @RequestParam("kocId") UUID kocId,
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String secret) {
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String secret) {
         if (!verifySecret(secret)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("hasPending", false));
         }
@@ -60,7 +60,7 @@ public class InternalPostController {
     public ResponseEntity<Map<String, Object>> payoutEligibility(
             @RequestParam("campaignId") UUID campaignId,
             @RequestParam("kocId") UUID kocId,
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String secret) {
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String secret) {
         if (!verifySecret(secret)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body(Map.of("eligible", false, "reason", "FORBIDDEN"));

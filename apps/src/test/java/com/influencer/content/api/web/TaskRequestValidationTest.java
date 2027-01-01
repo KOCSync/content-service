@@ -7,7 +7,6 @@ import com.influencer.content.core.application.port.out.DraftRepositoryPort;
 import com.influencer.content.core.application.port.out.KocResolvePort;
 import com.influencer.content.core.domain.model.ContentDraft;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -86,8 +85,6 @@ class TaskRequestValidationTest {
         verify(query, never()).listForKoc(any(), any(), anyInt(), anyInt());
     }
 
-    @Disabled("BUG: page/size âm hoặc size=0 không validate ở controller — TaskViewService.subList(page*size) "
-            + "ném IndexOutOfBounds → 500 (page=-1) hoặc trả trang rỗng vô nghĩa (size=0); mong đợi 400")
     @ParameterizedTest
     @CsvSource({"-1,20", "0,-1", "0,0", "-5,-5"})
     void mine_pageSizeAmHoac0_tra400(int page, int size) throws Exception {
@@ -95,7 +92,6 @@ class TaskRequestValidationTest {
                 .andExpect(status().isBadRequest());
     }
 
-    @Disabled("BUG: size không có trần — size=1000000 vẫn chuyển xuống query; page*size có thể tràn int; mong đợi 400 (hoặc clamp)")
     @ParameterizedTest
     @CsvSource({"0,1000000", "2147483647,2"})
     void mine_sizeQuaLonHoacTran_tra400(int page, int size) throws Exception {

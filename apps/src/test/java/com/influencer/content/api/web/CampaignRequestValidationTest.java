@@ -14,7 +14,6 @@ import com.influencer.content.core.domain.model.CampaignKpiSnapshot;
 import com.influencer.content.core.domain.model.KocAgreement;
 import com.influencer.content.core.domain.model.KocCampaignTerm;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -160,8 +159,6 @@ class CampaignRequestValidationTest {
                 .with(TestTokens.business(BIZ))).andExpect(status().isCreated());
     }
 
-    @Disabled("BUG: CreateTermRequest không giới hạn trên requiredPosts/campaignDurationDays (shipment giới hạn 100/365) "
-            + "— 1000000 bài / 100000 ngày vẫn 201")
     @ParameterizedTest
     @ValueSource(strings = {
             "{\"termsVersion\":\"v1\",\"requiredPosts\":1000000,\"campaignDurationDays\":7}",
@@ -171,7 +168,6 @@ class CampaignRequestValidationTest {
                 .andExpect(status().isBadRequest());
     }
 
-    @Disabled("BUG: termsVersion không giới hạn độ dài (@Size) — 10000 ký tự vẫn 201")
     @Test
     void terms_versionQuaDai_tra400() throws Exception {
         mvc.perform(json(post(C + CAMPAIGN + "/terms"), termBody("\"" + "v".repeat(10_000) + "\"", "1", "7"))
@@ -315,14 +311,12 @@ class CampaignRequestValidationTest {
                 .andExpect(jsonPath("$.message").value("CSV tối đa 5 MB"));
     }
 
-    @Disabled("BUG: thiếu part 'file' → MissingServletRequestPartException → 500; mong đợi 400")
     @Test
     void importCsv_thieuFile_tra400() throws Exception {
         mvc.perform(multipart(C + CAMPAIGN + "/orders/import").param("x", "1").with(TestTokens.business(BIZ)))
                 .andExpect(status().isBadRequest());
     }
 
-    @Disabled("BUG: gửi JSON thay vì multipart → HttpMediaTypeNotSupportedException → 500; mong đợi 415")
     @Test
     void importCsv_contentTypeJson_tra415() throws Exception {
         mvc.perform(json(post(C + CAMPAIGN + "/orders/import"), "{}").with(TestTokens.business(BIZ)))

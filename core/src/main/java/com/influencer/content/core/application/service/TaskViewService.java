@@ -49,8 +49,10 @@ public class TaskViewService implements GetTaskViewQuery {
         }
         List<TaskView> allViews = buildViews(source);
         int total = allViews.size();
-        int from = Math.min(page * size, total);
-        int to = Math.min((page + 1) * size, total);
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.max(size, 0);
+        int from = (int) Math.min((long) safePage * safeSize, total);
+        int to = (int) Math.min(((long) safePage + 1) * safeSize, total);
         return new TaskPage(allViews.subList(from, to), page, size, total);
     }
 

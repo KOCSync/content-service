@@ -16,7 +16,6 @@ import com.influencer.content.core.domain.model.PlatformType;
 import com.influencer.content.core.domain.model.PostStatus;
 import com.influencer.content.core.domain.model.PublishedPost;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -134,7 +133,6 @@ class PublicAndInternalRequestValidationTest {
         verify(posts, never()).findByKocId(any());
     }
 
-    @Disabled("BUG: thiếu header Authorization → MissingRequestHeaderException rơi vào handler Throwable → 500; mong đợi 401/403")
     @Test
     void pending_thieuSecret_tra403() throws Exception {
         mvc.perform(get(PENDING).param("kocId", KOC.toString())).andExpect(status().isForbidden());
@@ -206,7 +204,6 @@ class PublicAndInternalRequestValidationTest {
         verify(postUseCase, never()).verifyForPayout(any(), any());
     }
 
-    @Disabled("BUG: thiếu header Authorization → 500 (MissingRequestHeaderException không được map); mong đợi 401/403")
     @Test
     void payout_thieuSecret_tra403() throws Exception {
         mvc.perform(get(PAYOUT).param("campaignId", CAMPAIGN.toString()).param("kocId", KOC.toString()))
@@ -233,7 +230,6 @@ class PublicAndInternalRequestValidationTest {
         verify(drafts, never()).forceDeleteVideo(any());
     }
 
-    @Disabled("BUG: thiếu header Authorization → 500; mong đợi 401/403")
     @Test
     void forceDelete_thieuSecret_tra403() throws Exception {
         mvc.perform(delete(FORCE + ID + "/video")).andExpect(status().isForbidden());
@@ -347,7 +343,6 @@ class PublicAndInternalRequestValidationTest {
         verify(attribution, never()).importWebhook(any(), any(), any(), any());
     }
 
-    @Disabled("BUG: X-Business-Id rỗng → MissingRequestHeaderException (missing after conversion) → 500; mong đợi 400")
     @Test
     void webhook_businessIdRong_tra400() throws Exception {
         mvc.perform(post(HOOK).contentType(MediaType.APPLICATION_JSON).content(HOOK_BODY)
@@ -355,7 +350,6 @@ class PublicAndInternalRequestValidationTest {
                 .andExpect(status().isBadRequest());
     }
 
-    @Disabled("BUG: thiếu header X-Business-Id / X-Timestamp / X-Signature → MissingRequestHeaderException → 500; mong đợi 400/401")
     @ParameterizedTest
     @ValueSource(strings = {"X-Business-Id", "X-Timestamp", "X-Signature"})
     void webhook_thieuHeader_tra400(String missing) throws Exception {
@@ -373,7 +367,6 @@ class PublicAndInternalRequestValidationTest {
                 .andExpectAll(RequestFixtures.malformed());
     }
 
-    @Disabled("BUG: Content-Type text/plain cho webhook (consumes=application/json) → HttpMediaTypeNotSupportedException → 500; mong đợi 415")
     @Test
     void webhook_contentTypeSai_tra415() throws Exception {
         mvc.perform(post(HOOK).contentType(MediaType.TEXT_PLAIN).content(HOOK_BODY)
