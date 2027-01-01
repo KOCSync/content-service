@@ -104,6 +104,22 @@ class KpiServiceTest {
         assertThat(result.getRoi()).isEqualByComparingTo("3.0000"); // (100-25)/25
     }
 
+    @Test
+    void refreshKpi_dungSnapshotMoiNhat() {
+        kpiRepo.lastRefreshReturn = Instant.now().minus(java.time.Duration.ofHours(2));
+        PublishedPost verified = givenPost(POST1, PostStatus.VERIFIED, KOC);
+        postRepo.posts.add(verified);
+        // Repository trả checkedAt giảm dần: mới nhất đứng đầu.
+        perfRepo.snaps.put(verified.getId(), List.of(
+                PostPerformanceSnapshot.create(verified.getId(), KOC, CAMP, 5000, 100, 0, 0, true, NOW),
+                PostPerformanceSnapshot.create(verified.getId(), KOC, CAMP, 1000, 50, 10, 5, true,
+                        NOW.minus(java.time.Duration.ofDays(1)))));
+        clickRepo.campaignClicks = 0L;
+        finance.returned = new CampaignFinancePort.FinanceSummary(BigDecimal.ZERO, BigDecimal.ZERO);
+
+        assertThat(service().refreshKpi(BIZ, CAMP).getTotalViews()).isEqualTo(5000);
+    }
+
     private static PublishedPost givenPost(UUID id, PostStatus status, UUID kocId) {
         PublishedPost post = PublishedPost.create(id, CAMP, BIZ, kocId,
                 com.influencer.content.core.domain.model.PlatformType.TIKTOK, null, NOW);
