@@ -50,6 +50,14 @@ public interface DraftRepositoryPort {
         return false;
     }
 
+    /**
+     * Job lưu trữ: bản nháp còn tệp trên upload-service (chưa xoá), {@code video_delete_after <= now},
+     * không có legal hold còn hiệu lực; keyset theo id (sau {@code lastId}), tối đa {@code limit}.
+     */
+    default List<ContentDraft> findDueVideos(java.time.Instant now, UUID lastId, int limit) {
+        return List.of();
+    }
+
     default List<ContentDraft> findVideosByCampaignId(UUID campaignId) {
         return List.of();
     }

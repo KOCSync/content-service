@@ -85,3 +85,5 @@ databaseChangeLog:
       file: db/changelog/changes/042-engagement-rule-audits.xml
   - include:
       file: db/changelog/changes/043-published-posts-kpi-reported-at.xml
+  - include:
+      file: db/changelog/changes/044-content-drafts-video-deleted-at.xml

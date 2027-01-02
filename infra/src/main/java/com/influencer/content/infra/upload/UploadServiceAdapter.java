@@ -116,6 +116,25 @@ public class UploadServiceAdapter implements FileUploadServicePort {
         }
     }
 
+    /** DELETE /api/v1/internal/files/{fileId}: upload-service chuyển DELETED + Cloudinary destroy (idempotent). */
+    @Override
+    public void deleteDraftFile(UUID fileId) {
+        try {
+            restClient.delete()
+                    .uri("/api/v1/internal/files/{fileId}", fileId)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientResponseException ex) {
+            if (ex.getStatusCode().value() == 404) {
+                return;   // tệp không còn trên upload-service: coi như đã xoá
+            }
+            throw new VerificationTemporarilyUnavailableException(
+                    "upload-service lỗi khi xoá tệp (HTTP " + ex.getStatusCode().value() + ")", ex);
+        } catch (RestClientException ex) {
+            throw new VerificationTemporarilyUnavailableException("Không kết nối được upload-service để xoá tệp", ex);
+        }
+    }
+
     private record AttachDraft(UUID ownerUserId, String purpose, String entityType, UUID entityId,
                                UUID campaignId, UUID taskId) {
     }

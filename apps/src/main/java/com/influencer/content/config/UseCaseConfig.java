@@ -170,6 +170,18 @@ public class UseCaseConfig {
     }
 
     @Bean
+    com.influencer.content.core.application.port.in.CleanupDraftVideosUseCase cleanupDraftVideosUseCase(
+            DraftRepositoryPort drafts,
+            com.influencer.content.core.application.port.out.PostRepositoryPort posts,
+            com.influencer.content.core.application.port.out.FileUploadServicePort uploads,
+            com.influencer.content.core.application.port.out.CampaignInternalStatusPort campaigns,
+            com.influencer.content.core.application.port.out.DisputeStatusPort disputes,
+            ContentAuditLogPort auditLog) {
+        return new com.influencer.content.core.application.service.DraftVideoCleanupService(
+                drafts, posts, uploads, campaigns, disputes, auditLog);
+    }
+
+    @Bean
     ManageDraftVideoRetentionUseCase manageDraftVideoRetentionUseCase(
             DraftRepositoryPort drafts, ContentAuditLogPort auditLog, java.time.Clock clock,
             @Value("${app.draft-video.terminal-campaign-days:30}") long terminalDays,

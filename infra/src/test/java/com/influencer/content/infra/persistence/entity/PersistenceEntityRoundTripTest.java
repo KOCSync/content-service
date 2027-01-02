@@ -43,4 +43,22 @@ class PersistenceEntityRoundTripTest {
         assertThat(restored.getVersion()).isEqualTo(5);
         assertThat(restored.hasVideo()).isFalse();
     }
+
+    @Test
+    void contentDraft_videoDeletedAt_roundTripsAndApplyNeverClearsIt() {
+        ContentDraft draft = ContentDraft.create(UUID.randomUUID(), UUID.randomUUID(),
+                UUID.randomUUID(), UUID.randomUUID(), 1, "https://cdn.example.com/a.mp4", NOW);
+        assertThat(ContentDraftEntity.from(draft).toDomain().isVideoDeleted()).isFalse();
+
+        draft.markVideoDeleted(NOW.plusSeconds(5));
+        draft.markVideoDeleted(NOW.plusSeconds(99));   // idempotent: giữ mốc đầu
+        ContentDraftEntity entity = ContentDraftEntity.from(draft);
+        assertThat(entity.toDomain().getVideoDeletedAt()).isEqualTo(NOW.plusSeconds(5));
+
+        // bản domain cũ (chưa biết đã xoá) lưu đè không được mở lại tệp
+        ContentDraft stale = ContentDraft.create(draft.getCampaignId(), null, null, draft.getKocId(), 1,
+                "https://cdn.example.com/a.mp4", NOW);
+        entity.apply(stale);
+        assertThat(entity.toDomain().getVideoDeletedAt()).isEqualTo(NOW.plusSeconds(5));
+    }
 }

@@ -79,6 +79,9 @@ public class ContentDraftEntity {
     @Column(name = "video_legal_hold_reason", length = 1000)
     private String videoLegalHoldReason;
 
+    @Column(name = "video_deleted_at")
+    private LocalDateTime videoDeletedAt;
+
     protected ContentDraftEntity() {
     }
 
@@ -102,6 +105,7 @@ public class ContentDraftEntity {
         entity.videoRetentionReason = draft.getVideoRetentionReason();
         entity.videoLegalHoldUntil = toLocal(draft.getVideoLegalHoldUntil());
         entity.videoLegalHoldReason = draft.getVideoLegalHoldReason();
+        entity.videoDeletedAt = toLocal(draft.getVideoDeletedAt());
         return entity;
     }
 
@@ -119,6 +123,9 @@ public class ContentDraftEntity {
         this.videoRetentionReason = draft.getVideoRetentionReason();
         this.videoLegalHoldUntil = toLocal(draft.getVideoLegalHoldUntil());
         this.videoLegalHoldReason = draft.getVideoLegalHoldReason();
+        if (draft.getVideoDeletedAt() != null) {
+            this.videoDeletedAt = toLocal(draft.getVideoDeletedAt());   // job lưu trữ đã xoá tệp, không mở lại
+        }
     }
 
     public ContentDraft toDomain() {
@@ -129,6 +136,9 @@ public class ContentDraftEntity {
                 toInstant(videoLegalHoldUntil), videoLegalHoldReason);
         if (uploadFileId != null) {
             draft.referenceUpload(uploadFileId);
+        }
+        if (videoDeletedAt != null) {
+            draft.markVideoDeleted(toInstant(videoDeletedAt));
         }
         return draft;
     }
