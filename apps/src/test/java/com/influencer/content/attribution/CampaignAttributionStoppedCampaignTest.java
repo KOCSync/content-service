@@ -136,6 +136,30 @@ class CampaignAttributionStoppedCampaignTest {
     }
 
     @Test
+    void webhook_campaignIdKhongTonTai_400() throws Exception {
+        NotFoundStatuses notFound = new NotFoundStatuses();
+        CampaignAttributionService svc = new CampaignAttributionService(orders, coupons, costs, webhooks, snapshots,
+                log -> { }, new ObjectMapper().findAndRegisterModules(), Clock.fixed(NOW, ZoneOffset.UTC),
+                "test-master-key-only-for-unit-test", new CampaignOpenGuard(id -> "ACTIVE"), notFound);
+        String[] signed = signedWebhook(svc, CAMPAIGN_BODY);
+        assertThatThrownBy(() -> svc.importWebhook(BUSINESS, signed[0], signed[1], CAMPAIGN_BODY))
+                .isInstanceOf(com.influencer.content.core.domain.exception.BadRequestException.class)
+                .hasMessage("campaign_id không tồn tại");
+        verify(orders, never()).saveAndFlush(any());
+    }
+
+    /** campaign-service trả lời rõ "không có campaign này". */
+    private static final class NotFoundStatuses
+            implements com.influencer.content.core.application.port.out.CampaignInternalStatusPort {
+        @Override public String requireStatus(UUID campaignId) {
+            throw new AssertionError("webhook phải dùng findStatus");
+        }
+        @Override public Optional<String> findStatus(UUID campaignId) {
+            return Optional.empty();
+        }
+    }
+
+    @Test
     void webhook_bodyNull_400() throws Exception {
         CampaignAttributionService svc = service("ACTIVE");
         byte[] body = "null".getBytes(StandardCharsets.UTF_8);

@@ -51,7 +51,10 @@ public class CampaignAttributionService implements ManageCampaignAttributionUseC
             Clock clock, @Value("${app.webhook.master-key:}") String masterKey, CampaignOpenGuard campaignGuard,
             CampaignInternalStatusPort internalStatuses) {
         this.campaignGuard=Objects.requireNonNull(campaignGuard,"campaignGuard");
-        this.webhookGuard=new CampaignOpenGuard(Objects.requireNonNull(internalStatuses,"internalStatuses")::requireStatus);
+        Objects.requireNonNull(internalStatuses,"internalStatuses");
+        // campaign_id do hệ thống bên ngoài gửi: campaign-service báo không có campaign này → 400, không phải 503.
+        this.webhookGuard=new CampaignOpenGuard(id->internalStatuses.findStatus(id)
+                .orElseThrow(()->new BadRequestException("campaign_id không tồn tại")));
         this.orders=orders; this.coupons=coupons; this.costs=costs; this.webhookConfigs=webhookConfigs;
         this.snapshots=snapshots; this.audit=audit; this.mapper=mapper; this.clock=clock; this.masterKey=masterKey;
     }
