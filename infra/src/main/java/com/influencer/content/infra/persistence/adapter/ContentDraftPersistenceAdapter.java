@@ -117,6 +117,11 @@ public class ContentDraftPersistenceAdapter implements DraftRepositoryPort {
     }
 
     @Override
+    public boolean existsByTaskId(UUID taskId) {
+        return taskId != null && jpaRepository.existsByTaskId(taskId);
+    }
+
+    @Override
     public boolean existsSubmittedByTaskId(UUID taskId) {
         return jpaRepository.existsByTaskIdAndStatus(taskId, DraftStatus.SUBMITTED);
     }
