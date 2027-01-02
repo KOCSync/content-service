@@ -221,6 +221,11 @@ public class PostService implements ManagePostUseCase {
                 captions, ComplianceFlagResolutionRepositoryPort.NO_OP);
     }
 
+    /**
+     * CHỈ DÙNG CHO TEST: không kiểm trạng thái campaign (fail-open). Bean chạy thật (UseCaseConfig)
+     * phải dùng constructor có {@link CampaignOpenGuard}.
+     */
+    @Deprecated
     public PostService(DraftRepositoryPort drafts, PostRepositoryPort posts,
                        ComplianceCheckRepositoryPort checks, KocResolvePort kocResolve,
                        EventBusPort eventBus,
