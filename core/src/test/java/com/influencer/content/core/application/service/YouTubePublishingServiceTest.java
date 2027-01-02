@@ -29,7 +29,16 @@ class YouTubePublishingServiceTest {
     private final AtomicReference<Job> stored = new AtomicReference<>();
     private final String[] campaignStatus = {"ACTIVE"};
     private final YouTubePublishingService service = new YouTubePublishingService(drafts,posts,repository,agreements,kocs,queue,google,media,
-            Clock.fixed(now,ZoneOffset.UTC),true, new CampaignOpenGuard(id -> campaignStatus[0]));
+            Clock.fixed(now,ZoneOffset.UTC),true, new CampaignOpenGuard(id -> campaignStatus[0]), this::jobCampaignStatus);
+    /** Trạng thái campaign job nền đọc qua endpoint nội bộ; jobStatusError = gọi lỗi. */
+    private String jobStatus = "ACTIVE";
+    private RuntimeException jobStatusError;
+    private int jobStatusCalls;
+    private String jobCampaignStatus(UUID campaignId) {
+        jobStatusCalls++;
+        if (jobStatusError != null) throw jobStatusError;
+        return jobStatus;
+    }
     @BeforeEach void setup() {
         when(drafts.getById(null,user,true,draftId)).thenReturn(draft);
         when(draft.getId()).thenReturn(draftId); when(draft.getKocId()).thenReturn(koc);
@@ -257,10 +266,121 @@ class YouTubePublishingServiceTest {
     }
     @Test void jobAlreadyUploadedStillRecordsTheLinkAfterCampaignStops() {
         stage("PROCESSING","session","abcdefghijk");
-        campaignStatus[0] = "CANCELLED";   // job chạy nền không kiểm trạng thái campaign
+        campaignStatus[0] = "CANCELLED";   // video đã nằm trên YouTube: job hoàn tất, không kiểm campaign
+        jobStatus = "CANCELLED";
         when(google.status(koc,account,"abcdefghijk")).thenReturn(new YouTubeGatewayPort.Video("abcdefghijk","READY","public"));
         service.runOne();
         verify(posts).confirmPublishFromJob(user,postId,new ManagePostUseCase.ConfirmPublishCommand("https://www.youtube.com/watch?v=abcdefghijk"));
         verify(posts, never()).confirmPublish(any(), any(), any());
+        assertThat(jobStatusCalls).isZero();
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"QUEUED,,CANCELLED", "QUEUED,,COMPLETED",
+            "RETRYING,,completed", "WAITING_QUOTA,,CANCELLED"})
+    void jobChuaTaiLen_campaignDong_huyKhongThuLai(String state, String session, String status) {
+        var j = stage(state, session, null);
+        clearInvocations(google, media, posts);
+        jobStatus = status;
+        assertThat(service.runOne()).isTrue();
+        verify(queue).progress(eq(j), eq("FAILED"), eq(session), eq(0L), isNull(), eq(0), eq(now),
+                eq(YouTubePublishingService.CAMPAIGN_CLOSED), eq(now));
+        verifyNoInteractions(google, media);
+        verify(posts, never()).confirmPublishFromJob(any(), any(), any());
+    }
+
+    @Test void phienTaiDo_campaignDong_probeChuaCoVideo_huyKhongGuiThemByte() {
+        var j = stage("UPLOADING", "half-session", null);
+        clearInvocations(google, media, posts);
+        jobStatus = "CANCELLED";
+        when(google.probe(koc, account, "half-session", 1024)).thenReturn(new YouTubeGatewayPort.Progress(512, null));
+        service.runOne();
+        verify(queue).progress(eq(j), eq("FAILED"), eq("half-session"), eq(0L), isNull(), eq(0), eq(now),
+                eq(YouTubePublishingService.CAMPAIGN_CLOSED), eq(now));
+        verify(google, never()).upload(any(), any(), any(), anyLong(), anyLong(), any());
+        verifyNoInteractions(media);
+    }
+
+    @Test void phienTaiDo_campaignDong_probeThayVideoDaXong_giuVideoDeXacNhan() {
+        var j = stage("UPLOADING", "half-session", null);
+        clearInvocations(google, media, posts);
+        jobStatus = "CANCELLED";
+        when(google.probe(koc, account, "half-session", 1024)).thenReturn(new YouTubeGatewayPort.Progress(1024, "abcdefghijk"));
+        service.runOne();
+        verify(queue).progress(eq(j), eq("PROCESSING"), eq("half-session"), eq(1024L), eq("abcdefghijk"), eq(0), eq(now),
+                isNull(), eq(now));
+        verify(google, never()).upload(any(), any(), any(), anyLong(), anyLong(), any());
+        verifyNoInteractions(media);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"UPSTREAM_TEMPORARY", "RATE_LIMIT", "QUOTA_UPLOAD"})
+    void phienTaiDo_campaignDong_probeLoiTam_henLaiKhongGuiByte(String code) {
+        var j = stage("UPLOADING", "half-session", null);
+        clearInvocations(google, media, posts);
+        jobStatus = "COMPLETED";
+        when(google.probe(any(), any(), any(), anyLong())).thenThrow(new YouTubeGatewayPort.Failure(code, null));
+        service.runOne();
+        verify(queue).progress(eq(j), eq("RETRYING"), eq("half-session"), eq(0L), isNull(), eq(1), any(),
+                eq(YouTubePublishingService.CAMPAIGN_CLOSED_PROBE_FAILED), eq(now));
+        verify(google, never()).upload(any(), any(), any(), anyLong(), anyLong(), any());
+        verifyNoInteractions(media);
+    }
+
+    @Test void phienTaiDo_campaignDong_phienHetHan_huy() {
+        var j = stage("UPLOADING", "half-session", null);
+        clearInvocations(google, media, posts);
+        jobStatus = "CANCELLED";
+        when(google.probe(any(), any(), any(), anyLong())).thenThrow(new YouTubeGatewayPort.Failure("SESSION_EXPIRED", null));
+        service.runOne();
+        verify(queue).progress(eq(j), eq("FAILED"), eq("half-session"), eq(0L), isNull(), eq(0), eq(now),
+                eq(YouTubePublishingService.CAMPAIGN_CLOSED), eq(now));
+        verifyNoInteractions(media);
+    }
+
+    @Test void khongDocDuocTrangThaiCampaign_giuJobHenLai_khongTaiLen_khongTangFailures() {
+        var j = stage("UPLOADING", "half-session", null);
+        clearInvocations(google, media, posts);
+        j = new Job(j.id(), j.draftId(), j.campaignId(), j.userId(), j.kocId(), j.accountId(), j.postId(), j.settings(),
+                j.size(), j.fingerprint(), "UPLOADING", "half-session", 512, null, 7, now, null, j.lease(), now, now);
+        stored.set(j);
+        jobStatusError = new com.influencer.content.core.domain.exception.VerificationTemporarilyUnavailableException("down", null);
+        service.runOne();
+        verify(queue).progress(eq(j), eq("UPLOADING"), eq("half-session"), eq(512L), isNull(), eq(7),
+                eq(now.plusSeconds(60)), eq(YouTubePublishingService.CAMPAIGN_STATUS_UNAVAILABLE), eq(now));
+        verifyNoInteractions(google, media);
+
+        // Lỗi bất kỳ khác (RuntimeException) cũng giữ job, không chuyển ACTION_REQUIRED
+        clearInvocations(queue);
+        jobStatusError = new IllegalStateException("boom");
+        service.runOne();
+        verify(queue).progress(eq(j), eq("UPLOADING"), eq("half-session"), eq(512L), isNull(), eq(7),
+                eq(now.plusSeconds(60)), eq(YouTubePublishingService.CAMPAIGN_STATUS_UNAVAILABLE), eq(now));
+        verifyNoInteractions(google, media);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"ACTIVE", "READY_TO_RECRUIT"})
+    void campaignConMo_jobChayBinhThuong(String status) {
+        var j = stage("QUEUED", null, null);
+        clearInvocations(google, media, posts);
+        jobStatus = status;
+        when(google.initiate(any(), any(), any(), anyLong())).thenReturn("sensitive-session");
+        service.runOne();
+        verify(queue).progress(eq(j), eq("UPLOADING"), eq("sensitive-session"), eq(0L), isNull(), eq(0), eq(now), isNull(), eq(now));
+        assertThat(jobStatusCalls).isEqualTo(1);
+    }
+
+    @Test void jobDaHuyViCampaignDong_khongChoThuLai() {
+        // queue.retry chỉ nhận NEEDS_REAUTH/ACTION_REQUIRED/UPLOADED_PRIVATE/FAILED-COMPLIANCE_FAILED;
+        // thêm nữa campaign đóng thì retry bị guard chặn trước khi gọi queue.
+        var j = stage("FAILED", null, null);
+        stored.set(new Job(j.id(), j.draftId(), j.campaignId(), j.userId(), j.kocId(), j.accountId(), j.postId(),
+                j.settings(), j.size(), j.fingerprint(), "FAILED", null, 0, null, 0, now,
+                YouTubePublishingService.CAMPAIGN_CLOSED, null, now, now));
+        campaignStatus[0] = "CANCELLED";
+        assertThatThrownBy(() -> service.retry(user, draftId))
+                .isInstanceOf(com.influencer.content.core.domain.exception.CampaignClosedException.class);
+        verify(queue, never()).retry(any(), any(), any());
     }
 }

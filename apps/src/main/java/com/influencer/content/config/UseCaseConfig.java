@@ -73,9 +73,10 @@ public class UseCaseConfig {
             com.influencer.content.core.application.port.out.YouTubeDraftMediaPort media,
             java.time.Clock clock,
             @org.springframework.beans.factory.annotation.Value("${app.youtube.publishing-enabled:false}") boolean enabled,
-            com.influencer.content.core.application.service.CampaignOpenGuard campaignGuard) {
+            com.influencer.content.core.application.service.CampaignOpenGuard campaignGuard,
+            com.influencer.content.core.application.port.out.CampaignInternalStatusPort campaignStatuses) {
         return new com.influencer.content.core.application.service.YouTubePublishingService(drafts, posts, repository,
-                agreements, kocs, queue, provider, media, clock, enabled, campaignGuard);
+                agreements, kocs, queue, provider, media, clock, enabled, campaignGuard, campaignStatuses);
     }
 
     @Bean
@@ -162,9 +163,10 @@ public class UseCaseConfig {
             com.influencer.content.core.application.port.out.DraftBriefPort briefs,
             FileUploadServicePort fileUploadService,
             com.influencer.content.core.application.port.out.AiContentCheckPort ai,
-            java.time.Clock clock) {
+            java.time.Clock clock,
+            com.influencer.content.core.application.service.CampaignOpenGuard campaignGuard) {
         return new com.influencer.content.core.application.service.DraftAiReviewService(drafts, reviews, briefs,
-                fileUploadService, ai, clock);
+                fileUploadService, ai, clock, campaignGuard);
     }
 
     @Bean

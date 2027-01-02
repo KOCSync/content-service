@@ -5,6 +5,7 @@ import com.influencer.content.core.application.port.in.ManageDraftUseCase;
 import com.influencer.content.core.application.port.out.CampaignAgreementPort;
 import com.influencer.content.core.application.port.out.KocResolvePort;
 import com.influencer.content.core.application.port.out.TikTokMediaUrlPort;
+import com.influencer.content.core.application.service.CampaignOpenGuard;
 import com.influencer.content.core.domain.model.ContentDraft;
 import com.influencer.content.core.domain.model.DraftStatus;
 import jakarta.servlet.http.HttpServletResponse;
@@ -42,13 +43,16 @@ public class TikTokMediaController implements TikTokMediaUrlPort {
     private final KocResolvePort kocs;
     private final TikTokMediaTicket tickets;
     private final String publicPrefix;
+    private final CampaignOpenGuard campaignGuard;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5))
             .followRedirects(HttpClient.Redirect.NEVER).build();
 
     public TikTokMediaController(ManageDraftUseCase drafts,
             CampaignAgreementPort agreements, KocResolvePort kocs,
             @Value("${app.tiktok-media.signing-key:}") String key,
-            @Value("${app.tiktok-media.public-prefix:}") String publicPrefix) {
+            @Value("${app.tiktok-media.public-prefix:}") String publicPrefix,
+            CampaignOpenGuard campaignGuard) {
+        this.campaignGuard = java.util.Objects.requireNonNull(campaignGuard, "campaignGuard");
         this.drafts = drafts;
         this.agreements = agreements;
         this.kocs = kocs;
@@ -61,6 +65,9 @@ public class TikTokMediaController implements TikTokMediaUrlPort {
     public ResponseEntity<Map<String, String>> create(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
         UUID userId = TokenRoles.userId(jwt);
         ContentDraft draft = approved(id, userId);
+        // Campaign dừng/kết thúc → 422 CNT_005; campaign-service lỗi → 503. Chỉ chặn lúc KOC xin vé; GET tải tệp
+        // (TikTok kéo, không JWT) và issue() cho luồng đăng trực tiếp (đã kiểm ở TikTokDirectPostService) giữ nguyên.
+        campaignGuard.assertOpen(draft.getCampaignId());
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(Map.of("url", issue(userId, draft).url()));
     }
