@@ -51,6 +51,10 @@ Xem `.env.example`. Quan trọng:
 - `JWK_SET_URI` — JWKS identity-service (ví dụ `http://identity-service.dev-identity-service.svc.cluster.local/identity/.well-known/jwks.json`).
 - `UPLOAD_BASE_URL`, `UPLOAD_INTERNAL_SECRET` — upload-service (file draft trên Cloudinary; service không lưu file trên pod).
 - `APP_RETENTION_KAFKA_LISTENER_ENABLED` — mặc định `false` (chưa có Kafka cluster).
+- `MODERATION_SERVICE_URL` — moderation-service (job lưu trữ hỏi khiếu nại còn mở). Trống = job giữ mọi file.
+  Secret dùng `MODERATION_INTERNAL_SECRET`, không có thì `CONTENT_INTERNAL_SECRET` (cùng giá trị).
+- `RETENTION_ENFORCEMENT_ENABLED` — `false` (mặc định) job lưu trữ chỉ đếm + log; `true` mới xoá tệp.
+  `DRAFT_VIDEO_CLEANUP_CRON` (mặc định `0 0 3 * * *`), `DRAFT_VIDEO_BATCH_SIZE` (500).
 - `CLAMAV_ENABLED` — mặc định `false` (dev; bật khi deploy ClamAV).
 
 ## Build & chạy
@@ -76,7 +80,13 @@ Cần secret `GITOPS_TOKEN` trong repo này. Chi tiết và quy ước xem READM
 
 - Schema (26 changeset YAML) do app tự migrate (`LIQUIBASE_ENABLED=true`). Chưa chuyển sang
   `database-migration` — nợ kỹ thuật.
-- Video retention cleanup dùng batch/keyset, mặc định dry-run (`RETENTION_ENFORCEMENT_ENABLED=false`).
+- Video retention cleanup (`DraftVideoCleanupScheduler`, 3h sáng) dùng batch/keyset, mặc định dry-run
+  (`RETENTION_ENFORCEMENT_ENABLED=false`). Hạn xoá `video_delete_after` = sớm nhất của: hoạt động cuối + 90 ngày,
+  bài đăng + 30 ngày, campaign kết thúc + 30 ngày (event), KOC xoá hồ sơ + 30 ngày. Đến hạn vẫn giữ nếu: legal hold
+  còn hiệu lực, campaign chưa COMPLETED/CANCELLED (campaign-service `/internal/campaigns/{id}/status`), còn khiếu
+  nại OPEN/IN_REVIEW (moderation-service `/internal/disputes/active`), KOC còn bài đăng của campaign chưa xác minh
+  cuối, hoặc không kiểm được. Xoá qua upload-service `DELETE /internal/files/{id}` (Cloudinary destroy) rồi mới ghi
+  `video_deleted_at` + audit `DRAFT_VIDEO_CLEANUP`; xoá lỗi thì lượt sau thử lại.
 - Kafka retention listener (koc.profile.deleted / campaign.terminal) mặc định tắt.
 - Storage `local` ghi vào thư mục container, không có PVC — dữ liệu mất khi pod restart.
 - ClamAV tắt trên dev → không quét virus file upload (rủi ro chấp nhận cho dev).

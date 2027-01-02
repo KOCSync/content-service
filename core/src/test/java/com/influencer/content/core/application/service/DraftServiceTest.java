@@ -341,6 +341,15 @@ class DraftServiceTest {
         assertThat(preview.contentType()).isEqualTo("image/jpeg");
     }
 
+    @Test
+    void preview_tepDaBiJobLuuTruXoa_khongCoPreview() {
+        ContentDraft draft = service().submitFromUpload(USER_ID,
+                new ManageDraftUseCase.SubmitFromUploadCommand(CAMPAIGN_ID, null, UUID.randomUUID()));
+        draft.markVideoDeleted(java.time.Instant.now());
+
+        assertThat(service().preview(draft)).isNull();
+    }
+
     // ===== submitFromUpload =====
 
     @Test

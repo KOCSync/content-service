@@ -37,6 +37,8 @@ public final class ContentDraft {
     private VideoRetentionReason videoRetentionReason;
     private Instant videoLegalHoldUntil;
     private String videoLegalHoldReason;
+    /** Job lưu trữ đã xoá tệp bản nháp trên upload-service (null = tệp còn). */
+    private Instant videoDeletedAt;
 
     private ContentDraft(UUID id, UUID campaignId, UUID taskId, UUID businessId, UUID kocId,
                          int version, String mediaUrl, DraftStatus status, Instant submittedAt,
@@ -202,6 +204,23 @@ public final class ContentDraft {
     public void clearVideoLegalHold() {
         videoLegalHoldUntil = null;
         videoLegalHoldReason = null;
+    }
+
+    /**
+     * Job lưu trữ đã xoá tệp trên upload-service (Cloudinary). Idempotent: đã đánh dấu thì giữ mốc cũ.
+     */
+    public void markVideoDeleted(Instant at) {
+        if (videoDeletedAt == null) {
+            videoDeletedAt = java.util.Objects.requireNonNull(at, "at");
+        }
+    }
+
+    public boolean isVideoDeleted() {
+        return videoDeletedAt != null;
+    }
+
+    public Instant getVideoDeletedAt() {
+        return videoDeletedAt;
     }
 
     /** Bản ghi cũ còn trỏ video trên pod (đã bỏ lưu trên pod, chỉ còn dữ liệu cũ)? */

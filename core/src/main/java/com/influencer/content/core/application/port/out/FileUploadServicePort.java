@@ -25,4 +25,13 @@ public interface FileUploadServicePort {
     }
 
     Optional<UUID> legacyFileId(String mediaUrl);
+
+    /**
+     * Xoá tệp bản nháp trên upload-service ({@code DELETE /api/v1/internal/files/{fileId}} → DELETED + Cloudinary
+     * destroy). Idempotent: tệp đã xoá / không còn (404) coi như xong. Lỗi khác →
+     * {@code VerificationTemporarilyUnavailableException}.
+     */
+    default void deleteDraftFile(UUID fileId) {
+        throw new UnsupportedOperationException("deleteDraftFile");
+    }
 }

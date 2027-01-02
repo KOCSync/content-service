@@ -132,14 +132,36 @@ public class ContentDraftPersistenceAdapter implements DraftRepositoryPort {
     }
 
     @Override
+    public List<ContentDraft> findDueVideos(java.time.Instant now, UUID lastId, int limit) {
+        return jpaRepository.findDueVideos(LocalDateTime.ofInstant(now, ZoneOffset.UTC), lastId, limit)
+                .stream()
+                .map(ContentDraftEntity::toDomain)
+                .toList();
+    }
+
+    @Override
+    public List<ContentDraft> findByUploadFileId(UUID fileId) {
+        return jpaRepository.findByUploadFileId(fileId).stream().map(ContentDraftEntity::toDomain).toList();
+    }
+
+    @Override
+    @Transactional
+    public int markVideoDeleted(java.util.Collection<UUID> draftIds, java.time.Instant at) {
+        if (draftIds.isEmpty()) {
+            return 0;
+        }
+        return jpaRepository.markVideoDeleted(draftIds, LocalDateTime.ofInstant(at, ZoneOffset.UTC));
+    }
+
+    @Override
     public List<ContentDraft> findVideosByCampaignId(UUID campaignId) {
-        return jpaRepository.findByCampaignIdAndVideoFilePathIsNotNull(campaignId).stream()
+        return jpaRepository.findRetainedFilesByCampaignId(campaignId).stream()
                 .map(ContentDraftEntity::toDomain).toList();
     }
 
     @Override
     public List<ContentDraft> findVideosByKocId(UUID kocId) {
-        return jpaRepository.findByKocIdAndVideoFilePathIsNotNull(kocId).stream()
+        return jpaRepository.findRetainedFilesByKocId(kocId).stream()
                 .map(ContentDraftEntity::toDomain).toList();
     }
 }

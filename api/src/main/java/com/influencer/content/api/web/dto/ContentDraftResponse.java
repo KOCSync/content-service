@@ -8,6 +8,8 @@ import java.util.UUID;
 /**
  * Response bản nháp nội dung (content_drafts). {@code videoFileUrl}/{@code videoFileSize} giữ cho
  * tương thích client cũ, luôn null/0 (đã bỏ lưu video trên pod) — xem file qua preview của chi tiết draft.
+ * {@code videoDeletedAt}: thời điểm job lưu trữ đã xoá tệp trên upload-service (null = tệp còn); đã xoá thì
+ * không còn preview / đăng lại từ tệp này.
  */
 public record ContentDraftResponse(
         UUID id,
@@ -20,7 +22,8 @@ public record ContentDraftResponse(
         String status,
         Instant submittedAt,
         String videoFileUrl,
-        long videoFileSize) {
+        long videoFileSize,
+        Instant videoDeletedAt) {
 
     public static ContentDraftResponse from(ContentDraft draft) {
         return new ContentDraftResponse(
@@ -33,6 +36,7 @@ public record ContentDraftResponse(
                 draft.getMediaUrl(),
                 draft.getStatus().name(),
                 draft.getSubmittedAt(),
-                null, 0);
+                null, 0,
+                draft.getVideoDeletedAt());
     }
 }

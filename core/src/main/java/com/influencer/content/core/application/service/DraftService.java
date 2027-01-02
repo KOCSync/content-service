@@ -328,6 +328,9 @@ public class DraftService implements ManageDraftUseCase {
 
     @Override
     public DraftPreview preview(ContentDraft draft) {
+        if (draft.isVideoDeleted()) {
+            return null;   // job lưu trữ đã xoá tệp trên upload-service
+        }
         UUID fileId = draft.getUploadFileId();
         if (fileId == null) {
             fileId = fileUploadService.legacyFileId(draft.getMediaUrl()).orElse(null);

@@ -64,6 +64,11 @@ app:
     # Secret CUA campaign-service — CampaignTaskKpiAdapter gui khi bao KPI nhiem vu
     # (PUT /api/v1/internal/tasks/{id}/kpi-result). TRONG = job bao KPI tu bo qua.
     internal-secret: ${CAMPAIGN_INTERNAL_SECRET:${CONTENT_INTERNAL_SECRET:}} # mọi *_INTERNAL_SECRET cùng 1 giá trị (create-service-secrets.sh)
+  # moderation-service — job lưu trữ video hỏi campaign còn khiếu nại không (GET /api/v1/internal/disputes/active).
+  # URL TRỐNG = không kiểm được → job giữ mọi file (không xoá).
+  moderation:
+    base-url: ${MODERATION_SERVICE_URL:}
+    internal-secret: ${MODERATION_INTERNAL_SECRET:${CONTENT_INTERNAL_SECRET:}} # mọi *_INTERNAL_SECRET cùng 1 giá trị
   webhook:
     master-key: ${CONTENT_WEBHOOK_MASTER_KEY:}
   security:
@@ -82,12 +87,19 @@ app:
   # A5 — scheduler chot BREACHED cho obligation OPEN qua deadline (mac dinh 6h/lan).
   sample-shipment:
     check-cron: ${SAMPLE_SHIPMENT_CHECK_CRON:0 0 */6 * * *}
-  # Retention video draft (GDPR): số ngày để tính hạn xoá video (video_delete_after).
+  # Retention video bản nháp (GDPR). Hạn xoá video_delete_after = sớm nhất của: hoạt động cuối + inactivity-days,
+  # bài đăng + published-days, campaign kết thúc + terminal-campaign-days (event retention.events), KOC xoá hồ sơ
+  # + deleted-koc-days. Job (cleanup-cron, 3h sáng) xoá tệp qua upload-service khi đến hạn VÀ không legal hold,
+  # campaign COMPLETED/CANCELLED, không còn khiếu nại mở, KOC không còn bài chưa xác minh cuối.
+  # enforcement-enabled=false (mặc định) = dry-run: chỉ đếm + log, không xoá.
   draft-video:
     inactivity-days: ${DRAFT_VIDEO_INACTIVITY_DAYS:90}
     published-days: ${DRAFT_VIDEO_PUBLISHED_DAYS:30}
     terminal-campaign-days: ${DRAFT_VIDEO_TERMINAL_CAMPAIGN_DAYS:30}
     deleted-koc-days: ${DRAFT_VIDEO_DELETED_KOC_DAYS:30}
+    batch-size: ${DRAFT_VIDEO_BATCH_SIZE:500}
+    enforcement-enabled: ${RETENTION_ENFORCEMENT_ENABLED:false}
+    cleanup-cron: ${DRAFT_VIDEO_CLEANUP_CRON:0 0 3 * * *}
   post-verification:
     batch-size: ${POST_VERIFICATION_BATCH_SIZE:500}
     rate-limit-per-second: ${POST_VERIFICATION_RATE_LIMIT_PER_SECOND:10}
