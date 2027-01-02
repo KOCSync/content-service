@@ -38,7 +38,9 @@ public class ShipmentService implements ManageShipmentUseCase {
     private final CampaignAgreementPort agreements;
     private final ContentAuditLogPort auditLog;
     private final java.time.Clock clock;
+    private final CampaignOpenGuard campaignGuard;
 
+    /** Chỉ dùng trong test: không kiểm trạng thái campaign. Bean chạy thật dùng constructor có guard. */
     public ShipmentService(ShipmentRepositoryPort shipments,
                            InventoryRepositoryPort inventories,
                            KocResolvePort kocResolve,
@@ -46,6 +48,22 @@ public class ShipmentService implements ManageShipmentUseCase {
                            CampaignAgreementPort agreements,
                            ContentAuditLogPort auditLog,
                            java.time.Clock clock) {
+        this(shipments, inventories, kocResolve, obligations, agreements, auditLog, clock,
+                CampaignOpenGuard.UNCHECKED);
+    }
+
+    /**
+     * Campaign đã dừng / kết thúc: chặn tạo, gửi và xác nhận nhận hàng mẫu (422). Huỷ yêu cầu còn PENDING vẫn cho —
+     * chỉ trả lại chỗ giữ tồn kho.
+     */
+    public ShipmentService(ShipmentRepositoryPort shipments,
+                           InventoryRepositoryPort inventories,
+                           KocResolvePort kocResolve,
+                           com.influencer.content.core.application.port.out.ObligationRepositoryPort obligations,
+                           CampaignAgreementPort agreements,
+                           ContentAuditLogPort auditLog,
+                           java.time.Clock clock,
+                           CampaignOpenGuard campaignGuard) {
         this.shipments = shipments;
         this.inventories = inventories;
         this.kocResolve = kocResolve;
@@ -53,6 +71,7 @@ public class ShipmentService implements ManageShipmentUseCase {
         this.agreements = agreements;
         this.auditLog = auditLog;
         this.clock = clock;
+        this.campaignGuard = java.util.Objects.requireNonNull(campaignGuard, "campaignGuard");
     }
 
     @Override
@@ -66,6 +85,7 @@ public class ShipmentService implements ManageShipmentUseCase {
                 .orElseThrow(() -> new InventoryNotFoundException(
                         "Chưa có tồn kho sản phẩm '" + productName + "' cho chiến dịch này"));
         assertOwned(inventory, businessId);
+        campaignGuard.assertOpen(command.campaignId());
 
         // BIZ-12 — KOC phải joined campaign trước khi nhận hàng.
         if (!agreements.existsJoined(command.campaignId(), command.kocId())) {
@@ -97,6 +117,7 @@ public class ShipmentService implements ManageShipmentUseCase {
     public SampleShipment ship(UUID businessId, UUID shipmentId, String trackingNo) {
         SampleShipment shipment = requireShipment(shipmentId);
         assertOwned(shipment, businessId);
+        campaignGuard.assertOpen(shipment.getCampaignId());
         ProductInventory inventory = requireInventoryOf(shipment);
 
         Instant now = clock.instant();
@@ -147,6 +168,7 @@ public class ShipmentService implements ManageShipmentUseCase {
                         "Lô hàng này không thuộc về KOC đang đăng nhập");
             }
         }
+        campaignGuard.assertOpen(shipment.getCampaignId());
         Instant now = clock.instant();
         shipment.markDelivered(now);
         SampleShipment saved = shipments.save(shipment);

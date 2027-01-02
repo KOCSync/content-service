@@ -20,8 +20,17 @@ public class InventoryService implements ManageInventoryUseCase {
 
     private final InventoryRepositoryPort inventories;
     private final ContentAuditLogPort auditLog;
+    private final CampaignOpenGuard campaignGuard;
 
+    /** Chỉ dùng trong test: không kiểm trạng thái campaign. Bean chạy thật dùng constructor có guard. */
     public InventoryService(InventoryRepositoryPort inventories, ContentAuditLogPort auditLog) {
+        this(inventories, auditLog, CampaignOpenGuard.UNCHECKED);
+    }
+
+    /** Campaign đã dừng / kết thúc: chặn thêm và sửa tồn kho mẫu (422). Xoá vẫn cho (dọn dữ liệu, không giữ chỗ). */
+    public InventoryService(InventoryRepositoryPort inventories, ContentAuditLogPort auditLog,
+                            CampaignOpenGuard campaignGuard) {
+        this.campaignGuard = java.util.Objects.requireNonNull(campaignGuard, "campaignGuard");
         this.inventories = inventories;
         this.auditLog = auditLog;
     }
@@ -36,6 +45,7 @@ public class InventoryService implements ManageInventoryUseCase {
             throw new com.influencer.content.core.domain.exception.BadRequestException(
                     "totalQuantity không được để trống");
         }
+        campaignGuard.assertOpen(command.campaignId());
         String productName = command.productName() == null ? "" : command.productName().trim();
         inventories.findByCampaignIdAndProductName(command.campaignId(), productName)
                 .ifPresent(existing -> {
@@ -62,6 +72,7 @@ public class InventoryService implements ManageInventoryUseCase {
         }
         ProductInventory inventory = requireInventory(inventoryId);
         assertOwned(inventory, businessId);
+        campaignGuard.assertOpen(inventory.getCampaignId());
         inventory.updateTotal(command.totalQuantity(), Instant.now());
         ProductInventory saved = inventories.save(inventory);
         auditLog.append(ContentAuditLog.append(businessId, null,

@@ -39,4 +39,24 @@ class CampaignOpenGuardTest {
             throw new VerificationTemporarilyUnavailableException("timeout", null);
         }).assertOpen(CAMPAIGN)).isInstanceOf(VerificationTemporarilyUnavailableException.class);
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"CANCELLED", " cancelled "})
+    void assertNotStopped_campaignDaDung_tra422(String status) {
+        assertThatThrownBy(() -> new CampaignOpenGuard(id -> status).assertNotStopped(CAMPAIGN))
+                .isInstanceOf(CampaignClosedException.class)
+                .hasMessage("Chiến dịch đã dừng");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"COMPLETED", "ACTIVE", "READY_TO_RECRUIT", "DRAFT"})
+    void assertNotStopped_chuaDung_choQua(String status) {
+        assertThatCode(() -> new CampaignOpenGuard(id -> status).assertNotStopped(CAMPAIGN)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void assertNotStopped_khongDocDuocTrangThai_503() {
+        assertThatThrownBy(() -> new CampaignOpenGuard(id -> null).assertNotStopped(CAMPAIGN))
+                .isInstanceOf(VerificationTemporarilyUnavailableException.class);
+    }
 }

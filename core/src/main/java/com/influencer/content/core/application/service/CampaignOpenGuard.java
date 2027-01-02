@@ -36,15 +36,33 @@ public final class CampaignOpenGuard {
     }
 
     public void assertOpen(UUID campaignId) {
+        String status = readStatus(campaignId);
+        if (status != null && CLOSED.contains(status)) {
+            throw new CampaignClosedException(CLOSED_MESSAGE);
+        }
+    }
+
+    public static final String STOPPED_MESSAGE = "Chiến dịch đã dừng";
+
+    /**
+     * Chỉ chặn campaign đã DỪNG (CANCELLED); COMPLETED vẫn cho qua. Dùng cho dữ liệu đo hiệu quả (đơn hàng, chi
+     * phí) — campaign kết thúc bình thường vẫn nhận đơn về muộn, campaign đã dừng thì không.
+     */
+    public void assertNotStopped(UUID campaignId) {
+        if ("CANCELLED".equals(readStatus(campaignId))) {
+            throw new CampaignClosedException(STOPPED_MESSAGE);
+        }
+    }
+
+    /** Trạng thái đã chuẩn hoá (trim, hoa); null khi guard không kiểm. Không đọc được → 503. */
+    private String readStatus(UUID campaignId) {
         if (statuses == null) {
-            return;
+            return null;
         }
         String status = statuses.requireStatus(campaignId);
         if (status == null || status.isBlank()) {
             throw new VerificationTemporarilyUnavailableException("Chưa kiểm tra được trạng thái chiến dịch", null);
         }
-        if (CLOSED.contains(status.trim().toUpperCase(Locale.ROOT))) {
-            throw new CampaignClosedException(CLOSED_MESSAGE);
-        }
+        return status.trim().toUpperCase(Locale.ROOT);
     }
 }

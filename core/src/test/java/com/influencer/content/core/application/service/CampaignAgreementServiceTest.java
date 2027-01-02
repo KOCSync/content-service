@@ -26,6 +26,42 @@ class CampaignAgreementServiceTest {
         assertThat(result.agreement()).isNotNull();assertThat(result.coupon()).isNull();assertThat(port.coupons).isEmpty();
     }
 
+    private CampaignAgreementService guarded(FakePort port,String status){return new CampaignAgreementService(port,u->koc,l->{},noopObligations(),Clock.fixed(NOW,ZoneOffset.UTC),new CampaignOpenGuard(id->status));}
+    private com.influencer.content.core.application.port.in.ManageCampaignAgreementUseCase.ConfirmTermsCommand cmd(){
+        return new com.influencer.content.core.application.port.in.ManageCampaignAgreementUseCase.ConfirmTermsCommand(campaign,"v1","terms");}
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings={"CANCELLED","COMPLETED"})
+    void confirmTerms_campaignDaDung_422_khongTaoThoaThuanCoupon(String status) {
+        FakePort port=new FakePort(); service(port).createLatestTerm(business,cmd());
+        org.assertj.core.api.Assertions.assertThatThrownBy(()->guarded(port,status).confirmTerms(UUID.randomUUID(),campaign))
+                .isInstanceOf(com.influencer.content.core.domain.exception.CampaignClosedException.class);
+        assertThat(port.agreements).isEmpty(); assertThat(port.coupons).isEmpty();
+    }
+
+    @Test void confirmTerms_campaignDangTuyen_choQua() {
+        FakePort port=new FakePort(); service(port).createLatestTerm(business,cmd());
+        assertThat(guarded(port,"READY_TO_RECRUIT").confirmTerms(UUID.randomUUID(),campaign).agreement()).isNotNull();
+    }
+
+    @Test void confirmTerms_khongDocDuocTrangThai_503() {
+        FakePort port=new FakePort();
+        org.assertj.core.api.Assertions.assertThatThrownBy(()->guarded(port,null).confirmTerms(UUID.randomUUID(),campaign))
+                .isInstanceOf(com.influencer.content.core.domain.exception.VerificationTemporarilyUnavailableException.class);
+        assertThat(port.term).isNull(); assertThat(port.agreements).isEmpty();
+    }
+
+    @Test void createTermVaBackfill_campaignDaDung_422() {
+        FakePort port=new FakePort();
+        org.assertj.core.api.Assertions.assertThatThrownBy(()->guarded(port,"CANCELLED").createLatestTerm(business,cmd()))
+                .isInstanceOf(com.influencer.content.core.domain.exception.CampaignClosedException.class);
+        assertThat(port.term).isNull();
+        port.agreements.add(KocAgreement.confirm(campaign,koc,UUID.randomUUID(),NOW));
+        org.assertj.core.api.Assertions.assertThatThrownBy(()->guarded(port,"CANCELLED").backfillCoupons(business,campaign))
+                .isInstanceOf(com.influencer.content.core.domain.exception.CampaignClosedException.class);
+        assertThat(port.coupons).isEmpty();
+    }
+
     private CampaignAgreementService service(FakePort port){return new CampaignAgreementService(port,u->koc,l->{},noopObligations(),Clock.fixed(NOW,ZoneOffset.UTC));}
     private static ObligationRepositoryPort noopObligations(){return new ObligationRepositoryPort(){
         @Override public PublishingObligation save(PublishingObligation o){return o;}

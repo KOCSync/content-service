@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.influencer.content.core.application.port.in.ManageCampaignAttributionUseCase;
 import com.influencer.content.core.application.port.out.ContentAuditLogPort;
+import com.influencer.content.core.application.service.CampaignOpenGuard;
 import com.influencer.content.core.domain.exception.BadRequestException;
 import com.influencer.content.core.domain.exception.OperationNotPermittedException;
 import com.influencer.content.core.domain.model.ContentAuditEventType;
@@ -37,12 +38,15 @@ public class CampaignAttributionService implements ManageCampaignAttributionUseC
     private final ObjectMapper mapper;
     private final Clock clock;
     private final String masterKey;
+    /** Campaign đã dừng (CANCELLED): chặn nhập đơn hàng (CSV, webhook) và chi phí KOC (422); COMPLETED vẫn nhận. */
+    private final CampaignOpenGuard campaignGuard;
     private final SecureRandom random = new SecureRandom();
 
     public CampaignAttributionService(CampaignOrderJpaRepository orders, CampaignCouponJpaRepository coupons,
             CampaignKocCostJpaRepository costs, BusinessWebhookConfigJpaRepository webhookConfigs,
             PostPerformanceSnapshotJpaRepository snapshots, ContentAuditLogPort audit, ObjectMapper mapper,
-            Clock clock, @Value("${app.webhook.master-key:}") String masterKey) {
+            Clock clock, @Value("${app.webhook.master-key:}") String masterKey, CampaignOpenGuard campaignGuard) {
+        this.campaignGuard=Objects.requireNonNull(campaignGuard,"campaignGuard");
         this.orders=orders; this.coupons=coupons; this.costs=costs; this.webhookConfigs=webhookConfigs;
         this.snapshots=snapshots; this.audit=audit; this.mapper=mapper; this.clock=clock; this.masterKey=masterKey;
     }
@@ -52,6 +56,7 @@ public class CampaignAttributionService implements ManageCampaignAttributionUseC
         requireBusiness(businessId); if (campaignId==null) throw new BadRequestException("campaignId là bắt buộc");
         if (input==null || input.isEmpty()) throw new BadRequestException("Không có đơn hàng");
         if (input.size()>10_000) throw new BadRequestException("Tối đa 10.000 dòng mỗi lần import");
+        campaignGuard.assertNotStopped(campaignId);
         List<OrderImportResult> result=new ArrayList<>(); int imported=0, duplicates=0, errors=0;
         for(int i=0;i<input.size();i++) {
             try { var one=importOne(businessId,campaignId,input.get(i),source,i+2); result.add(one);
@@ -88,11 +93,12 @@ public class CampaignAttributionService implements ManageCampaignAttributionUseC
     @Override
     public OrderImportResult importWebhook(UUID businessId,String timestamp,String signature,byte[] body) {
         requireBusiness(businessId); verifySignature(businessId,timestamp,signature,body);
-        try {
-            WebhookPayload p=mapper.readValue(body,WebhookPayload.class);
-            var batch=importOrders(businessId,p.campaignId(),List.of(new OrderInput(p.orderRef(),p.couponCode(),p.amount(),p.orderedAt())),"WEBHOOK");
-            return batch.results().getFirst();
-        } catch(BadRequestException e){throw e;} catch(Exception e){throw new BadRequestException("JSON webhook không hợp lệ");}
+        WebhookPayload p;
+        try { p=mapper.readValue(body,WebhookPayload.class); }
+        catch(Exception e){throw new BadRequestException("JSON webhook không hợp lệ");}
+        // Ngoài try: lỗi campaign đã dừng (422) / không đọc được trạng thái (503) không bị đổi thành 400.
+        var batch=importOrders(businessId,p.campaignId(),List.of(new OrderInput(p.orderRef(),p.couponCode(),p.amount(),p.orderedAt())),"WEBHOOK");
+        return batch.results().getFirst();
     }
     private record WebhookPayload(@JsonProperty("campaign_id") UUID campaignId,
             @JsonProperty("order_ref") String orderRef, @JsonProperty("coupon_code") String couponCode,
@@ -112,6 +118,7 @@ public class CampaignAttributionService implements ManageCampaignAttributionUseC
     @Override @Transactional
     public CostResult upsertCost(UUID businessId,UUID campaignId,UUID kocId,BigDecimal payment,BigDecimal sample) {
         requireBusiness(businessId); if(campaignId==null||kocId==null)throw new BadRequestException("campaignId và kocId là bắt buộc");
+        campaignGuard.assertNotStopped(campaignId);
         payment=money(payment); sample=money(sample); Instant now=clock.instant();
         var e=costs.findByBusinessIdAndCampaignIdAndKocId(businessId,campaignId,kocId).orElseGet(CampaignKocCostJpaEntity::new);
         if(e.id==null){e.id=UUID.randomUUID();e.createdAt=now;} e.businessId=businessId;e.campaignId=campaignId;e.kocId=kocId;

@@ -29,10 +29,21 @@ public class CampaignAgreementService implements ManageCampaignAgreementUseCase 
     private final ContentAuditLogPort auditLog;
     private final ObligationRepositoryPort obligations;
     private final Clock clock;
+    private final CampaignOpenGuard campaignGuard;
 
+    /** Chỉ dùng trong test: không kiểm trạng thái campaign. Bean chạy thật dùng constructor có guard. */
     public CampaignAgreementService(CampaignAgreementPort port, KocResolvePort kocResolve,
                                     ContentAuditLogPort auditLog,
                                     ObligationRepositoryPort obligations, Clock clock) {
+        this(port, kocResolve, auditLog, obligations, clock, CampaignOpenGuard.UNCHECKED);
+    }
+
+    /** Campaign đã dừng / kết thúc: chặn tạo điều khoản, KOC xác nhận điều khoản và sinh coupon bù (422). */
+    public CampaignAgreementService(CampaignAgreementPort port, KocResolvePort kocResolve,
+                                    ContentAuditLogPort auditLog,
+                                    ObligationRepositoryPort obligations, Clock clock,
+                                    CampaignOpenGuard campaignGuard) {
+        this.campaignGuard = java.util.Objects.requireNonNull(campaignGuard, "campaignGuard");
         this.port = port;
         this.kocResolve = kocResolve;
         this.auditLog = auditLog;
@@ -45,6 +56,7 @@ public class CampaignAgreementService implements ManageCampaignAgreementUseCase 
         if (businessId == null) {
             throw new OperationNotPermittedException("Chỉ business mới tạo được điều khoản");
         }
+        campaignGuard.assertOpen(command.campaignId());
         KocCampaignTerm term = port.saveTerm(KocCampaignTerm.create(
                 command.campaignId(), businessId, command.termsVersion(), command.termsContent(),
                 command.requiredPosts(), command.campaignDurationDays(), clock.instant()));
@@ -60,6 +72,7 @@ public class CampaignAgreementService implements ManageCampaignAgreementUseCase 
     @Override
     public ConfirmTermsResult confirmTerms(UUID callerUserId, UUID campaignId) {
         UUID kocId = kocResolve.resolveKocId(callerUserId);
+        campaignGuard.assertOpen(campaignId);
         KocCampaignTerm term = port.findLatestTerm(campaignId)
                 .orElseGet(() -> port.saveTerm(KocCampaignTerm.create(
                         campaignId, "v1", "Điều khoản mặc định (tạo tự động)", clock.instant())));
@@ -96,6 +109,7 @@ public class CampaignAgreementService implements ManageCampaignAgreementUseCase 
     @Override
     public List<CampaignCoupon> backfillCoupons(UUID businessId, UUID campaignId) {
         if (businessId == null) throw new OperationNotPermittedException("Business là bắt buộc");
+        campaignGuard.assertOpen(campaignId);
         return port.findAgreements(campaignId).stream()
                 .map(a -> ensureCoupon(businessId, campaignId, a.getKocId())).toList();
     }

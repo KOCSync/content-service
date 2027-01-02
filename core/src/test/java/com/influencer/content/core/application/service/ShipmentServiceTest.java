@@ -355,6 +355,91 @@ class ShipmentServiceTest {
         assertThat(obligations.saved).hasSize(obligationsBefore);
     }
 
+    // ===== campaign đã dừng / kết thúc =====
+
+    private ManageShipmentUseCase guarded(String campaignStatus) {
+        return new ShipmentService(shipments, inventories, kocResolve, obligations, agreements, auditLog,
+                java.time.Clock.fixed(NOW, java.time.ZoneOffset.UTC), new CampaignOpenGuard(id -> campaignStatus));
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"CANCELLED", "COMPLETED"})
+    void create_campaignDaDung_422_khongGiuChoTonKho(String status) {
+        givenInventory();
+
+        assertThatThrownBy(() -> guarded(status).create(BUSINESS_ID,
+                new ManageShipmentUseCase.CreateCommand(CAMPAIGN_ID, KOC_ID, "Son moi")))
+                .isInstanceOf(com.influencer.content.core.domain.exception.CampaignClosedException.class);
+        assertThat(shipments.findByCampaignId(CAMPAIGN_ID)).isEmpty();
+        assertThat(inventories.findByCampaignIdAndProductName(CAMPAIGN_ID, "Son moi").orElseThrow()
+                .getReservedQuantity()).isZero();
+    }
+
+    @Test
+    void create_campaignDangChay_choTao() {
+        givenInventory();
+
+        SampleShipment result = guarded("ACTIVE").create(BUSINESS_ID,
+                new ManageShipmentUseCase.CreateCommand(CAMPAIGN_ID, KOC_ID, "Son moi"));
+
+        assertThat(result.getStatus()).isEqualTo(ShipmentStatus.PENDING);
+    }
+
+    @Test
+    void ship_campaignDaDung_422_vanPending() {
+        givenInventory();
+        SampleShipment pending = service().create(BUSINESS_ID,
+                new ManageShipmentUseCase.CreateCommand(CAMPAIGN_ID, KOC_ID, "Son moi"));
+
+        assertThatThrownBy(() -> guarded("CANCELLED").ship(BUSINESS_ID, pending.getId(), "VN1"))
+                .isInstanceOf(com.influencer.content.core.domain.exception.CampaignClosedException.class);
+        assertThat(shipments.findById(pending.getId()).orElseThrow().getStatus()).isEqualTo(ShipmentStatus.PENDING);
+    }
+
+    @Test
+    void deliver_campaignDaDung_422_khongMoNghiaVuDangBai() {
+        givenInventory();
+        SampleShipment shipment = givenShipped();
+
+        assertThatThrownBy(() -> guarded("CANCELLED").deliver(USER_ID, false, shipment.getId()))
+                .isInstanceOf(com.influencer.content.core.domain.exception.CampaignClosedException.class);
+        assertThat(shipment.getStatus()).isEqualTo(ShipmentStatus.SHIPPED);
+        assertThat(obligations.saved).isEmpty();
+    }
+
+    @Test
+    void deliver_khongPhaiKocCuaMinh_van403TruocKhiHoiCampaign() {
+        givenInventory();
+        SampleShipment shipment = givenShipped();
+        kocResolve.mappedKocId = UUID.randomUUID();
+
+        assertThatThrownBy(() -> guarded("CANCELLED").deliver(USER_ID, false, shipment.getId()))
+                .isInstanceOf(OperationNotPermittedException.class);
+    }
+
+    @Test
+    void cancel_campaignDaDung_vanChoHuyVaTraChoTonKho() {
+        givenInventory();
+        SampleShipment pending = service().create(BUSINESS_ID,
+                new ManageShipmentUseCase.CreateCommand(CAMPAIGN_ID, KOC_ID, "Son moi"));
+
+        guarded("CANCELLED").cancel(BUSINESS_ID, pending.getId());
+
+        assertThat(shipments.findById(pending.getId())).isEmpty();
+        assertThat(inventories.findByCampaignIdAndProductName(CAMPAIGN_ID, "Son moi").orElseThrow()
+                .getReservedQuantity()).isZero();
+    }
+
+    @Test
+    void ship_khongDocDuocTrangThaiCampaign_503() {
+        givenInventory();
+        SampleShipment pending = service().create(BUSINESS_ID,
+                new ManageShipmentUseCase.CreateCommand(CAMPAIGN_ID, KOC_ID, "Son moi"));
+
+        assertThatThrownBy(() -> guarded(null).ship(BUSINESS_ID, pending.getId(), "VN1"))
+                .isInstanceOf(com.influencer.content.core.domain.exception.VerificationTemporarilyUnavailableException.class);
+    }
+
     // ===== fakes =====
 
     private static final class FakeShipmentRepo implements ShipmentRepositoryPort {
