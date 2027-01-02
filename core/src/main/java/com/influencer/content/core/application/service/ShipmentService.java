@@ -53,8 +53,8 @@ public class ShipmentService implements ManageShipmentUseCase {
     }
 
     /**
-     * Campaign đã dừng / kết thúc: chặn tạo, gửi và xác nhận nhận hàng mẫu (422). Huỷ yêu cầu còn PENDING vẫn cho —
-     * chỉ trả lại chỗ giữ tồn kho.
+     * Campaign đã dừng / kết thúc: chặn tạo và gửi hàng mẫu (422). KOC vẫn xác nhận nhận hàng đã gửi nhưng không mở
+     * nghĩa vụ đăng bài. Huỷ yêu cầu còn PENDING vẫn cho — chỉ trả lại chỗ giữ tồn kho.
      */
     public ShipmentService(ShipmentRepositoryPort shipments,
                            InventoryRepositoryPort inventories,
@@ -168,14 +168,16 @@ public class ShipmentService implements ManageShipmentUseCase {
                         "Lô hàng này không thuộc về KOC đang đăng nhập");
             }
         }
-        campaignGuard.assertOpen(shipment.getCampaignId());
+        // Hàng đã gửi trước khi campaign dừng / kết thúc: KOC vẫn xác nhận nhận được (không kẹt SHIPPED), nhưng không
+        // mở nghĩa vụ đăng bài mới. Không đọc được trạng thái campaign → 503 (không đoán).
+        boolean campaignOpen = isCampaignOpen(shipment.getCampaignId());
         Instant now = clock.instant();
         shipment.markDelivered(now);
         SampleShipment saved = shipments.save(shipment);
         // A5 — mở nghĩa vụ đăng bài tính từ lúc nhận hàng.
         // Migration 026: UNIQUE (campaign, koc) — nếu obligation đã tồn tại (từ confirm-terms,
         // campaign không mẫu), rebase deadline về receivedAt + days (quy tắc nhóm: có mẫu).
-        if (obligations.findByShipmentId(shipment.getId()).isEmpty()) {
+        if (campaignOpen && obligations.findByShipmentId(shipment.getId()).isEmpty()) {
             obligations.findByCampaignIdAndKocId(shipment.getCampaignId(), shipment.getKocId())
                     .ifPresentOrElse(
                             existing -> {
@@ -197,6 +199,15 @@ public class ShipmentService implements ManageShipmentUseCase {
                 callerUserId,
                 null, now));
         return saved;
+    }
+
+    private boolean isCampaignOpen(java.util.UUID campaignId) {
+        try {
+            campaignGuard.assertOpen(campaignId);
+            return true;
+        } catch (com.influencer.content.core.domain.exception.CampaignClosedException closed) {
+            return false;
+        }
     }
 
     @Override

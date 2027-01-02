@@ -53,9 +53,14 @@ class CampaignAttributionStoppedCampaignTest {
     private final PostPerformanceSnapshotJpaRepository snapshots = mock(PostPerformanceSnapshotJpaRepository.class);
 
     private CampaignAttributionService service(String campaignStatus) {
+        // Kênh JWT (CSV, cost) và kênh internal (webhook) trả cùng trạng thái.
+        return service(campaignStatus, campaignStatus);
+    }
+
+    private CampaignAttributionService service(String jwtStatus, String internalStatus) {
         return new CampaignAttributionService(orders, coupons, costs, webhooks, snapshots, log -> { },
                 new ObjectMapper().findAndRegisterModules(), Clock.fixed(NOW, ZoneOffset.UTC),
-                "test-master-key-only-for-unit-test", new CampaignOpenGuard(id -> campaignStatus));
+                "test-master-key-only-for-unit-test", new CampaignOpenGuard(id -> jwtStatus), id -> internalStatus);
     }
 
     private static List<OrderInput> oneOrder() {
@@ -105,22 +110,54 @@ class CampaignAttributionStoppedCampaignTest {
     /** Webhook hợp lệ chữ ký: lỗi campaign đã dừng giữ nguyên 422, không bị đổi thành 400 "JSON không hợp lệ". */
     @Test
     void webhook_campaignDaDung_van422() throws Exception {
-        CampaignAttributionService svc = service("CANCELLED");
+        // Webhook không có JWT: kênh JWT sẽ 403 nên phải đọc qua kênh internal.
+        CampaignAttributionService svc = service(null, "CANCELLED");
+        String[] signed = signedWebhook(svc, CAMPAIGN_BODY);
+        assertThatThrownBy(() -> svc.importWebhook(BUSINESS, signed[0], signed[1], CAMPAIGN_BODY))
+                .isInstanceOf(CampaignClosedException.class);
+        verify(orders, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void webhook_campaignDangChay_docTrangThaiQuaInternal_ghiDon() throws Exception {
+        // Kênh JWT null (không đọc được) — webhook vẫn chạy vì không dùng kênh này.
+        CampaignAttributionService svc = service(null, "ACTIVE");
+        String[] signed = signedWebhook(svc, CAMPAIGN_BODY);
+        assertThat(svc.importWebhook(BUSINESS, signed[0], signed[1], CAMPAIGN_BODY).status()).isEqualTo("IMPORTED");
+        verify(orders).saveAndFlush(any());
+    }
+
+    @Test
+    void webhook_internalKhongTraLoi_503() throws Exception {
+        CampaignAttributionService svc = service("ACTIVE", null);
+        String[] signed = signedWebhook(svc, CAMPAIGN_BODY);
+        assertThatThrownBy(() -> svc.importWebhook(BUSINESS, signed[0], signed[1], CAMPAIGN_BODY))
+                .isInstanceOf(VerificationTemporarilyUnavailableException.class);
+    }
+
+    @Test
+    void webhook_bodyNull_400() throws Exception {
+        CampaignAttributionService svc = service("ACTIVE");
+        byte[] body = "null".getBytes(StandardCharsets.UTF_8);
+        String[] signed = signedWebhook(svc, body);
+        assertThatThrownBy(() -> svc.importWebhook(BUSINESS, signed[0], signed[1], body))
+                .isInstanceOf(com.influencer.content.core.domain.exception.BadRequestException.class);
+    }
+
+    private static final byte[] CAMPAIGN_BODY = ("{\"campaign_id\":\"" + CAMPAIGN + "\",\"order_ref\":\"ORD-9\","
+            + "\"amount\":100000,\"ordered_at\":\"2027-01-02T09:00:00Z\"}").getBytes(StandardCharsets.UTF_8);
+
+    /** Tạo secret webhook rồi ký body: trả {timestamp, signature}. */
+    private String[] signedWebhook(CampaignAttributionService svc, byte[] body) throws Exception {
         String secret = svc.rotateWebhookSecret(BUSINESS).secret();
         ArgumentCaptor<BusinessWebhookConfigJpaEntity> saved = ArgumentCaptor.forClass(BusinessWebhookConfigJpaEntity.class);
         verify(webhooks).save(saved.capture());
         when(webhooks.findById(BUSINESS)).thenReturn(Optional.of(saved.getValue()));
-        byte[] body = ("{\"campaign_id\":\"" + CAMPAIGN + "\",\"order_ref\":\"ORD-9\",\"amount\":100000,"
-                + "\"ordered_at\":\"2027-01-02T09:00:00Z\"}").getBytes(StandardCharsets.UTF_8);
         String ts = String.valueOf(NOW.getEpochSecond());
         Mac mac = Mac.getInstance("HmacSHA256");
         mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
         mac.update(ts.getBytes(StandardCharsets.UTF_8));
         mac.update((byte) '.');
-        String sig = HexFormat.of().formatHex(mac.doFinal(body));
-
-        assertThatThrownBy(() -> svc.importWebhook(BUSINESS, ts, sig, body))
-                .isInstanceOf(CampaignClosedException.class);
-        verify(orders, never()).saveAndFlush(any());
+        return new String[]{ts, HexFormat.of().formatHex(mac.doFinal(body))};
     }
 }

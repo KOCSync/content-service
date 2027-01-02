@@ -396,13 +396,36 @@ class ShipmentServiceTest {
         assertThat(shipments.findById(pending.getId()).orElseThrow().getStatus()).isEqualTo(ShipmentStatus.PENDING);
     }
 
-    @Test
-    void deliver_campaignDaDung_422_khongMoNghiaVuDangBai() {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"CANCELLED", "COMPLETED"})
+    void deliver_campaignDaDung_vanNhanHang_khongMoNghiaVuDangBai(String status) {
         givenInventory();
         SampleShipment shipment = givenShipped();
 
-        assertThatThrownBy(() -> guarded("CANCELLED").deliver(USER_ID, false, shipment.getId()))
-                .isInstanceOf(com.influencer.content.core.domain.exception.CampaignClosedException.class);
+        SampleShipment result = guarded(status).deliver(USER_ID, false, shipment.getId());
+
+        assertThat(result.getStatus()).isEqualTo(ShipmentStatus.DELIVERED);
+        assertThat(result.getReceivedAt()).isEqualTo(NOW);
+        assertThat(obligations.saved).isEmpty();
+    }
+
+    @Test
+    void deliver_campaignDangChay_vanMoNghiaVu() {
+        givenInventory();
+        SampleShipment shipment = givenShipped();
+
+        guarded("ACTIVE").deliver(USER_ID, false, shipment.getId());
+
+        assertThat(obligations.saved).hasSize(1);
+    }
+
+    @Test
+    void deliver_khongDocDuocTrangThai_503_vanShipped() {
+        givenInventory();
+        SampleShipment shipment = givenShipped();
+
+        assertThatThrownBy(() -> guarded(null).deliver(USER_ID, false, shipment.getId()))
+                .isInstanceOf(com.influencer.content.core.domain.exception.VerificationTemporarilyUnavailableException.class);
         assertThat(shipment.getStatus()).isEqualTo(ShipmentStatus.SHIPPED);
         assertThat(obligations.saved).isEmpty();
     }

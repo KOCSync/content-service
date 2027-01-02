@@ -3,6 +3,7 @@ package com.influencer.content.infra.persistence.adapter;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.influencer.content.core.application.port.in.ManageCampaignAttributionUseCase;
+import com.influencer.content.core.application.port.out.CampaignInternalStatusPort;
 import com.influencer.content.core.application.port.out.ContentAuditLogPort;
 import com.influencer.content.core.application.service.CampaignOpenGuard;
 import com.influencer.content.core.domain.exception.BadRequestException;
@@ -40,23 +41,32 @@ public class CampaignAttributionService implements ManageCampaignAttributionUseC
     private final String masterKey;
     /** Campaign đã dừng (CANCELLED): chặn nhập đơn hàng (CSV, webhook) và chi phí KOC (422); COMPLETED vẫn nhận. */
     private final CampaignOpenGuard campaignGuard;
+    /** Webhook không có JWT người dùng: đọc trạng thái qua /internal của campaign-service (internal secret). */
+    private final CampaignOpenGuard webhookGuard;
     private final SecureRandom random = new SecureRandom();
 
     public CampaignAttributionService(CampaignOrderJpaRepository orders, CampaignCouponJpaRepository coupons,
             CampaignKocCostJpaRepository costs, BusinessWebhookConfigJpaRepository webhookConfigs,
             PostPerformanceSnapshotJpaRepository snapshots, ContentAuditLogPort audit, ObjectMapper mapper,
-            Clock clock, @Value("${app.webhook.master-key:}") String masterKey, CampaignOpenGuard campaignGuard) {
+            Clock clock, @Value("${app.webhook.master-key:}") String masterKey, CampaignOpenGuard campaignGuard,
+            CampaignInternalStatusPort internalStatuses) {
         this.campaignGuard=Objects.requireNonNull(campaignGuard,"campaignGuard");
+        this.webhookGuard=new CampaignOpenGuard(Objects.requireNonNull(internalStatuses,"internalStatuses")::requireStatus);
         this.orders=orders; this.coupons=coupons; this.costs=costs; this.webhookConfigs=webhookConfigs;
         this.snapshots=snapshots; this.audit=audit; this.mapper=mapper; this.clock=clock; this.masterKey=masterKey;
     }
 
     @Override
     public ImportBatchResult importOrders(UUID businessId, UUID campaignId, List<OrderInput> input, String source) {
+        return importOrders(businessId, campaignId, input, source, campaignGuard);
+    }
+
+    private ImportBatchResult importOrders(UUID businessId, UUID campaignId, List<OrderInput> input, String source,
+            CampaignOpenGuard guard) {
         requireBusiness(businessId); if (campaignId==null) throw new BadRequestException("campaignId là bắt buộc");
         if (input==null || input.isEmpty()) throw new BadRequestException("Không có đơn hàng");
         if (input.size()>10_000) throw new BadRequestException("Tối đa 10.000 dòng mỗi lần import");
-        campaignGuard.assertNotStopped(campaignId);
+        guard.assertNotStopped(campaignId);
         List<OrderImportResult> result=new ArrayList<>(); int imported=0, duplicates=0, errors=0;
         for(int i=0;i<input.size();i++) {
             try { var one=importOne(businessId,campaignId,input.get(i),source,i+2); result.add(one);
@@ -96,8 +106,9 @@ public class CampaignAttributionService implements ManageCampaignAttributionUseC
         WebhookPayload p;
         try { p=mapper.readValue(body,WebhookPayload.class); }
         catch(Exception e){throw new BadRequestException("JSON webhook không hợp lệ");}
+        if(p==null) throw new BadRequestException("JSON webhook không hợp lệ");
         // Ngoài try: lỗi campaign đã dừng (422) / không đọc được trạng thái (503) không bị đổi thành 400.
-        var batch=importOrders(businessId,p.campaignId(),List.of(new OrderInput(p.orderRef(),p.couponCode(),p.amount(),p.orderedAt())),"WEBHOOK");
+        var batch=importOrders(businessId,p.campaignId(),List.of(new OrderInput(p.orderRef(),p.couponCode(),p.amount(),p.orderedAt())),"WEBHOOK",webhookGuard);
         return batch.results().getFirst();
     }
     private record WebhookPayload(@JsonProperty("campaign_id") UUID campaignId,
