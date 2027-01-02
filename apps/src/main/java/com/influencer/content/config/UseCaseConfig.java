@@ -29,6 +29,7 @@ import com.influencer.content.core.application.port.out.PostPerformanceRepositor
 import com.influencer.content.core.application.port.out.PostRepositoryPort;
 import com.influencer.content.core.application.port.out.ShipmentRepositoryPort;
 import com.influencer.content.core.application.service.CampaignAgreementService;
+import com.influencer.content.core.application.service.CampaignOpenGuard;
 import com.influencer.content.core.application.service.ComplianceService;
 import com.influencer.content.core.application.service.DraftService;
 import com.influencer.content.core.application.service.DraftVideoRetentionService;
@@ -107,14 +108,16 @@ public class UseCaseConfig {
                                                                     KocResolvePort kocResolve,
                                                                     ContentAuditLogPort auditLog,
                                                                     ObligationRepositoryPort obligations,
-                                                                    java.time.Clock clock) {
-        return new CampaignAgreementService(port, kocResolve, auditLog, obligations, clock);
+                                                                    java.time.Clock clock,
+                                                                    CampaignOpenGuard campaignGuard) {
+        return new CampaignAgreementService(port, kocResolve, auditLog, obligations, clock, campaignGuard);
     }
 
     @Bean
     ManageInventoryUseCase manageInventoryUseCase(InventoryRepositoryPort inventories,
-                                                  ContentAuditLogPort auditLog) {
-        return new InventoryService(inventories, auditLog);
+                                                  ContentAuditLogPort auditLog,
+                                                  CampaignOpenGuard campaignGuard) {
+        return new InventoryService(inventories, auditLog, campaignGuard);
     }
 
     @Bean
@@ -124,9 +127,10 @@ public class UseCaseConfig {
                                                 ObligationRepositoryPort obligations,
                                                 CampaignAgreementPort agreements,
                                                 ContentAuditLogPort auditLog,
-                                                java.time.Clock clock) {
+                                                java.time.Clock clock,
+                                                CampaignOpenGuard campaignGuard) {
         return new ShipmentService(shipments, inventories, kocResolve, obligations, agreements,
-                auditLog, clock);
+                auditLog, clock, campaignGuard);
     }
 
     @Bean

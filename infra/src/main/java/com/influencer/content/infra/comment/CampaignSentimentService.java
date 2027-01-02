@@ -20,6 +20,8 @@ import org.springframework.web.client.RestClient;
 public class CampaignSentimentService implements CampaignSentimentUseCase {
     private static final System.Logger LOG = System.getLogger(CampaignSentimentService.class.getName());
     private final CampaignOwnerPort owners;
+    /** Campaign đã dừng (CANCELLED): không chạy phân tích mới (tốn lượt model); xem kết quả cũ vẫn được. */
+    private final com.influencer.content.core.application.service.CampaignOpenGuard campaignGuard;
     private final JdbcTemplate jdbc;
     private final RestClient model;
     private final String version;
@@ -28,7 +30,9 @@ public class CampaignSentimentService implements CampaignSentimentUseCase {
             1, 1, 0, TimeUnit.SECONDS, new ArrayBlockingQueue<>(4));
 
     public CampaignSentimentService(CampaignOwnerPort owners, JdbcTemplate jdbc,
-            @Value("${SENTIMENT_MODEL_URL:}") String url, @Value("${SENTIMENT_MODEL_VERSION:}") String version) {
+            @Value("${SENTIMENT_MODEL_URL:}") String url, @Value("${SENTIMENT_MODEL_VERSION:}") String version,
+            com.influencer.content.core.application.service.CampaignOpenGuard campaignGuard) {
+        this.campaignGuard = Objects.requireNonNull(campaignGuard, "campaignGuard");
         this.owners = owners;
         this.jdbc = jdbc;
         this.version = version;
@@ -44,6 +48,7 @@ public class CampaignSentimentService implements CampaignSentimentUseCase {
         if (businessId == null || !businessId.equals(owners.requireBusinessId(campaignId))) {
             throw new OperationNotPermittedException("Only the campaign owner may analyze comments");
         }
+        if (start) campaignGuard.assertNotStopped(campaignId);
         var texts = jdbc.query("""
                 SELECT content FROM (
                     SELECT c.content, c.post_id, c.comment_id

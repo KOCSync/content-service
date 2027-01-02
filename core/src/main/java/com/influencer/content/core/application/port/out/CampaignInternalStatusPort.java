@@ -13,4 +13,14 @@ import java.util.UUID;
  */
 public interface CampaignInternalStatusPort {
     String requireStatus(UUID campaignId);
+
+    /**
+     * Như {@link #requireStatus}, nhưng campaign-service trả lời rõ "không có campaign này" → {@code Optional.empty()}
+     * (dùng cho webhook: campaign_id do bên ngoài gửi có thể sai). Lỗi khác vẫn là 503 tạm thời.
+     */
+    default java.util.Optional<String> findStatus(UUID campaignId) {
+        String status = requireStatus(campaignId);
+        // null / rỗng không phải "không tồn tại": để bên gọi coi là chưa đọc được (503).
+        return java.util.Optional.of(status == null ? "" : status);
+    }
 }

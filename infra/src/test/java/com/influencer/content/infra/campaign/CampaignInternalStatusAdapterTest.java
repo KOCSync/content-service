@@ -103,4 +103,34 @@ class CampaignInternalStatusAdapterTest {
         assertThatThrownBy(() -> dead.requireStatus(UUID.randomUUID()))
                 .isInstanceOf(VerificationTemporarilyUnavailableException.class);
     }
+
+    @Test
+    void findStatus_campaignKhongTonTai_empty_requireStatusVan503() {
+        UUID id = UUID.randomUUID();
+        responses.put(id, new Object[]{404,
+                "{\"status\":404,\"detail\":\"Campaign not found: " + id + "\"}"});
+
+        assertThat(adapter(SECRET).findStatus(id)).isEmpty();
+        // Job YouTube giữ nguyên: 404 là lỗi tạm thời.
+        assertThatThrownBy(() -> adapter(SECRET).requireStatus(id))
+                .isInstanceOf(VerificationTemporarilyUnavailableException.class);
+    }
+
+    @Test
+    void findStatus_404KhongPhaiCampaignNotFound_van503() {
+        UUID id = UUID.randomUUID(); // không đặt response → 404 không body (sai route / base-url)
+        assertThatThrownBy(() -> adapter(SECRET).findStatus(id))
+                .isInstanceOf(VerificationTemporarilyUnavailableException.class);
+        UUID other = UUID.randomUUID();
+        responses.put(other, new Object[]{404, "{\"status\":404,\"error\":\"Not Found\"}"});
+        assertThatThrownBy(() -> adapter(SECRET).findStatus(other))
+                .isInstanceOf(VerificationTemporarilyUnavailableException.class);
+    }
+
+    @Test
+    void findStatus_coCampaign_traStatus() {
+        UUID id = UUID.randomUUID();
+        responses.put(id, new Object[]{200, "{\"id\":\"" + id + "\",\"status\":\"CANCELLED\"}"});
+        assertThat(adapter(SECRET).findStatus(id)).contains("CANCELLED");
+    }
 }

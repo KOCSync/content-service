@@ -38,18 +38,32 @@ public class CampaignInternalStatusAdapter implements CampaignInternalStatusPort
 
     @Override
     public String requireStatus(UUID campaignId) {
+        // Job nền: 404 (kể cả campaign không tồn tại) vẫn là lỗi tạm thời như trước.
+        return findStatus(campaignId).orElseThrow(() -> new VerificationTemporarilyUnavailableException(UNAVAILABLE, null));
+    }
+
+    /**
+     * 404 kèm detail "Campaign not found" (NotFoundException của campaign-service) → empty. 404 khác (sai base-url,
+     * campaign-service cũ chưa có route) vẫn là 503 để không bỏ đơn vì lỗi cấu hình.
+     */
+    @Override
+    public java.util.Optional<String> findStatus(UUID campaignId) {
         if (!configured) throw new VerificationTemporarilyUnavailableException(UNAVAILABLE, null);
         StatusView view;
         try {
             view = client.get().uri("/api/v1/internal/campaigns/{id}/status", campaignId)
                     .retrieve().body(StatusView.class);
+        } catch (org.springframework.web.client.HttpClientErrorException.NotFound ex) {
+            String body = ex.getResponseBodyAsString();
+            if (body != null && body.contains("Campaign not found")) return java.util.Optional.empty();
+            throw new VerificationTemporarilyUnavailableException(UNAVAILABLE, ex);
         } catch (RestClientException ex) {
             throw new VerificationTemporarilyUnavailableException(UNAVAILABLE, ex);
         }
         if (view == null || !campaignId.equals(view.id()) || view.status() == null || view.status().isBlank()) {
             throw new VerificationTemporarilyUnavailableException(UNAVAILABLE, null);
         }
-        return view.status();
+        return java.util.Optional.of(view.status());
     }
 
     record StatusView(UUID id, String status) {

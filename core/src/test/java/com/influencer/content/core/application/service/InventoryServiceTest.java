@@ -37,6 +37,39 @@ class InventoryServiceTest {
         return new InventoryService(inventories, auditLog);
     }
 
+    private ManageInventoryUseCase guarded(String campaignStatus) {
+        return new InventoryService(inventories, auditLog, new CampaignOpenGuard(id -> campaignStatus));
+    }
+
+    @Test
+    void createVaUpdate_campaignDaDung_422_khongDoiTonKho() {
+        ProductInventory inventory = givenInventory(BUSINESS_ID);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> guarded("CANCELLED").create(BUSINESS_ID,
+                        new ManageInventoryUseCase.CreateCommand(CAMPAIGN_ID, "Kem duong", 5)))
+                .isInstanceOf(com.influencer.content.core.domain.exception.CampaignClosedException.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> guarded("COMPLETED").update(BUSINESS_ID,
+                        inventory.getId(), new ManageInventoryUseCase.UpdateCommand(20)))
+                .isInstanceOf(com.influencer.content.core.domain.exception.CampaignClosedException.class);
+        assertThat(inventories.findById(inventory.getId()).orElseThrow().getTotalQuantity()).isEqualTo(10);
+        assertThat(inventories.findByCampaignIdAndProductName(CAMPAIGN_ID, "Kem duong")).isEmpty();
+    }
+
+    @Test
+    void delete_campaignDaDung_vanChoXoa() {
+        ProductInventory inventory = givenInventory(BUSINESS_ID);
+
+        guarded("CANCELLED").delete(BUSINESS_ID, inventory.getId());
+
+        assertThat(inventories.findById(inventory.getId())).isEmpty();
+    }
+
+    @Test
+    void create_campaignDangChay_choQua() {
+        assertThat(guarded("ACTIVE").create(BUSINESS_ID,
+                new ManageInventoryUseCase.CreateCommand(CAMPAIGN_ID, "Kem duong", 5)).getTotalQuantity()).isEqualTo(5);
+    }
+
     private ProductInventory givenInventory(UUID businessId) {
         ProductInventory inventory = ProductInventory.create(CAMPAIGN_ID, businessId,
                 "Son moi", 10, NOW);
