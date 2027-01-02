@@ -104,6 +104,8 @@ class DraftPublishingRequestValidationTest {
     private CampaignAgreementPort agreements;
     @MockitoBean
     private KocResolvePort kocs;
+    @MockitoBean
+    private com.influencer.content.core.application.service.CampaignOpenGuard campaignGuard;
 
     private final ContentDraft draft = ContentDraft.create(CAMPAIGN, null, BIZ, KOC, 1, "https://cdn.example.com/d.mp4", NOW);
     private final TikTokAttemptPort.Attempt attempt =
@@ -429,6 +431,27 @@ class DraftPublishingRequestValidationTest {
         when(notApproved.getStatus()).thenReturn(DraftStatus.SUBMITTED);
         when(drafts.getById(any(), any(), anyBoolean(), any())).thenReturn(notApproved);
         mvc.perform(post(D + ID + "/tiktok-media-ticket").with(TestTokens.koc())).andExpect(status().isConflict());
+    }
+
+    @Test
+    void mediaTicket_campaignDaDung_tra422Cnt005_campaignServiceLoi_tra503() throws Exception {
+        ContentDraft approved = mock(ContentDraft.class);
+        when(approved.getStatus()).thenReturn(DraftStatus.APPROVED);
+        when(approved.getCampaignId()).thenReturn(CAMPAIGN);
+        when(drafts.getById(any(), any(), anyBoolean(), any())).thenReturn(approved);
+
+        org.mockito.Mockito.doThrow(new com.influencer.content.core.domain.exception.CampaignClosedException(
+                "Chiến dịch đã dừng/kết thúc")).when(campaignGuard).assertOpen(CAMPAIGN);
+        mvc.perform(post(D + ID + "/tiktok-media-ticket").with(TestTokens.koc()))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("CNT_005"));
+
+        org.mockito.Mockito.doThrow(new com.influencer.content.core.domain.exception
+                .VerificationTemporarilyUnavailableException("x", null)).when(campaignGuard).assertOpen(CAMPAIGN);
+        mvc.perform(post(D + ID + "/tiktok-media-ticket").with(TestTokens.koc()))
+                .andExpect(status().isServiceUnavailable());
+        // Chặn trước khi kiểm thoả thuận / cấp vé
+        verify(agreements, never()).existsJoined(any(), any());
     }
 
     @ParameterizedTest

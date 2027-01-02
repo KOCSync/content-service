@@ -21,12 +21,23 @@ public final class YouTubePublishingService {
     private final Clock clock;
     private final boolean enabled;
     private final CampaignOpenGuard campaignGuard;
+    private final CampaignInternalStatusPort campaignStatuses;
+
+    /** Campaign đã dừng / kết thúc: job chưa tải video lên bị huỷ (FAILED + lý do này, không thử lại). */
+    public static final String CAMPAIGN_CLOSED = "CAMPAIGN_CLOSED";
+    /** campaign-service báo campaign không tồn tại: huỷ như trên. */
+    public static final String CAMPAIGN_NOT_FOUND = "CAMPAIGN_NOT_FOUND";
+    /** Chưa đọc được trạng thái campaign: giữ job, hẹn lại, không tải lên, không tính vào số lần lỗi. */
+    public static final String CAMPAIGN_STATUS_UNAVAILABLE = "CAMPAIGN_STATUS_UNAVAILABLE";
+    static final long CAMPAIGN_STATUS_RETRY_SECONDS = 60;
+    private static final Set<String> CLOSED_CAMPAIGN = Set.of("CANCELLED", "COMPLETED");
 
     public YouTubePublishingService(ManageDraftUseCase drafts, ManagePostUseCase posts, PostRepositoryPort postRepository,
             CampaignAgreementPort agreements, KocResolvePort kocs, YouTubeQueuePort queue,
             YouTubeGatewayPort provider, YouTubeDraftMediaPort media, Clock clock, boolean enabled,
-            CampaignOpenGuard campaignGuard) {
+            CampaignOpenGuard campaignGuard, CampaignInternalStatusPort campaignStatuses) {
         this.campaignGuard = java.util.Objects.requireNonNull(campaignGuard, "campaignGuard");
+        this.campaignStatuses = java.util.Objects.requireNonNull(campaignStatuses, "campaignStatuses");
         this.drafts = drafts; this.posts = posts; this.postRepository = postRepository; this.agreements = agreements;
         this.kocs = kocs; this.queue = queue; this.provider = provider; this.media = media; this.clock = clock; this.enabled = enabled;
     }
@@ -93,6 +104,9 @@ public final class YouTubePublishingService {
         if (!enabled) return false;
         var due = queue.claim(clock.instant()); if (due.isEmpty()) return false;
         var j = due.get();
+        // Chưa có video trên YouTube: kiểm campaign trước mọi bước (kể cả phiên tải dở). Đã có videoId thì
+        // video đã nằm trên kênh KOC — để job hoàn tất/xác nhận như cũ.
+        if (j.videoId() == null && stoppedBecauseCampaignClosed(j)) return true;
         try {
             var draft = approved(j.userId(), j.draftId());
             if (j.videoId() == null) {
@@ -163,6 +177,29 @@ public final class YouTubePublishingService {
                     j.failures(), clock.instant(), j.videoId() == null ? "DRAFT_OR_POST_CONFLICT" : "FINALIZATION_CONFLICT");
         } catch (RuntimeException e) { retryLater(j, "SERVICE_UNAVAILABLE"); }
         return true;
+    }
+    /**
+     * true = đã ghi trạng thái job (huỷ vì campaign đóng, hoặc hẹn lại vì chưa đọc được trạng thái).
+     * Không gọi được campaign-service thì KHÔNG tải lên và KHÔNG tăng failures (không tự chuyển ACTION_REQUIRED).
+     */
+    private boolean stoppedBecauseCampaignClosed(Job j) {
+        Optional<String> status;
+        try {
+            status = campaignStatuses.findStatus(j.campaignId());
+        } catch (RuntimeException e) {
+            save(j, j.status(), j.sessionUrl(), j.offset(), j.videoId(), j.failures(),
+                    clock.instant().plusSeconds(CAMPAIGN_STATUS_RETRY_SECONDS), CAMPAIGN_STATUS_UNAVAILABLE);
+            return true;
+        }
+        if (status.isEmpty()) {
+            save(j, "FAILED", j.sessionUrl(), j.offset(), j.videoId(), j.failures(), clock.instant(), CAMPAIGN_NOT_FOUND);
+            return true;
+        }
+        if (CLOSED_CAMPAIGN.contains(status.get().trim().toUpperCase(Locale.ROOT))) {
+            save(j, "FAILED", j.sessionUrl(), j.offset(), j.videoId(), j.failures(), clock.instant(), CAMPAIGN_CLOSED);
+            return true;
+        }
+        return false;
     }
     private void retryLater(Job j, String error) {
         int count = j.failures() + 1;

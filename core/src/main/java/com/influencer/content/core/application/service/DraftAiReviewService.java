@@ -40,9 +40,12 @@ public class DraftAiReviewService implements DraftAiReviewUseCase {
     private final FileUploadServicePort uploads;
     private final AiContentCheckPort ai;
     private final Clock clock;
+    private final CampaignOpenGuard campaignGuard;
 
     public DraftAiReviewService(ManageDraftUseCase drafts, DraftAiReviewRepositoryPort reviews, DraftBriefPort briefs,
-                                FileUploadServicePort uploads, AiContentCheckPort ai, Clock clock) {
+                                FileUploadServicePort uploads, AiContentCheckPort ai, Clock clock,
+                                CampaignOpenGuard campaignGuard) {
+        this.campaignGuard = Objects.requireNonNull(campaignGuard, "campaignGuard");
         this.drafts = Objects.requireNonNull(drafts, "drafts");
         this.reviews = Objects.requireNonNull(reviews, "reviews");
         this.briefs = Objects.requireNonNull(briefs, "briefs");
@@ -57,6 +60,7 @@ public class DraftAiReviewService implements DraftAiReviewUseCase {
             throw new OperationNotPermittedException("Chỉ KOC chủ bản nháp mới chạy AI kiểm tra");
         }
         ContentDraft draft = drafts.getById(null, callerUserId, true, draftId);   // kiểm chủ bản nháp
+        campaignGuard.assertOpen(draft.getCampaignId());   // campaign dừng/kết thúc → 422, lỗi gọi → 503
         if (!ai.isConfigured()) {
             throw new VerificationTemporarilyUnavailableException("AI kiểm tra chưa được bật trên hệ thống", null);
         }

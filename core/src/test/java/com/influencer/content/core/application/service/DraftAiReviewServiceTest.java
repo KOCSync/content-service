@@ -45,8 +45,10 @@ class DraftAiReviewServiceTest {
     private final FakeAi ai = new FakeAi();
     private final FakeBriefs briefs = new FakeBriefs();
     private final FakeUploads uploads = new FakeUploads();
+    private final String[] campaignStatus = {"ACTIVE"};
+    private final CampaignOpenGuard guard = new CampaignOpenGuard(id -> campaignStatus[0]);
     private final DraftAiReviewService service = new DraftAiReviewService(drafts(draft), reviews, briefs, uploads,
-            ai, clock);
+            ai, clock, guard);
 
     private static ContentDraft draftWithFile() {
         ContentDraft d = ContentDraft.restore(UUID.randomUUID(), CAMPAIGN, TASK, BIZ, KOC, 1, null,
@@ -93,6 +95,42 @@ class DraftAiReviewServiceTest {
         assertThat(uploads.aiCalls).isEqualTo(1);
         assertThat(view.runsUsed()).isEqualTo(1);
         assertThat(view.runsLimit()).isEqualTo(DraftAiReviewUseCase.MAX_RUNS_PER_DRAFT);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"CANCELLED", "COMPLETED"})
+    void campaignDaDungHoacKetThuc_khongGuiAi(String status) {
+        campaignStatus[0] = status;
+        assertThatThrownBy(() -> service.start(USER, true, draft.getId()))
+                .isInstanceOf(com.influencer.content.core.domain.exception.CampaignClosedException.class);
+        assertThat(ai.submitted).isEmpty();
+        assertThat(uploads.aiCalls).isZero();
+        // Xem kết quả cũ vẫn được
+        assertThat(service.latest(null, USER, true, draft.getId()).review()).isNull();
+    }
+
+    @Test
+    void campaignServiceLoi_tra503_khongGuiAi() {
+        var broken = new DraftAiReviewService(drafts(draft), reviews, briefs, uploads, ai, clock,
+                new CampaignOpenGuard(id -> {
+                    throw new VerificationTemporarilyUnavailableException("down", null);
+                }));
+        assertThatThrownBy(() -> broken.start(USER, true, draft.getId()))
+                .isInstanceOf(VerificationTemporarilyUnavailableException.class);
+        assertThat(ai.submitted).isEmpty();
+    }
+
+    @Test
+    void khongPhaiChuBanNhap_van404_truocKhiKiemCampaign() {
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        var counted = new DraftAiReviewService(drafts(draft), reviews, briefs, uploads, ai, clock,
+                new CampaignOpenGuard(id -> {
+                    calls.incrementAndGet();
+                    return "CANCELLED";
+                }));
+        assertThatThrownBy(() -> counted.start(UUID.randomUUID(), true, draft.getId()))
+                .isInstanceOf(DraftNotFoundException.class);
+        assertThat(calls).hasValue(0);
     }
 
     @Test
@@ -165,12 +203,13 @@ class DraftAiReviewServiceTest {
 
         ContentDraft legacy = ContentDraft.restore(UUID.randomUUID(), CAMPAIGN, TASK, BIZ, KOC, 1, "https://x/y",
                 DraftStatus.SUBMITTED, Instant.now(), "minio/path.mp4", 10);
-        var legacyService = new DraftAiReviewService(drafts(legacy), reviews, new FakeBriefs(), uploads, ai, clock);
+        var legacyService = new DraftAiReviewService(drafts(legacy), reviews, new FakeBriefs(), uploads, ai, clock,
+                guard);
         assertThatThrownBy(() -> legacyService.start(USER, true, legacy.getId()))
                 .isInstanceOf(BadRequestException.class).hasMessageContaining("upload-service");
 
         var off = new DraftAiReviewService(drafts(draft), reviews, new FakeBriefs(), uploads,
-                AiContentCheckPort.NOT_CONFIGURED, clock);
+                AiContentCheckPort.NOT_CONFIGURED, clock, guard);
         assertThatThrownBy(() -> off.start(USER, true, draft.getId()))
                 .isInstanceOf(VerificationTemporarilyUnavailableException.class);
         assertThat(service.latest(null, USER, true, draft.getId()).review()).isNull();
