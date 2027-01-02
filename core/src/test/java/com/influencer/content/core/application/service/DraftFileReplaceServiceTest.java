@@ -5,6 +5,8 @@ import com.influencer.content.core.application.port.out.DraftRepositoryPort;
 import com.influencer.content.core.application.port.out.FileUploadServicePort;
 import com.influencer.content.core.application.port.out.KocResolvePort;
 import com.influencer.content.core.domain.exception.BadRequestException;
+import com.influencer.content.core.domain.exception.CampaignClosedException;
+import com.influencer.content.core.domain.exception.VerificationTemporarilyUnavailableException;
 import com.influencer.content.core.domain.exception.ConflictException;
 import com.influencer.content.core.domain.exception.DraftNotFoundException;
 import com.influencer.content.core.domain.exception.OperationNotPermittedException;
@@ -49,8 +51,15 @@ class DraftFileReplaceServiceTest {
         rows.put(draft.getId(), draft);
         return draft;
     };
+    /** Trạng thái campaign-service trả về; null = campaign-service lỗi / timeout. */
+    private String campaignStatus = "ACTIVE";
     private final DraftFileReplaceService service = new DraftFileReplaceService(repo(), koc, uploads, replacement,
-            audit::add, CLOCK);
+            audit::add, CLOCK, new CampaignOpenGuard(campaignId -> {
+                if (campaignStatus == null) {
+                    throw new VerificationTemporarilyUnavailableException("campaign-service timeout", null);
+                }
+                return campaignStatus;
+            }));
 
     /** DraftRepositoryPort chỉ dùng findById. */
     private DraftRepositoryPort repo() {
@@ -131,6 +140,25 @@ class DraftFileReplaceServiceTest {
         uploads.oldUnreadable = true;
         uploads.newInfo = new FileUploadServicePort.UploadedFileInfo(NEW, "https://new-signed", "b.mp4", "video/mp4",
                 2048, "CONTENT_DRAFT");
+        assertThat(service.replaceFile(USER, d.getId(), NEW).getUploadFileId()).isEqualTo(NEW);
+    }
+
+    @Test
+    void campaignDaDungHoacKetThuc_khongThayTep422_campaignServiceLoi503() {
+        ContentDraft d = draft(OLD);
+        for (String status : List.of("CANCELLED", "COMPLETED")) {
+            campaignStatus = status;
+            assertThatThrownBy(() -> service.replaceFile(USER, d.getId(), NEW))
+                    .isInstanceOf(CampaignClosedException.class).hasMessage("Chiến dịch đã dừng/kết thúc");
+        }
+        campaignStatus = null;
+        assertThatThrownBy(() -> service.replaceFile(USER, d.getId(), NEW))
+                .isInstanceOf(VerificationTemporarilyUnavailableException.class);
+        assertThat(calls).isEmpty();
+        assertThat(events).isEmpty();
+        assertThat(d.getUploadFileId()).isEqualTo(OLD);
+
+        campaignStatus = "ACTIVE";
         assertThat(service.replaceFile(USER, d.getId(), NEW).getUploadFileId()).isEqualTo(NEW);
     }
 

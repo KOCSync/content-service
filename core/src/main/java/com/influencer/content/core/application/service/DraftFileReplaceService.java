@@ -36,15 +36,18 @@ public class DraftFileReplaceService implements ReplaceDraftFileUseCase {
     private final DraftFileReplacementPort replacement;
     private final ContentAuditLogPort auditLog;
     private final Clock clock;
+    private final CampaignOpenGuard campaignGuard;
 
     public DraftFileReplaceService(DraftRepositoryPort drafts, KocResolvePort kocResolve, FileUploadServicePort uploads,
-                                   DraftFileReplacementPort replacement, ContentAuditLogPort auditLog, Clock clock) {
+                                   DraftFileReplacementPort replacement, ContentAuditLogPort auditLog, Clock clock,
+                                   CampaignOpenGuard campaignGuard) {
         this.drafts = Objects.requireNonNull(drafts, "drafts");
         this.kocResolve = Objects.requireNonNull(kocResolve, "kocResolve");
         this.uploads = Objects.requireNonNull(uploads, "uploads");
         this.replacement = Objects.requireNonNull(replacement, "replacement");
         this.auditLog = Objects.requireNonNull(auditLog, "auditLog");
         this.clock = Objects.requireNonNull(clock, "clock");
+        this.campaignGuard = Objects.requireNonNull(campaignGuard, "campaignGuard");
     }
 
     @Override
@@ -56,6 +59,8 @@ public class DraftFileReplaceService implements ReplaceDraftFileUseCase {
         ContentDraft draft = drafts.findById(draftId)
                 .filter(d -> kocId.equals(d.getKocId()))
                 .orElseThrow(() -> new DraftNotFoundException("Không tìm thấy draft " + draftId));
+        // Campaign đã dừng / kết thúc → không thay tệp bản nháp nữa.
+        campaignGuard.assertOpen(draft.getCampaignId());
         if (draft.getStatus() != DraftStatus.SUBMITTED) {
             throw new ConflictException("Chỉ thay tệp được khi bản nháp đang chờ duyệt — hãy nộp phiên bản mới");
         }

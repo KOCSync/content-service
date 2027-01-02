@@ -2,7 +2,9 @@ package com.influencer.content.api.web;
 
 import com.influencer.content.core.application.port.in.ManageDraftUseCase;
 import com.influencer.content.core.application.port.out.*;
+import com.influencer.content.core.application.service.CampaignOpenGuard;
 import com.influencer.content.core.application.service.TikTokDirectPostService;
+import com.influencer.content.core.domain.exception.CampaignClosedException;
 import com.influencer.content.core.domain.exception.ConflictException;
 import com.influencer.content.core.domain.exception.BadRequestException;
 import com.influencer.content.core.domain.model.ContentDraft;
@@ -42,7 +44,7 @@ class TikTokDirectPostServiceTest {
                 ? new TikTokDirectPostPort.NotSubmitted("TikTok rejected the media URL")
                 : new IllegalStateException("timeout"));
         var service = new TikTokDirectPostService(drafts, kocs, agreements, attempts, media, provider,
-                Clock.fixed(Instant.EPOCH, ZoneOffset.UTC));
+                Clock.fixed(Instant.EPOCH, ZoneOffset.UTC), new CampaignOpenGuard(id -> "ACTIVE"));
         var settings = new TikTokDirectPostPort.Settings("", "PUBLIC_TO_EVERYONE", false, false,
                 false, false, false, false, true, false);
         if (rejected) {
@@ -67,5 +69,29 @@ class TikTokDirectPostServiceTest {
         assertThatThrownBy(() -> service.start(user, draftId, account, settings, 10, previousAttemptId))
                 .isInstanceOf(ConflictException.class);
         verify(provider, times(2)).init(eq(koc), eq(account), any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"CANCELLED", "COMPLETED"})
+    void campaignDaDung_khongDangTikTok(String status) {
+        var drafts = mock(ManageDraftUseCase.class);
+        var kocs = mock(KocResolvePort.class);
+        var agreements = mock(CampaignAgreementPort.class);
+        var attempts = mock(TikTokAttemptPort.class);
+        var media = mock(TikTokMediaUrlPort.class);
+        var provider = mock(TikTokDirectPostPort.class);
+        var draft = mock(ContentDraft.class);
+        UUID user = UUID.randomUUID(), draftId = UUID.randomUUID(), account = UUID.randomUUID();
+        when(drafts.getById(null, user, true, draftId)).thenReturn(draft);
+        when(draft.getStatus()).thenReturn(DraftStatus.APPROVED);
+        when(draft.getCampaignId()).thenReturn(UUID.randomUUID());
+        var service = new TikTokDirectPostService(drafts, kocs, agreements, attempts, media, provider,
+                Clock.fixed(Instant.EPOCH, ZoneOffset.UTC), new CampaignOpenGuard(id -> status));
+        var settings = new TikTokDirectPostPort.Settings("", "PUBLIC_TO_EVERYONE", false, false,
+                false, false, false, false, true, false);
+
+        assertThatThrownBy(() -> service.start(user, draftId, account, settings, 10))
+                .isInstanceOf(CampaignClosedException.class);
+        verifyNoInteractions(attempts, media, provider, agreements);
     }
 }

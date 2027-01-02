@@ -88,6 +88,110 @@ class PostServiceTest {
                 anomalyMinimumPostAge);
     }
 
+    /** Trạng thái campaign-service trả về; null = campaign-service lỗi / timeout. */
+    private String campaignStatus = "ACTIVE";
+    private final List<UUID> statusChecks = new ArrayList<>();
+
+    private ManagePostUseCase guardedService() {
+        return new PostService(drafts, posts, checks, kocResolve, eventBus, obligations,
+                Map.of(PlatformType.TIKTOK, tikTokVideos), shipments, agreements, performance, reputation, auditLog,
+                java.time.Clock.fixed(NOW, java.time.ZoneOffset.UTC), catalog(PlatformType.TIKTOK, true, true),
+                Duration.ofDays(7),
+                com.influencer.content.core.application.port.out.PlatformApiRateLimiterPort.NO_OP,
+                com.influencer.content.core.application.port.out.BatchTransactionPort.NO_OP, Duration.ofDays(30),
+                com.influencer.content.core.application.port.out.PostCaptionPort.NO_OP,
+                ComplianceFlagResolutionRepositoryPort.NO_OP,
+                new CampaignOpenGuard(campaignId -> {
+                    statusChecks.add(campaignId);
+                    if (campaignStatus == null) {
+                        throw new com.influencer.content.core.domain.exception.VerificationTemporarilyUnavailableException(
+                                "Chưa kiểm tra được trạng thái chiến dịch", null);
+                    }
+                    return campaignStatus;
+                }));
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"CANCELLED", "COMPLETED"})
+    void campaignDaDung_chanDangBaiDangLaiVaGuiLink422(String status) {
+        ContentDraft approved = givenApprovedDraft();
+        PublishedPost verified = givenVerifiedPost(givenObligation(1, 7));
+        PublishedPost invalid = PublishedPost.create(givenApprovedDraft(UUID.randomUUID()).getId(), CAMPAIGN_ID,
+                BUSINESS_ID, KOC_ID, PlatformType.TIKTOK, null, NOW);
+        invalid.markChecked(PostStatus.INVALID);
+        posts.save(invalid);
+        int postsBefore = posts.rows.size();
+        campaignStatus = status;
+
+        assertThatThrownBy(() -> guardedService().publish(USER_ID,
+                new ManagePostUseCase.PublishCommand(approved.getId(), PlatformType.TIKTOK)))
+                .isInstanceOf(com.influencer.content.core.domain.exception.CampaignClosedException.class)
+                .hasMessage("Chiến dịch đã dừng/kết thúc");
+        assertThatThrownBy(() -> guardedService().republish(USER_ID, invalid.getId(),
+                new ManagePostUseCase.RepublishCommand()))
+                .isInstanceOf(com.influencer.content.core.domain.exception.CampaignClosedException.class);
+        assertThatThrownBy(() -> guardedService().confirmPublish(USER_ID, verified.getId(),
+                new ManagePostUseCase.ConfirmPublishCommand("https://www.tiktok.com/@koc/video/123")))
+                .isInstanceOf(com.influencer.content.core.domain.exception.CampaignClosedException.class);
+
+        assertThat(posts.rows).hasSize(postsBefore);
+        assertThat(posts.rows.get(verified.getId()).getPostUrl()).isNull();
+        assertThat(posts.rows.get(invalid.getId()).getStatus()).isEqualTo(PostStatus.INVALID);
+        assertThat(eventBus.events).isEmpty();
+        assertThat(statusChecks).containsOnly(CAMPAIGN_ID).hasSize(3);
+    }
+
+    @Test
+    void campaignDangChay_dangBaiVaGuiLinkQua() {
+        ContentDraft approved = givenApprovedDraft();
+        PublishedPost verified = givenVerifiedPost(givenObligation(2, 7));
+
+        assertThat(guardedService().publish(USER_ID,
+                new ManagePostUseCase.PublishCommand(approved.getId(), PlatformType.TIKTOK))).isNotNull();
+        guardedService().confirmPublish(USER_ID, verified.getId(),
+                new ManagePostUseCase.ConfirmPublishCommand("https://www.tiktok.com/@koc/video/123"));
+
+        assertThat(posts.rows.get(verified.getId()).getPostUrl()).contains("tiktok.com");
+        assertThat(statusChecks).hasSize(2);
+    }
+
+    @Test
+    void campaignServiceLoi_khongChoGuiLink503() {
+        PublishedPost verified = givenVerifiedPost(givenObligation(1, 7));
+        campaignStatus = null;
+
+        assertThatThrownBy(() -> guardedService().confirmPublish(USER_ID, verified.getId(),
+                new ManagePostUseCase.ConfirmPublishCommand("https://www.tiktok.com/@koc/video/123")))
+                .isInstanceOf(com.influencer.content.core.domain.exception.VerificationTemporarilyUnavailableException.class);
+        assertThat(posts.rows.get(verified.getId()).getPostUrl()).isNull();
+    }
+
+    @Test
+    void confirmPublish_postCuaKocKhac_404TruocKhiGoiCampaignService() {
+        PublishedPost other = PublishedPost.create(givenApprovedDraft().getId(), CAMPAIGN_ID, BUSINESS_ID,
+                UUID.randomUUID(), PlatformType.TIKTOK, null, NOW);
+        other.markChecked(PostStatus.VERIFIED);
+        posts.save(other);
+        campaignStatus = "CANCELLED";
+
+        assertThatThrownBy(() -> guardedService().confirmPublish(USER_ID, other.getId(),
+                new ManagePostUseCase.ConfirmPublishCommand("https://www.tiktok.com/@koc/video/123")))
+                .isInstanceOf(com.influencer.content.core.domain.exception.PostNotFoundException.class);
+        assertThat(statusChecks).isEmpty();
+    }
+
+    @Test
+    void confirmPublishFromJob_khongKiemTrangThaiCampaign() {
+        PublishedPost verified = givenVerifiedPost(givenObligation(1, 7));
+        campaignStatus = "CANCELLED";
+
+        guardedService().confirmPublishFromJob(USER_ID, verified.getId(),
+                new ManagePostUseCase.ConfirmPublishCommand("https://www.tiktok.com/@koc/video/123"));
+
+        assertThat(posts.rows.get(verified.getId()).getPostUrl()).contains("tiktok.com");
+        assertThat(statusChecks).isEmpty();
+    }
+
     private static PlatformCapabilityPort catalog(PlatformType code, boolean enabled, boolean supported) {
         return () -> Map.of(code, new PlatformCapabilityPort.Capability(
                 code, code.name(), enabled, supported));

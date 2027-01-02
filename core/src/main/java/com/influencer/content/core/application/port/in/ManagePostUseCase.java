@@ -52,6 +52,11 @@ public interface ManagePostUseCase {
 
     ConfirmPublishResult confirmPublish(UUID callerUserId, UUID postId, ConfirmPublishCommand command);
 
+    /** Như {@link #confirmPublish} nhưng do job nền gọi (không có JWT): bỏ kiểm trạng thái campaign. */
+    default ConfirmPublishResult confirmPublishFromJob(UUID callerUserId, UUID postId, ConfirmPublishCommand command) {
+        return confirmPublish(callerUserId, postId, command);
+    }
+
     /** Ghi kết quả AI check — post chuyển VERIFIED (đủ điều kiện) hoặc INVALID (BR-4.3). */
     List<ComplianceCheck> runComplianceCheck(UUID postId, List<CheckCommand> commands);
 

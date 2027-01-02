@@ -27,8 +27,9 @@ class YouTubePublishingServiceTest {
     private final ContentDraft draft = mock(ContentDraft.class);
     private final PublishedPost post = mock(PublishedPost.class);
     private final AtomicReference<Job> stored = new AtomicReference<>();
+    private final String[] campaignStatus = {"ACTIVE"};
     private final YouTubePublishingService service = new YouTubePublishingService(drafts,posts,repository,agreements,kocs,queue,google,media,
-            Clock.fixed(now,ZoneOffset.UTC),true);
+            Clock.fixed(now,ZoneOffset.UTC),true, new CampaignOpenGuard(id -> campaignStatus[0]));
     @BeforeEach void setup() {
         when(drafts.getById(null,user,true,draftId)).thenReturn(draft);
         when(draft.getId()).thenReturn(draftId); when(draft.getKocId()).thenReturn(koc);
@@ -160,14 +161,14 @@ class YouTubePublishingServiceTest {
     @Test void privateVideoCannotCompleteCampaignPost() {
         stage("PROCESSING","session","abcdefghijk");
         when(google.status(koc,account,"abcdefghijk")).thenReturn(new YouTubeGatewayPort.Video("abcdefghijk","READY","private"));
-        service.runOne(); verify(posts,never()).confirmPublish(any(),any(),any());
+        service.runOne(); verify(posts,never()).confirmPublishFromJob(any(),any(),any());
         verify(queue).progress(any(),eq("UPLOADED_PRIVATE"),any(),anyLong(),eq("abcdefghijk"),anyInt(),any(),isNull(),any());
     }
     @Test void publicProcessedVideoIsMappedToTheReservedCampaignPost() {
         stage("PROCESSING","session","abcdefghijk");
         when(google.status(koc,account,"abcdefghijk")).thenReturn(new YouTubeGatewayPort.Video("abcdefghijk","READY","public"));
         service.runOne();
-        verify(posts).confirmPublish(user,postId,new ManagePostUseCase.ConfirmPublishCommand("https://www.youtube.com/watch?v=abcdefghijk"));
+        verify(posts).confirmPublishFromJob(user,postId,new ManagePostUseCase.ConfirmPublishCommand("https://www.youtube.com/watch?v=abcdefghijk"));
         verify(queue).progress(any(),eq("PUBLISHED"),isNull(),eq(1024L),eq("abcdefghijk"),eq(0),eq(now),isNull(),eq(now));
     }
     @Test void anUploadedVideoCanFinalizeWithoutReadingExpiredDraftMediaOrUploadingAgain() {
@@ -176,7 +177,7 @@ class YouTubePublishingServiceTest {
         when(drafts.preview(draft)).thenThrow(new IllegalStateException("Media has expired"));
         when(google.status(koc,account,"abcdefghijk")).thenReturn(new YouTubeGatewayPort.Video("abcdefghijk","READY","public"));
         service.runOne();
-        verify(posts).confirmPublish(user,postId,new ManagePostUseCase.ConfirmPublishCommand("https://www.youtube.com/watch?v=abcdefghijk"));
+        verify(posts).confirmPublishFromJob(user,postId,new ManagePostUseCase.ConfirmPublishCommand("https://www.youtube.com/watch?v=abcdefghijk"));
         verify(queue).progress(eq(j),eq("PUBLISHED"),isNull(),eq(1024L),eq("abcdefghijk"),eq(0),eq(now),isNull(),eq(now));
         verify(drafts,never()).preview(any());
         verifyNoInteractions(media);
@@ -189,7 +190,7 @@ class YouTubePublishingServiceTest {
         when(post.getPostUrl()).thenReturn("https://www.youtube.com/watch?v=abcdefghijk");
         when(google.status(koc,account,"abcdefghijk")).thenReturn(new YouTubeGatewayPort.Video("abcdefghijk","READY","unlisted"));
         service.runOne();
-        verify(posts,never()).confirmPublish(any(),any(),any());
+        verify(posts,never()).confirmPublishFromJob(any(),any(),any());
         verify(queue).progress(eq(j),eq("PUBLISHED"),isNull(),eq(1024L),eq("abcdefghijk"),eq(0),eq(now),isNull(),eq(now));
         verify(google,never()).initiate(any(),any(),any(),anyLong());
         verifyNoInteractions(media);
@@ -200,13 +201,13 @@ class YouTubePublishingServiceTest {
         when(google.status(koc,account,"abcdefghijk")).thenReturn(new YouTubeGatewayPort.Video("abcdefghijk","READY","public"));
         service.runOne();
         verify(queue).progress(eq(j),eq("ACTION_REQUIRED"),eq("session"),eq(0L),eq("abcdefghijk"),eq(0),eq(now),eq("FINALIZATION_CONFLICT"),eq(now));
-        verify(posts,never()).confirmPublish(any(),any(),any());
+        verify(posts,never()).confirmPublishFromJob(any(),any(),any());
         verify(google,never()).initiate(any(),any(),any(),anyLong());
     }
     @Test void aRepeatedFinalizationConflictStopsInsteadOfReenteringLegacyFailureRecovery() {
         var j=stage("PROCESSING","session","abcdefghijk");
         when(google.status(koc,account,"abcdefghijk")).thenReturn(new YouTubeGatewayPort.Video("abcdefghijk","READY","public"));
-        when(posts.confirmPublish(any(),any(),any())).thenThrow(new com.influencer.content.core.domain.exception.ConflictException("Still blocked"));
+        when(posts.confirmPublishFromJob(any(),any(),any())).thenThrow(new com.influencer.content.core.domain.exception.ConflictException("Still blocked"));
         service.runOne();
         verify(queue).progress(eq(j),eq("ACTION_REQUIRED"),eq("session"),eq(0L),eq("abcdefghijk"),eq(0),eq(now),eq("FINALIZATION_CONFLICT"),eq(now));
         verify(google,never()).initiate(any(),any(),any(),anyLong());
@@ -214,7 +215,7 @@ class YouTubePublishingServiceTest {
     @Test void revokedAuthorizationDuringFinalizationStillRequiresReauthorization() {
         var j=stage("PROCESSING","session","abcdefghijk");
         when(google.status(koc,account,"abcdefghijk")).thenReturn(new YouTubeGatewayPort.Video("abcdefghijk","READY","public"));
-        when(posts.confirmPublish(any(),any(),any())).thenThrow(new com.influencer.content.core.domain.exception.SocialAccountActionRequiredException("YouTube","REAUTH_REQUIRED"));
+        when(posts.confirmPublishFromJob(any(),any(),any())).thenThrow(new com.influencer.content.core.domain.exception.SocialAccountActionRequiredException("YouTube","REAUTH_REQUIRED"));
         service.runOne();
         verify(queue).progress(eq(j),eq("NEEDS_REAUTH"),eq("session"),eq(0L),eq("abcdefghijk"),eq(0),eq(now),eq("REAUTH_REQUIRED"),eq(now));
         verify(google,never()).initiate(any(),any(),any(),anyLong());
@@ -234,5 +235,32 @@ class YouTubePublishingServiceTest {
         assertThat(YouTubePublishingService.nextReset(Instant.parse("2026-07-01T10:00:00Z"))).isEqualTo(Instant.parse("2026-07-02T07:00:00Z"));
         assertThat(YouTubePublishingService.nextReset(Instant.parse("2026-12-03T05:00:00Z"))).isEqualTo(Instant.parse("2026-12-03T08:00:00Z"));
         assertThat(YouTubePublishingService.nextReset(Instant.parse("2026-03-08T08:01:00Z"))).isEqualTo(Instant.parse("2026-03-09T07:00:00Z"));
+    }
+
+    @Test void stoppedOrCompletedCampaignCannotStartOrRetryYouTubePublishing() {
+        for (String status : java.util.List.of("CANCELLED", "COMPLETED")) {
+            campaignStatus[0] = status;
+            assertThatThrownBy(this::start)
+                    .isInstanceOf(com.influencer.content.core.domain.exception.CampaignClosedException.class);
+        }
+        verifyNoInteractions(google, posts);
+        verify(queue, never()).enqueue(any());
+
+        campaignStatus[0] = "ACTIVE";
+        var j = stageComplianceFailure(null);
+        clearInvocations(queue, google, posts);
+        campaignStatus[0] = "CANCELLED";
+        assertThatThrownBy(() -> service.retry(user, draftId))
+                .isInstanceOf(com.influencer.content.core.domain.exception.CampaignClosedException.class);
+        verify(queue, never()).retry(any(), any(), any());
+        verifyNoInteractions(google, posts);
+    }
+    @Test void jobAlreadyUploadedStillRecordsTheLinkAfterCampaignStops() {
+        stage("PROCESSING","session","abcdefghijk");
+        campaignStatus[0] = "CANCELLED";   // job chạy nền không kiểm trạng thái campaign
+        when(google.status(koc,account,"abcdefghijk")).thenReturn(new YouTubeGatewayPort.Video("abcdefghijk","READY","public"));
+        service.runOne();
+        verify(posts).confirmPublishFromJob(user,postId,new ManagePostUseCase.ConfirmPublishCommand("https://www.youtube.com/watch?v=abcdefghijk"));
+        verify(posts, never()).confirmPublish(any(), any(), any());
     }
 }

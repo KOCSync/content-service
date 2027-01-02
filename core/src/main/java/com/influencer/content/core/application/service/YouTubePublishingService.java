@@ -20,10 +20,13 @@ public final class YouTubePublishingService {
     private final YouTubeDraftMediaPort media;
     private final Clock clock;
     private final boolean enabled;
+    private final CampaignOpenGuard campaignGuard;
 
     public YouTubePublishingService(ManageDraftUseCase drafts, ManagePostUseCase posts, PostRepositoryPort postRepository,
             CampaignAgreementPort agreements, KocResolvePort kocs, YouTubeQueuePort queue,
-            YouTubeGatewayPort provider, YouTubeDraftMediaPort media, Clock clock, boolean enabled) {
+            YouTubeGatewayPort provider, YouTubeDraftMediaPort media, Clock clock, boolean enabled,
+            CampaignOpenGuard campaignGuard) {
+        this.campaignGuard = java.util.Objects.requireNonNull(campaignGuard, "campaignGuard");
         this.drafts = drafts; this.posts = posts; this.postRepository = postRepository; this.agreements = agreements;
         this.kocs = kocs; this.queue = queue; this.provider = provider; this.media = media; this.clock = clock; this.enabled = enabled;
     }
@@ -33,7 +36,9 @@ public final class YouTubePublishingService {
         return queue.findByDraft(draft).filter(j -> j.kocId().equals(owned.getKocId()));
     }
     public Job start(UUID user, UUID draftId, UUID account, YouTubeGatewayPort.Settings settings) {
-        requireEnabled(); var draft = approved(user, draftId);
+        requireEnabled();
+        campaignGuard.assertOpen(drafts.getById(null, user, true, draftId).getCampaignId());
+        var draft = approved(user, draftId);
         var existing = queue.findByDraft(draftId);
         if (existing.isPresent()) return existing.get();
         if (account == null || settings == null || !settings.consent() || settings.title() == null
@@ -56,6 +61,7 @@ public final class YouTubePublishingService {
     }
     public Job retry(UUID user, UUID draftId) {
         var job = find(user, draftId).orElseThrow(() -> new BadRequestException("Không có yêu cầu đăng YouTube"));
+        campaignGuard.assertOpen(job.campaignId());
         approved(user, draftId); provider.check(job.kocId(), job.accountId());
         if ("FAILED".equals(job.status()) && "COMPLIANCE_FAILED".equals(job.error())) {
             if (job.videoId() != null || job.sessionUrl() != null || job.offset() != 0) {
@@ -116,7 +122,7 @@ public final class YouTubePublishingService {
                     var post = postRepository.findById(j.postId()).orElseThrow();
                     String url = "https://www.youtube.com/watch?v=" + j.videoId();
                     if (post.getPostUrl() == null || post.getPostUrl().isBlank()) {
-                        posts.confirmPublish(j.userId(), j.postId(), new ManagePostUseCase.ConfirmPublishCommand(url));
+                        posts.confirmPublishFromJob(j.userId(), j.postId(), new ManagePostUseCase.ConfirmPublishCommand(url));
                     } else if (!url.equals(post.getPostUrl())) throw new ConflictException("Bài đã được xác nhận bằng URL khác");
                     save(j, "PUBLISHED", null, j.size(), j.videoId(), 0, clock.instant(), null);
                 } else throw new YouTubeGatewayPort.Failure("INVALID_PROVIDER_RESPONSE", null);
