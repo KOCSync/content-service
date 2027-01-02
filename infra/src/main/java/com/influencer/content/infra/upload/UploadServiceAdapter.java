@@ -125,13 +125,23 @@ public class UploadServiceAdapter implements FileUploadServicePort {
                     .retrieve()
                     .toBodilessEntity();
         } catch (RestClientResponseException ex) {
-            if (ex.getStatusCode().value() == 404) {
-                return;   // tệp không còn trên upload-service: coi như đã xoá
+            if (ex.getStatusCode().value() == 404 && "UPL_001".equals(errorCode(ex))) {
+                return;   // upload-service xác nhận không có tệp này: coi như đã xoá
             }
+            // 404 khác (thiếu secret nội bộ, sai base-url / ingress) không chứng minh tệp đã mất → thử lại sau
             throw new VerificationTemporarilyUnavailableException(
                     "upload-service lỗi khi xoá tệp (HTTP " + ex.getStatusCode().value() + ")", ex);
         } catch (RestClientException ex) {
             throw new VerificationTemporarilyUnavailableException("Không kết nối được upload-service để xoá tệp", ex);
+        }
+    }
+
+    private String errorCode(RestClientResponseException ex) {
+        try {
+            var node = objectMapper.readTree(ex.getResponseBodyAsString());
+            return node == null ? null : node.path("code").asText(null);
+        } catch (java.io.IOException | RuntimeException unreadable) {
+            return null;
         }
     }
 

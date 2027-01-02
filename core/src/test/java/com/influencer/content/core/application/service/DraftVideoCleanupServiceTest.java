@@ -316,6 +316,83 @@ class DraftVideoCleanupServiceTest {
         verify(uploads, never()).deleteDraftFile(any());
     }
 
+    private ContentDraft notDueDraft(UUID fileId) {
+        ContentDraft d = ContentDraft.restore(UUID.randomUUID(), CAMPAIGN, null, UUID.randomUUID(), KOC, 2,
+                "https://x", DraftStatus.APPROVED, NOW, null, 0, null, NOW, NOW.plus(Duration.ofDays(20)),
+                VideoRetentionReason.INACTIVITY, null, null);
+        d.referenceUpload(fileId);
+        drafts.save(d);
+        return d;
+    }
+
+    @Test
+    void sharedFile_otherDraftNotDueOrOnHold_keepsFile() {
+        UUID fileId = UUID.randomUUID();
+        dueDraft(CAMPAIGN, fileId);
+        notDueDraft(fileId);
+
+        CleanupBatchResult r = run(true);
+
+        assertThat(r.skipped()).containsEntry(SkipReason.SHARED_FILE_RETAINED, 1);
+        verify(uploads, never()).deleteDraftFile(any());
+
+        UUID file2 = UUID.randomUUID();
+        drafts.byId.clear();
+        dueDraft(CAMPAIGN, file2);
+        ContentDraft held = dueDraft(CAMPAIGN, file2);
+        held.placeVideoLegalHold(NOW.plus(Duration.ofDays(3)), "Bằng chứng khiếu nại", NOW.minusSeconds(5));
+        CleanupBatchResult r2 = run(true);
+        assertThat(r2.removed()).isZero();
+        verify(uploads, never()).deleteDraftFile(any());
+    }
+
+    @Test
+    void sharedFile_allDue_deletedOnceAndAllDraftsMarked() {
+        UUID fileId = UUID.randomUUID();
+        ContentDraft a = dueDraft(CAMPAIGN, fileId);
+        ContentDraft b = dueDraft(CAMPAIGN, fileId);
+
+        CleanupBatchResult r = run(true);
+
+        assertThat(r.removed()).isEqualTo(1);
+        verify(uploads, times(1)).deleteDraftFile(fileId);
+        assertThat(drafts.byId.get(a.getId()).isVideoDeleted()).isTrue();
+        assertThat(drafts.byId.get(b.getId()).isVideoDeleted()).isTrue();
+        verify(audit, times(2)).append(any());
+    }
+
+    @Test
+    void holdPlacedAfterBatchRead_rereadKeepsFile() {
+        ContentDraft d = dueDraft(CAMPAIGN, UUID.randomUUID());
+        ContentDraft fresh = ContentDraft.restore(d.getId(), CAMPAIGN, null, d.getBusinessId(), KOC, 1,
+                d.getMediaUrl(), DraftStatus.APPROVED, d.getSubmittedAt(), null, 0, null,
+                d.getVideoLastActivityAt(), d.getVideoDeleteAfter(), VideoRetentionReason.INACTIVITY,
+                NOW.plus(Duration.ofDays(7)), "Admin vừa giữ");
+        fresh.referenceUpload(d.getUploadFileId());
+        drafts.reread.put(d.getId(), fresh);
+
+        CleanupBatchResult r = run(true);
+
+        assertThat(r.skipped()).containsEntry(SkipReason.LEGAL_HOLD, 1);
+        verify(uploads, never()).deleteDraftFile(any());
+    }
+
+    @Test
+    void errorOnOneDraft_doesNotBlockOthers() {
+        ContentDraft bad = dueDraft(CAMPAIGN, UUID.randomUUID());
+        dueDraft(CAMPAIGN, UUID.randomUUID());
+        dueDraft(CAMPAIGN, UUID.randomUUID());
+        drafts.reread.put(bad.getId(), bad);
+        drafts.failOnRead = new IllegalStateException("db timeout");
+
+        CleanupBatchResult r = run(true);
+
+        assertThat(r.scanned()).isEqualTo(3);
+        assertThat(r.removed()).isEqualTo(2);
+        assertThat(r.failed()).isEqualTo(1);
+        assertThat(r.failures()).extracting(f -> f.draftId()).containsExactly(bad.getId());
+    }
+
     /** findDueVideos giả lập đúng điều kiện query SQL. */
     static final class InMemoryDrafts implements DraftRepositoryPort {
         final Map<UUID, ContentDraft> byId = new HashMap<>();
@@ -342,7 +419,32 @@ class DraftVideoCleanupServiceTest {
                     .toList();
         }
 
-        @Override public Optional<ContentDraft> findById(UUID id) { return Optional.ofNullable(byId.get(id)); }
+        /** findById trả bản "đọc lại" — test có thể thay để giả lập luồng khác vừa sửa. */
+        final Map<UUID, ContentDraft> reread = new HashMap<>();
+        RuntimeException failOnRead;
+
+        @Override public Optional<ContentDraft> findById(UUID id) {
+            if (failOnRead != null && reread.containsKey(id)) throw failOnRead;
+            return Optional.ofNullable(reread.getOrDefault(id, byId.get(id)));
+        }
+
+        @Override
+        public List<ContentDraft> findByUploadFileId(UUID fileId) {
+            return byId.values().stream().filter(d -> fileId.equals(d.getUploadFileId())).toList();
+        }
+
+        @Override
+        public int markVideoDeleted(java.util.Collection<UUID> ids, Instant at) {
+            int n = 0;
+            for (UUID id : ids) {
+                ContentDraft d = byId.get(id);
+                if (d != null && !d.isVideoDeleted()) {
+                    d.markVideoDeleted(at);
+                    n++;
+                }
+            }
+            return n;
+        }
         @Override public List<ContentDraft> findByCampaignIdAndKocId(UUID c, UUID k) { return new ArrayList<>(); }
         @Override public List<ContentDraft> findByCampaignId(UUID c) { return new ArrayList<>(); }
         @Override public List<ContentDraft> findByBusinessId(UUID b) { return new ArrayList<>(); }

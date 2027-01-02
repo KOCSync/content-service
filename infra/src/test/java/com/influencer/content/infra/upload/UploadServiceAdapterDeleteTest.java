@@ -23,6 +23,7 @@ class UploadServiceAdapterDeleteTest {
     private HttpServer server;
     private final Map<String, Integer> statuses = new ConcurrentHashMap<>();
     private final List<String> calls = new CopyOnWriteArrayList<>();
+    private final Map<String, String> bodies = new ConcurrentHashMap<>();
 
     @BeforeEach
     void start() throws Exception {
@@ -33,7 +34,16 @@ class UploadServiceAdapterDeleteTest {
                 calls.add(exchange.getRequestMethod() + " " + id + " secret="
                         + exchange.getRequestHeaders().getFirst("X-Internal-Secret")
                         + " caller=" + exchange.getRequestHeaders().getFirst("X-Caller"));
-                exchange.sendResponseHeaders(statuses.getOrDefault(id, 204), -1);
+                int status = statuses.getOrDefault(id, 204);
+                String body = bodies.get(id);
+                if (body == null) {
+                    exchange.sendResponseHeaders(status, -1);
+                } else {
+                    byte[] bytes = body.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                    exchange.getResponseHeaders().set("Content-Type", "application/json");
+                    exchange.sendResponseHeaders(status, bytes.length);
+                    exchange.getResponseBody().write(bytes);
+                }
             }
         });
         server.start();
@@ -57,10 +67,25 @@ class UploadServiceAdapterDeleteTest {
     }
 
     @Test
-    void daXoaHoacKhongCon404_coiNhuXong() {
+    void khongCoTep404_UPL_001_coiNhuXong() {
         UUID id = UUID.randomUUID();
         statuses.put(id.toString(), 404);
+        bodies.put(id.toString(), "{\"code\":\"UPL_001\",\"status\":404,\"message\":\"Not Found\"}");
         assertThatCode(() -> adapter().deleteDraftFile(id)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void notFoundKhongPhaiUPL_001_laTamThoi() {
+        // upload-service thiếu secret nội bộ / sai base-url cũng trả 404 — không được coi là đã xoá
+        UUID noSecret = UUID.randomUUID();
+        statuses.put(noSecret.toString(), 404);
+        bodies.put(noSecret.toString(), "{\"code\":\"NOT_FOUND\",\"status\":404}");
+        UUID empty = UUID.randomUUID();
+        statuses.put(empty.toString(), 404);
+        for (UUID id : new UUID[]{noSecret, empty}) {
+            assertThatThrownBy(() -> adapter().deleteDraftFile(id))
+                    .isInstanceOf(VerificationTemporarilyUnavailableException.class);
+        }
     }
 
     @Test

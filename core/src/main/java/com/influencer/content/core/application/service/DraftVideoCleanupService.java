@@ -66,48 +66,102 @@ public class DraftVideoCleanupService implements CleanupDraftVideosUseCase {
         Map<SkipReason, Integer> skipped = new EnumMap<>(SkipReason.class);
         List<CleanupFailure> failures = new ArrayList<>();
         UUID nextLastId = lastId;
-        for (ContentDraft draft : due) {
-            nextLastId = draft.getId();
-            SkipReason reason = holdReason(draft, now, campaignCache);
-            UUID fileId = reason == null ? fileOf(draft) : null;
-            if (reason == null && fileId == null) {
-                reason = SkipReason.NO_FILE;
-            }
-            if (reason != null) {
-                skipped.merge(reason, 1, Integer::sum);
-                continue;
-            }
-            if (!enforce) {
-                wouldRemove++;
-                LOG.log(System.Logger.Level.INFO, "Video retention DRY_RUN: would delete draft_id={0}, file_id={1}",
-                        draft.getId(), fileId);
-                continue;
-            }
+        for (ContentDraft candidate : due) {
+            nextLastId = candidate.getId();
             try {
-                uploads.deleteDraftFile(fileId);
+                Outcome outcome = process(candidate, now, enforce, campaignCache);
+                switch (outcome.kind()) {
+                    case REMOVED -> removed++;
+                    case WOULD_REMOVE -> wouldRemove++;
+                    case SKIPPED -> skipped.merge(outcome.reason(), 1, Integer::sum);
+                    case FAILED -> {
+                        failed++;
+                        skipped.merge(SkipReason.DELETE_FAILED, 1, Integer::sum);
+                        failures.add(new CleanupFailure(candidate.getId(), outcome.message()));
+                    }
+                }
             } catch (RuntimeException e) {
-                // Không đánh dấu khi tệp chưa xoá được — lượt sau chạy lại.
+                // lỗi một bản nháp (DB, audit...) không chặn các bản sau; lượt sau xét lại
                 failed++;
-                skipped.merge(SkipReason.DELETE_FAILED, 1, Integer::sum);
-                failures.add(new CleanupFailure(draft.getId(),
+                failures.add(new CleanupFailure(candidate.getId(),
                         e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()));
-                continue;
             }
-            draft.markVideoDeleted(now);
-            drafts.save(draft);
-            auditLog.append(ContentAuditLog.append(draft.getBusinessId(), draft.getKocId(),
-                    ContentAuditLog.ENTITY_DRAFT, draft.getId(),
-                    ContentAuditEventType.DRAFT_VIDEO_CLEANUP, null, null, null,
-                    ContentAuditLog.json("fileId", fileId, "retentionReason",
-                            draft.getVideoRetentionReason() == null ? null : draft.getVideoRetentionReason().name(),
-                            "deleteAfter", draft.getVideoDeleteAfter()),
-                    now));
-            LOG.log(System.Logger.Level.INFO, "Video retention deleted draft_id={0}, file_id={1}, reason={2}",
-                    draft.getId(), fileId, draft.getVideoRetentionReason());
-            removed++;
         }
         return new CleanupBatchResult(due.size(), removed, wouldRemove, failed, nextLastId,
                 Map.copyOf(skipped), List.copyOf(failures));
+    }
+
+    private enum Kind { REMOVED, WOULD_REMOVE, SKIPPED, FAILED }
+
+    private record Outcome(Kind kind, SkipReason reason, String message) {
+        static Outcome skip(SkipReason reason) {
+            return new Outcome(Kind.SKIPPED, reason, null);
+        }
+    }
+
+    private Outcome process(ContentDraft candidate, Instant now, boolean enforce,
+                            Map<UUID, Optional<SkipReason>> campaignCache) {
+        // Đọc lại ngay trước khi quyết: lô có thể đọc từ vài phút trước, admin có thể vừa đặt legal hold.
+        ContentDraft draft = drafts.findById(candidate.getId()).orElse(null);
+        if (draft == null || draft.isVideoDeleted()) {
+            return Outcome.skip(SkipReason.NO_FILE);
+        }
+        if (draft.getVideoDeleteAfter() == null || draft.getVideoDeleteAfter().isAfter(now)) {
+            return Outcome.skip(SkipReason.NOT_DUE);
+        }
+        SkipReason reason = holdReason(draft, now, campaignCache);
+        if (reason != null) {
+            return Outcome.skip(reason);
+        }
+        UUID fileId = fileOf(draft);
+        if (fileId == null) {
+            return Outcome.skip(SkipReason.NO_FILE);
+        }
+        // Cùng tệp có thể thuộc nhiều bản nháp (nộp lại dùng lại fileId): bản nào còn giữ thì giữ tệp.
+        List<ContentDraft> sharing = new ArrayList<>(drafts.findByUploadFileId(fileId));
+        if (sharing.stream().noneMatch(d -> d.getId().equals(draft.getId()))) {
+            sharing.add(draft);
+        }
+        for (ContentDraft other : sharing) {
+            if (other.getId().equals(draft.getId()) || other.isVideoDeleted()) {
+                continue;
+            }
+            if (other.getVideoDeleteAfter() == null || other.getVideoDeleteAfter().isAfter(now)) {
+                return Outcome.skip(SkipReason.SHARED_FILE_RETAINED);
+            }
+            if (holdReason(other, now, campaignCache) != null) {
+                return Outcome.skip(SkipReason.SHARED_FILE_RETAINED);
+            }
+        }
+        if (!enforce) {
+            LOG.log(System.Logger.Level.INFO, "Video retention DRY_RUN: would delete draft_id={0}, file_id={1}",
+                    draft.getId(), fileId);
+            return new Outcome(Kind.WOULD_REMOVE, null, null);
+        }
+        try {
+            uploads.deleteDraftFile(fileId);
+        } catch (RuntimeException e) {
+            // Không đánh dấu khi tệp chưa xoá được — lượt sau chạy lại.
+            return new Outcome(Kind.FAILED, null,
+                    e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+        }
+        List<UUID> ids = sharing.stream().filter(d -> !d.isVideoDeleted()).map(ContentDraft::getId).toList();
+        drafts.markVideoDeleted(ids, now);
+        for (ContentDraft d : sharing) {
+            if (!ids.contains(d.getId())) {
+                continue;
+            }
+            auditLog.append(ContentAuditLog.append(d.getBusinessId(), d.getKocId(),
+                    ContentAuditLog.ENTITY_DRAFT, d.getId(),
+                    ContentAuditEventType.DRAFT_VIDEO_CLEANUP, null, null, null,
+                    ContentAuditLog.json("fileId", fileId, "retentionReason",
+                            d.getVideoRetentionReason() == null ? null : d.getVideoRetentionReason().name(),
+                            "deleteAfter", d.getVideoDeleteAfter()),
+                    now));
+        }
+        LOG.log(System.Logger.Level.INFO, "Video retention deleted draft_id={0}, file_id={1}, reason={2}, drafts={3}",
+                draft.getId(), fileId, draft.getVideoRetentionReason(), ids.size());
+        return new Outcome(Kind.REMOVED, null, null);
     }
 
     /** Lý do giữ file, null nếu được xoá. */

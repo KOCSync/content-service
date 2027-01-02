@@ -33,7 +33,11 @@ public interface CleanupDraftVideosUseCase {
         DISPUTE_STATUS_UNAVAILABLE,
         /** KOC còn bài đăng của campaign chưa qua xác minh cuối. */
         FINAL_VERIFY_PENDING,
-        /** Không tìm ra tệp trên upload-service để xoá. */
+        /** Đọc lại thấy chưa tới hạn (luồng khác vừa dời hạn). */
+        NOT_DUE,
+        /** Tệp dùng chung với bản nháp khác còn phải giữ (chưa tới hạn / legal hold / điều kiện khác). */
+        SHARED_FILE_RETAINED,
+        /** Không tìm ra tệp trên upload-service để xoá (hoặc bản nháp đã xoá / không còn). */
         NO_FILE,
         /** upload-service lỗi khi xoá — lượt sau thử lại. */
         DELETE_FAILED

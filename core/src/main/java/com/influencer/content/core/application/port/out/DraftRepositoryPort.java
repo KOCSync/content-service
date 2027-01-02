@@ -58,6 +58,19 @@ public interface DraftRepositoryPort {
         return List.of();
     }
 
+    /** Mọi bản nháp trỏ cùng tệp upload-service. */
+    default List<ContentDraft> findByUploadFileId(UUID fileId) {
+        return List.of();
+    }
+
+    /**
+     * Ghi {@code video_deleted_at} cho các bản nháp (chỉ cột này, chỉ khi còn null) — không lưu cả entity để khỏi
+     * ghi đè legal hold / hạn xoá mà luồng khác vừa đổi. Trả số bản ghi đã đánh dấu.
+     */
+    default int markVideoDeleted(java.util.Collection<UUID> draftIds, java.time.Instant at) {
+        throw new UnsupportedOperationException("markVideoDeleted");
+    }
+
     default List<ContentDraft> findVideosByCampaignId(UUID campaignId) {
         return List.of();
     }

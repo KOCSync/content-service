@@ -81,4 +81,15 @@ public interface ContentDraftJpaRepository extends JpaRepository<ContentDraftEnt
     List<ContentDraftEntity> findDueVideos(@Param("now") LocalDateTime now,
                                            @Param("lastId") UUID lastId,
                                            @Param("limit") int limit);
+
+    /** Mọi bản nháp đang trỏ cùng tệp upload-service (nộp lại có thể dùng lại fileId). */
+    List<ContentDraftEntity> findByUploadFileId(UUID uploadFileId);
+
+    /** Đánh dấu đã xoá tệp bằng UPDATE riêng (không ghi đè hold / hạn xoá do luồng khác vừa đổi). */
+    @Modifying
+    @Query("""
+            UPDATE ContentDraftEntity d SET d.videoDeletedAt = :at
+             WHERE d.id IN :ids AND d.videoDeletedAt IS NULL
+            """)
+    int markVideoDeleted(@Param("ids") java.util.Collection<UUID> ids, @Param("at") LocalDateTime at);
 }
