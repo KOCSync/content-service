@@ -78,6 +78,8 @@ public class PostService implements ManagePostUseCase {
     /** Caption mới nhất của bài, gửi sang AI tính độ hợp ngách. */
     private final com.influencer.content.core.application.port.out.PostCaptionPort captions;
     private final ComplianceFlagResolutionRepositoryPort flagResolutions;
+    /** Campaign đã dừng / kết thúc → chặn đăng bài, đăng lại, gửi link bài do KOC gọi. */
+    private final CampaignOpenGuard campaignGuard;
 
     public PostService(DraftRepositoryPort drafts,
                        PostRepositoryPort posts,
@@ -219,6 +221,11 @@ public class PostService implements ManagePostUseCase {
                 captions, ComplianceFlagResolutionRepositoryPort.NO_OP);
     }
 
+    /**
+     * CHỈ DÙNG CHO TEST: không kiểm trạng thái campaign (fail-open). Bean chạy thật (UseCaseConfig)
+     * phải dùng constructor có {@link CampaignOpenGuard}.
+     */
+    @Deprecated
     public PostService(DraftRepositoryPort drafts, PostRepositoryPort posts,
                        ComplianceCheckRepositoryPort checks, KocResolvePort kocResolve,
                        EventBusPort eventBus,
@@ -236,6 +243,30 @@ public class PostService implements ManagePostUseCase {
                        java.time.Duration videoPublishedRetention,
                        com.influencer.content.core.application.port.out.PostCaptionPort captions,
                        ComplianceFlagResolutionRepositoryPort flagResolutions) {
+        this(drafts, posts, checks, kocResolve, eventBus, obligations, videoQueries, shipments, agreements,
+                performance, reputation, auditLog, clock, platformCapabilities, anomalyMinimumPostAge, rateLimiter,
+                batchTransactions, videoPublishedRetention, captions, flagResolutions, CampaignOpenGuard.UNCHECKED);
+    }
+
+    public PostService(DraftRepositoryPort drafts, PostRepositoryPort posts,
+                       ComplianceCheckRepositoryPort checks, KocResolvePort kocResolve,
+                       EventBusPort eventBus,
+                       com.influencer.content.core.application.port.out.ObligationRepositoryPort obligations,
+                       java.util.Map<PlatformType, PlatformVideoQueryPort> videoQueries,
+                       com.influencer.content.core.application.port.out.ShipmentRepositoryPort shipments,
+                       CampaignAgreementPort agreements,
+                       com.influencer.content.core.application.port.out.PostPerformanceRepositoryPort performance,
+                       com.influencer.content.core.application.port.out.KocReputationPort reputation,
+                       ContentAuditLogPort auditLog, java.time.Clock clock,
+                       PlatformCapabilityPort platformCapabilities,
+                       java.time.Duration anomalyMinimumPostAge,
+                       PlatformApiRateLimiterPort rateLimiter,
+                       BatchTransactionPort batchTransactions,
+                       java.time.Duration videoPublishedRetention,
+                       com.influencer.content.core.application.port.out.PostCaptionPort captions,
+                       ComplianceFlagResolutionRepositoryPort flagResolutions,
+                       CampaignOpenGuard campaignGuard) {
+        this.campaignGuard = Objects.requireNonNull(campaignGuard, "campaignGuard");
         this.captions = Objects.requireNonNull(captions, "captions");
         this.flagResolutions = Objects.requireNonNull(flagResolutions, "flagResolutions");
         this.drafts = drafts;
@@ -270,6 +301,7 @@ public class PostService implements ManagePostUseCase {
         if (!kocId.equals(draft.getKocId())) {
             throw new OperationNotPermittedException("Bạn không sở hữu draft này");
         }
+        campaignGuard.assertOpen(draft.getCampaignId());
         // BIZ-12 — KOC phải joined campaign.
         if (!agreements.existsJoined(draft.getCampaignId(), kocId)) {
             throw new OperationNotPermittedException(
@@ -306,6 +338,7 @@ public class PostService implements ManagePostUseCase {
         if (!kocId.equals(post.getKocId())) {
             throw new PostNotFoundException("Không tìm thấy post " + postId);
         }
+        campaignGuard.assertOpen(post.getCampaignId());
         // BIZ-12 — KOC phải joined campaign.
         if (!agreements.existsJoined(post.getCampaignId(), kocId)) {
             throw new OperationNotPermittedException(
@@ -326,11 +359,30 @@ public class PostService implements ManagePostUseCase {
 
     @Override
     public ConfirmPublishResult confirmPublish(UUID callerUserId, UUID postId, ConfirmPublishCommand command) {
-        return batchTransactions.requiresNewResult(() -> confirmPublishAtomically(callerUserId, postId, command));
+        // Kiểm campaign NGOÀI transaction khoá dòng post (gọi HTTP sang campaign-service).
+        UUID kocId = kocResolve.resolveKocId(callerUserId);
+        PublishedPost post = requirePost(postId);
+        if (!kocId.equals(post.getKocId())) {
+            throw new PostNotFoundException("Không tìm thấy post " + postId);
+        }
+        campaignGuard.assertOpen(post.getCampaignId());
+        return batchTransactions.requiresNewResult(
+                () -> confirmPublishAtomically(callerUserId, kocId, postId, command));
     }
 
-    private ConfirmPublishResult confirmPublishAtomically(UUID callerUserId, UUID postId, ConfirmPublishCommand command) {
+    /**
+     * Job đăng YouTube chạy nền (không có JWT người dùng) ghi link bài đã lên kênh. Không kiểm trạng thái
+     * campaign: yêu cầu đăng đã qua kiểm khi KOC bấm đăng / thử lại; campaign-service tự quyết có tính bài hay không.
+     */
+    @Override
+    public ConfirmPublishResult confirmPublishFromJob(UUID callerUserId, UUID postId, ConfirmPublishCommand command) {
         UUID kocId = kocResolve.resolveKocId(callerUserId);
+        return batchTransactions.requiresNewResult(
+                () -> confirmPublishAtomically(callerUserId, kocId, postId, command));
+    }
+
+    private ConfirmPublishResult confirmPublishAtomically(UUID callerUserId, UUID kocId, UUID postId,
+                                                          ConfirmPublishCommand command) {
         PublishedPost post = posts.findByIdForUpdate(postId)
                 .orElseThrow(() -> new PostNotFoundException("Không tìm thấy post " + postId));
         if (!kocId.equals(post.getKocId())) {

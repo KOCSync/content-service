@@ -15,6 +15,8 @@ public enum ErrorCode {
     REQ_005("REQ_005", HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Unsupported Media Type"),
     REQ_006("REQ_006", HttpStatus.PAYLOAD_TOO_LARGE, "Payload Too Large"),
     CNT_004("CNT_004", HttpStatus.UNPROCESSABLE_ENTITY, "Unprocessable Entity"),
+    /** Campaign đã dừng (CANCELLED) / kết thúc (COMPLETED) — không nhận nộp bài, duyệt bài. */
+    CNT_005("CNT_005", HttpStatus.UNPROCESSABLE_ENTITY, "Unprocessable Entity"),
     SYS_002("SYS_002", HttpStatus.SERVICE_UNAVAILABLE, "Service Unavailable"),
     SYS_001("SYS_001", HttpStatus.INTERNAL_SERVER_ERROR, "Internal Server Error");
 

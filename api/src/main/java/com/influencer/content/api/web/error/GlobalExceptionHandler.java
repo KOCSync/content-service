@@ -1,6 +1,7 @@
 package com.influencer.content.api.web.error;
 
 import com.influencer.content.core.domain.exception.BadRequestException;
+import com.influencer.content.core.domain.exception.CampaignClosedException;
 import com.influencer.content.core.domain.exception.ConflictException;
 import com.influencer.content.core.domain.exception.DraftNotFoundException;
 import com.influencer.content.core.domain.exception.InventoryNotFoundException;
@@ -57,6 +58,7 @@ public class GlobalExceptionHandler {
         STATUS_BY_EXCEPTION.put(ConflictException.class, ErrorCode.CNT_003);
         STATUS_BY_EXCEPTION.put(BadRequestException.class, ErrorCode.REQ_003);
         STATUS_BY_EXCEPTION.put(OwnershipVerificationException.class, ErrorCode.CNT_004);
+        STATUS_BY_EXCEPTION.put(CampaignClosedException.class, ErrorCode.CNT_005);
         STATUS_BY_EXCEPTION.put(VerificationTemporarilyUnavailableException.class, ErrorCode.SYS_002);
     }
 

@@ -191,6 +191,32 @@ class ContentDraftControllerTest {
     }
 
     /** Fake ghi nhan tham so controller truyen xuong de assert claim/tenant. */
+    @Test
+    void resubmit_campaignDaDung_tra422Cnt005_campaignServiceLoi_tra503() throws Exception {
+        try {
+            useCase.failure = new com.influencer.content.core.domain.exception.CampaignClosedException(
+                    "Chiến dịch đã dừng/kết thúc");
+            mockMvc.perform(post("/api/v1/content-drafts/{id}/resubmit", DRAFT_ID)
+                            .with(TestTokens.koc())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"mediaUrl\":\"https://cdn.example.com/new.mp4\"}"))
+                    .andExpect(status().isUnprocessableEntity())
+                    .andExpect(jsonPath("$.code").value("CNT_005"))
+                    .andExpect(jsonPath("$.message").value("Chiến dịch đã dừng/kết thúc"));
+
+            useCase.failure = new com.influencer.content.core.domain.exception.VerificationTemporarilyUnavailableException(
+                    "Chưa kiểm tra được trạng thái chiến dịch, vui lòng thử lại sau", null);
+            mockMvc.perform(post("/api/v1/content-drafts/{id}/resubmit", DRAFT_ID)
+                            .with(TestTokens.koc())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"mediaUrl\":\"https://cdn.example.com/new.mp4\"}"))
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.code").value("SYS_002"));
+        } finally {
+            useCase.failure = null;
+        }
+    }
+
     static class FakeDraftUseCase implements ManageDraftUseCase {
         @Override
         public DraftPreview preview(ContentDraft draft) {
@@ -202,6 +228,7 @@ class ContentDraftControllerTest {
         boolean capturedIsKoc;
         SubmitFromUploadCommand capturedFromUpload;
         ReviewCommand capturedReview;
+        RuntimeException failure;
 
         final ContentDraft draft;
         final List<ContentDraft> listResult = new ArrayList<>();
@@ -215,6 +242,9 @@ class ContentDraftControllerTest {
 
         @Override
         public ContentDraft resubmit(UUID callerUserId, UUID previousDraftId, ResubmitCommand command) {
+            if (failure != null) {
+                throw failure;
+            }
             capturedUserId = callerUserId;
             capturedDraftId = previousDraftId;
             return draft;

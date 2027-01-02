@@ -51,6 +51,7 @@ public class DraftService implements ManageDraftUseCase {
     private final FileUploadServicePort fileUploadService;
     private final ContentAuditLogPort auditLog;
     private final Duration videoInactivityRetention;
+    private final CampaignOpenGuard campaignGuard;
 
     public DraftService(DraftRepositoryPort drafts,
                         FeedbackRepositoryPort feedbacks,
@@ -59,9 +60,10 @@ public class DraftService implements ManageDraftUseCase {
                         CampaignAgreementPort agreements,
                         CampaignOwnerPort campaignOwners,
                         FileUploadServicePort fileUploadService,
-                        ContentAuditLogPort auditLog) {
+                        ContentAuditLogPort auditLog,
+                        CampaignOpenGuard campaignGuard) {
         this(drafts, feedbacks, shipments, kocResolve, agreements, campaignOwners, fileUploadService,
-                auditLog, Duration.ofDays(90));
+                auditLog, campaignGuard, Duration.ofDays(90));
     }
 
     public DraftService(DraftRepositoryPort drafts,
@@ -72,6 +74,7 @@ public class DraftService implements ManageDraftUseCase {
                         CampaignOwnerPort campaignOwners,
                         FileUploadServicePort fileUploadService,
                         ContentAuditLogPort auditLog,
+                        CampaignOpenGuard campaignGuard,
                         Duration videoInactivityRetention) {
         this.drafts = drafts;
         this.feedbacks = feedbacks;
@@ -82,10 +85,13 @@ public class DraftService implements ManageDraftUseCase {
         this.fileUploadService = fileUploadService;
         this.auditLog = auditLog;
         this.videoInactivityRetention = videoInactivityRetention;
+        this.campaignGuard = java.util.Objects.requireNonNull(campaignGuard, "campaignGuard");
     }
 
     @Override
     public ContentDraft submitFromUpload(UUID callerUserId, SubmitFromUploadCommand command) {
+        // Campaign đã dừng / kết thúc → chặn trước mọi kiểm khác.
+        campaignGuard.assertOpen(command.campaignId());
         UUID kocId = kocResolve.resolveKocId(callerUserId);
         assertSubmissionGates(command.campaignId(), kocId);
 
@@ -117,6 +123,7 @@ public class DraftService implements ManageDraftUseCase {
         if (!kocId.equals(previous.getKocId())) {
             throw new DraftNotFoundException("Không tìm thấy draft: " + previousDraftId);
         }
+        campaignGuard.assertOpen(previous.getCampaignId());
         return resubmit(callerUserId, previous, command.mediaUrl(), null);
     }
 
@@ -208,12 +215,14 @@ public class DraftService implements ManageDraftUseCase {
     @Override
     public DraftFeedback review(UUID businessId, UUID reviewerUserId, UUID draftId,
                                 ReviewCommand command) {
-        if (command.decision() == null) {
-            throw new BadRequestException("decision không được để trống");
-        }
         ContentDraft draft = requireDraft(draftId);
         if (businessId != null && !businessId.equals(draft.getBusinessId())) {
             throw new OperationNotPermittedException("Bạn không sở hữu draft này");
+        }
+        // Campaign đã dừng / kết thúc → Business không duyệt / yêu cầu sửa được nữa.
+        campaignGuard.assertOpen(draft.getCampaignId());
+        if (command.decision() == null) {
+            throw new BadRequestException("decision không được để trống");
         }
         DraftFeedback feedback = DraftFeedback.create(draftId, reviewerUserId,
                 command.decision(), command.comment(), Instant.now());

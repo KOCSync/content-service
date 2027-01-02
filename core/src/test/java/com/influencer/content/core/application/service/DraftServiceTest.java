@@ -9,6 +9,8 @@ import com.influencer.content.core.application.port.out.FileUploadServicePort;
 import com.influencer.content.core.application.port.out.KocResolvePort;
 import com.influencer.content.core.application.port.out.ShipmentRepositoryPort;
 import com.influencer.content.core.domain.exception.BadRequestException;
+import com.influencer.content.core.domain.exception.CampaignClosedException;
+import com.influencer.content.core.domain.exception.VerificationTemporarilyUnavailableException;
 import com.influencer.content.core.domain.exception.ConflictException;
 import com.influencer.content.core.domain.exception.DraftNotFoundException;
 import com.influencer.content.core.domain.exception.OperationNotPermittedException;
@@ -20,6 +22,8 @@ import com.influencer.content.core.domain.model.FeedbackDecision;
 import com.influencer.content.core.domain.model.SampleShipment;
 import com.influencer.content.core.domain.model.ShipmentStatus;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -54,9 +58,20 @@ class DraftServiceTest {
     private final FakeFileUploadService fileUploadService = new FakeFileUploadService();
     private final FakeAuditLog auditLog = new FakeAuditLog();
 
+    /** Trạng thái campaign-service trả về; null = campaign-service lỗi / timeout. */
+    private String campaignStatus = "ACTIVE";
+    private final List<UUID> statusChecks = new ArrayList<>();
+
     private ManageDraftUseCase service() {
         return new DraftService(drafts, feedbacks, shipments, kocResolve, agreements, campaignId -> BUSINESS_ID,
-                fileUploadService, auditLog);
+                fileUploadService, auditLog, new CampaignOpenGuard(campaignId -> {
+                    statusChecks.add(campaignId);
+                    if (campaignStatus == null) {
+                        throw new VerificationTemporarilyUnavailableException(
+                                "Chưa kiểm tra được trạng thái chiến dịch, vui lòng thử lại sau", null);
+                    }
+                    return campaignStatus;
+                }));
     }
 
     private ContentDraft givenDraft(UUID businessId, UUID kocId) {
@@ -437,6 +452,147 @@ class DraftServiceTest {
     }
 
     // ===== fakes =====
+
+
+    // ===== campaign đã dừng / kết thúc → chặn nộp, nộp lại, duyệt =====
+
+    @ParameterizedTest
+    @ValueSource(strings = {"CANCELLED", "COMPLETED"})
+    void submit_campaignDaDungHoacKetThuc_tra422TruocMoiKiemKhac(String status) {
+        campaignStatus = status;
+        UUID unknownUser = UUID.randomUUID();   // nếu kiểm KOC trước sẽ ra 403, không phải 422
+
+        assertThatThrownBy(() -> service().submitFromUpload(unknownUser,
+                new ManageDraftUseCase.SubmitFromUploadCommand(CAMPAIGN_ID, null, UUID.randomUUID())))
+                .isInstanceOf(CampaignClosedException.class)
+                .hasMessage("Chiến dịch đã dừng/kết thúc");
+        assertThat(drafts.rows).isEmpty();
+        assertThat(auditLog.logs).isEmpty();
+        assertThat(statusChecks).containsExactly(CAMPAIGN_ID);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ACTIVE", "READY_TO_RECRUIT"})
+    void submit_campaignChuaDung_pass(String status) {
+        campaignStatus = status;
+
+        ContentDraft draft = service().submitFromUpload(USER_ID,
+                new ManageDraftUseCase.SubmitFromUploadCommand(CAMPAIGN_ID, null, UUID.randomUUID()));
+
+        assertThat(draft.getStatus()).isEqualTo(DraftStatus.SUBMITTED);
+        assertThat(statusChecks).containsExactly(CAMPAIGN_ID);
+    }
+
+    @Test
+    void submit_campaignServiceLoi_khongChoQua503() {
+        campaignStatus = null;
+
+        assertThatThrownBy(() -> service().submitFromUpload(USER_ID,
+                new ManageDraftUseCase.SubmitFromUploadCommand(CAMPAIGN_ID, null, UUID.randomUUID())))
+                .isInstanceOf(VerificationTemporarilyUnavailableException.class)
+                .hasMessageContaining("trạng thái chiến dịch");
+        assertThat(drafts.rows).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"CANCELLED", "COMPLETED"})
+    void submitFromUpload_thayBanYeuCauSua_campaignDaDung_tra422(String status) {
+        UUID taskId = UUID.randomUUID();
+        ContentDraft previous = ContentDraft.create(CAMPAIGN_ID, taskId, BUSINESS_ID, KOC_ID, 1,
+                "https://cdn.example.com/old.mp4", NOW);
+        drafts.save(previous);
+        service().review(BUSINESS_ID, USER_ID, previous.getId(),
+                new ManageDraftUseCase.ReviewCommand(FeedbackDecision.REVISION_REQUESTED, "sửa lại"));
+        campaignStatus = status;
+
+        assertThatThrownBy(() -> service().submitFromUpload(USER_ID,
+                new ManageDraftUseCase.SubmitFromUploadCommand(CAMPAIGN_ID, taskId, UUID.randomUUID())))
+                .isInstanceOf(CampaignClosedException.class);
+        assertThat(drafts.rows).hasSize(1);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"CANCELLED", "COMPLETED"})
+    void resubmit_campaignDaDung_tra422(String status) {
+        ContentDraft previous = givenDraft(BUSINESS_ID, KOC_ID);
+        service().review(BUSINESS_ID, USER_ID, previous.getId(),
+                new ManageDraftUseCase.ReviewCommand(FeedbackDecision.REVISION_REQUESTED, "sửa lại"));
+        campaignStatus = status;
+
+        assertThatThrownBy(() -> service().resubmit(USER_ID, previous.getId(),
+                new ManageDraftUseCase.ResubmitCommand("https://cdn.example.com/new.mp4")))
+                .isInstanceOf(CampaignClosedException.class);
+        assertThat(drafts.rows).hasSize(1);
+        assertThat(drafts.rows.get(previous.getId()).getStatus()).isEqualTo(DraftStatus.REVISION_REQUESTED);
+    }
+
+    @Test
+    void resubmit_campaignServiceLoi_khongChoQua503() {
+        ContentDraft previous = givenDraft(BUSINESS_ID, KOC_ID);
+        service().review(BUSINESS_ID, USER_ID, previous.getId(),
+                new ManageDraftUseCase.ReviewCommand(FeedbackDecision.REVISION_REQUESTED, "sửa lại"));
+        campaignStatus = null;
+
+        assertThatThrownBy(() -> service().resubmit(USER_ID, previous.getId(),
+                new ManageDraftUseCase.ResubmitCommand("https://cdn.example.com/new.mp4")))
+                .isInstanceOf(VerificationTemporarilyUnavailableException.class);
+        assertThat(drafts.rows).hasSize(1);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"CANCELLED", "COMPLETED"})
+    void review_campaignDaDung_tra422VaGiuNguyenBanNhap(String status) {
+        ContentDraft draft = givenDraft(BUSINESS_ID, KOC_ID);
+        campaignStatus = status;
+
+        for (FeedbackDecision decision : List.of(FeedbackDecision.APPROVED, FeedbackDecision.REVISION_REQUESTED)) {
+            assertThatThrownBy(() -> service().review(BUSINESS_ID, USER_ID, draft.getId(),
+                    new ManageDraftUseCase.ReviewCommand(decision, "ok")))
+                    .isInstanceOf(CampaignClosedException.class);
+        }
+        // decision null cũng ra 422: kiểm trạng thái campaign đứng trước kiểm dữ liệu
+        assertThatThrownBy(() -> service().review(BUSINESS_ID, USER_ID, draft.getId(),
+                new ManageDraftUseCase.ReviewCommand(null, "ok")))
+                .isInstanceOf(CampaignClosedException.class);
+        assertThat(drafts.rows.get(draft.getId()).getStatus()).isEqualTo(DraftStatus.SUBMITTED);
+        assertThat(feedbacks.rows).isEmpty();
+        assertThat(auditLog.logs).isEmpty();
+    }
+
+    @Test
+    void review_campaignServiceLoi_khongChoQua503() {
+        ContentDraft draft = givenDraft(BUSINESS_ID, KOC_ID);
+        campaignStatus = null;
+
+        assertThatThrownBy(() -> service().review(BUSINESS_ID, USER_ID, draft.getId(),
+                new ManageDraftUseCase.ReviewCommand(FeedbackDecision.APPROVED, "ok")))
+                .isInstanceOf(VerificationTemporarilyUnavailableException.class);
+        assertThat(drafts.rows.get(draft.getId()).getStatus()).isEqualTo(DraftStatus.SUBMITTED);
+    }
+
+    @Test
+    void review_businessKhac_tra403TruocKhiGoiCampaignService() {
+        ContentDraft draft = givenDraft(BUSINESS_ID, KOC_ID);
+        campaignStatus = "CANCELLED";
+
+        assertThatThrownBy(() -> service().review(UUID.randomUUID(), USER_ID, draft.getId(),
+                new ManageDraftUseCase.ReviewCommand(FeedbackDecision.APPROVED, "ok")))
+                .isInstanceOf(OperationNotPermittedException.class);
+        assertThat(statusChecks).isEmpty();
+    }
+
+    @Test
+    void docDuLieu_campaignDaDung_vanDocDuoc() {
+        ContentDraft draft = givenDraft(BUSINESS_ID, KOC_ID);
+        campaignStatus = "CANCELLED";
+
+        assertThat(service().getById(BUSINESS_ID, USER_ID, false, draft.getId())).isNotNull();
+        assertThat(service().list(null, USER_ID, true, CAMPAIGN_ID)).hasSize(1);
+        assertThat(service().feedbacksOf(BUSINESS_ID, USER_ID, false, draft.getId())).isEmpty();
+        assertThat(statusChecks).isEmpty();
+    }
+
+    // ===== Fakes =====
 
     private static final class FakeDraftRepo implements DraftRepositoryPort {
         final Map<UUID, ContentDraft> rows = new HashMap<>();

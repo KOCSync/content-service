@@ -24,10 +24,12 @@ public final class TikTokDirectPostService {
     private final TikTokMediaUrlPort media;
     private final TikTokDirectPostPort provider;
     private final Clock clock;
+    private final CampaignOpenGuard campaignGuard;
 
     public TikTokDirectPostService(ManageDraftUseCase drafts, KocResolvePort kocs,
             CampaignAgreementPort agreements, TikTokAttemptPort attempts, TikTokMediaUrlPort media,
-            TikTokDirectPostPort provider, Clock clock) {
+            TikTokDirectPostPort provider, Clock clock, CampaignOpenGuard campaignGuard) {
+        this.campaignGuard = java.util.Objects.requireNonNull(campaignGuard, "campaignGuard");
         this.drafts = drafts;
         this.kocs = kocs;
         this.agreements = agreements;
@@ -53,6 +55,7 @@ public final class TikTokDirectPostService {
             throw new BadRequestException("Cần chọn tài khoản và đồng ý đăng bài");
         }
         var draft = drafts.getById(null, userId, true, draftId);
+        campaignGuard.assertOpen(draft.getCampaignId());
         if (draft.getStatus() != DraftStatus.APPROVED) throw new ConflictException("Bản nháp chưa được duyệt");
         UUID kocId = kocs.resolveKocId(userId);
         if (!agreements.existsJoined(draft.getCampaignId(), kocId)) {

@@ -72,9 +72,10 @@ public class UseCaseConfig {
             com.influencer.content.core.application.port.out.YouTubeGatewayPort provider,
             com.influencer.content.core.application.port.out.YouTubeDraftMediaPort media,
             java.time.Clock clock,
-            @org.springframework.beans.factory.annotation.Value("${app.youtube.publishing-enabled:false}") boolean enabled) {
+            @org.springframework.beans.factory.annotation.Value("${app.youtube.publishing-enabled:false}") boolean enabled,
+            com.influencer.content.core.application.service.CampaignOpenGuard campaignGuard) {
         return new com.influencer.content.core.application.service.YouTubePublishingService(drafts, posts, repository,
-                agreements, kocs, queue, provider, media, clock, enabled);
+                agreements, kocs, queue, provider, media, clock, enabled, campaignGuard);
     }
 
     @Bean
@@ -82,9 +83,17 @@ public class UseCaseConfig {
             ManageDraftUseCase drafts, KocResolvePort kocs, CampaignAgreementPort agreements,
             com.influencer.content.core.application.port.out.TikTokAttemptPort attempts,
             com.influencer.content.core.application.port.out.TikTokMediaUrlPort media,
-            com.influencer.content.core.application.port.out.TikTokDirectPostPort provider, java.time.Clock clock) {
+            com.influencer.content.core.application.port.out.TikTokDirectPostPort provider, java.time.Clock clock,
+            com.influencer.content.core.application.service.CampaignOpenGuard campaignGuard) {
         return new com.influencer.content.core.application.service.TikTokDirectPostService(
-                drafts, kocs, agreements, attempts, media, provider, clock);
+                drafts, kocs, agreements, attempts, media, provider, clock, campaignGuard);
+    }
+
+    /** Campaign CANCELLED / COMPLETED → chặn nộp bài, duyệt bài, đăng bài (422); campaign-service lỗi → 503. */
+    @Bean
+    com.influencer.content.core.application.service.CampaignOpenGuard campaignOpenGuard(
+            com.influencer.content.core.application.port.out.CampaignStatusPort statuses) {
+        return new com.influencer.content.core.application.service.CampaignOpenGuard(statuses);
     }
 
     @Bean
@@ -128,9 +137,10 @@ public class UseCaseConfig {
                                           CampaignOwnerPort campaignOwners,
                                           FileUploadServicePort fileUploadService,
                                           ContentAuditLogPort auditLog,
-                                          @Value("${app.draft-video.inactivity-days:90}") long inactivityDays) {
+                                          @Value("${app.draft-video.inactivity-days:90}") long inactivityDays,
+                                          com.influencer.content.core.application.service.CampaignOpenGuard campaignGuard) {
         return new DraftService(drafts, feedbacks, shipments, kocResolve, agreements, campaignOwners,
-                fileUploadService, auditLog, java.time.Duration.ofDays(inactivityDays));
+                fileUploadService, auditLog, campaignGuard, java.time.Duration.ofDays(inactivityDays));
     }
 
     /** KOC thay tệp bản nháp đang chờ duyệt; tệp cũ xoá qua outbox upload.file-replaced. */
@@ -138,9 +148,10 @@ public class UseCaseConfig {
     com.influencer.content.core.application.port.in.ReplaceDraftFileUseCase replaceDraftFileUseCase(
             DraftRepositoryPort drafts, KocResolvePort kocResolve, FileUploadServicePort fileUploadService,
             com.influencer.content.core.application.port.out.DraftFileReplacementPort replacement,
-            ContentAuditLogPort auditLog, java.time.Clock clock) {
+            ContentAuditLogPort auditLog, java.time.Clock clock,
+            com.influencer.content.core.application.service.CampaignOpenGuard campaignGuard) {
         return new com.influencer.content.core.application.service.DraftFileReplaceService(drafts, kocResolve,
-                fileUploadService, replacement, auditLog, clock);
+                fileUploadService, replacement, auditLog, clock, campaignGuard);
     }
 
     /** AI kiểm tra bản nháp (koc-scoring) — chỉ tham khảo, không đổi trạng thái bản nháp. */
@@ -187,7 +198,8 @@ public class UseCaseConfig {
                                         long anomalyMinAgeDays,
                                         @Value("${app.draft-video.published-days:30}")
                                         long videoPublishedDays,
-                                        java.time.Clock clock) {
+                                        java.time.Clock clock,
+                                        com.influencer.content.core.application.service.CampaignOpenGuard campaignGuard) {
         java.util.Map<com.influencer.content.core.domain.model.PlatformType,
                 com.influencer.content.core.application.port.out.PlatformVideoQueryPort> registry =
                 videoQueryAdapters.stream().collect(java.util.stream.Collectors.toUnmodifiableMap(
@@ -197,7 +209,7 @@ public class UseCaseConfig {
                 registry, shipments, agreements, performance, reputation, auditLog, clock,
                 platformCapabilities, java.time.Duration.ofDays(anomalyMinAgeDays), rateLimiter,
                 batchTransactions, java.time.Duration.ofDays(videoPublishedDays), captions,
-                flagResolutions);
+                flagResolutions, campaignGuard);
     }
 
     @Bean
