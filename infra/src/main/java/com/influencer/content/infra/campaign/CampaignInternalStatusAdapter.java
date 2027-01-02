@@ -7,17 +7,15 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
-import org.springframework.web.client.RestClientResponseException;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
-import java.util.Optional;
 import java.util.UUID;
 
 /**
  * campaign-service {@code GET /api/v1/internal/campaigns/{id}/status} + X-Internal-Secret (secret CỦA
  * campaign-service, {@code app.campaign.internal-secret}). Dùng cho job nền (đăng YouTube). Timeout 2s/3s.
- * 404 → empty; secret trống / lỗi khác → 503 tạm thời (job giữ lại thử sau, không upload).
+ * Secret trống / mọi lỗi (kể cả 404) → 503 tạm thời (job giữ lại thử sau, không upload).
  */
 @Component
 public class CampaignInternalStatusAdapter implements CampaignInternalStatusPort {
@@ -39,22 +37,19 @@ public class CampaignInternalStatusAdapter implements CampaignInternalStatusPort
     }
 
     @Override
-    public Optional<String> findStatus(UUID campaignId) {
+    public String requireStatus(UUID campaignId) {
         if (!configured) throw new VerificationTemporarilyUnavailableException(UNAVAILABLE, null);
         StatusView view;
         try {
             view = client.get().uri("/api/v1/internal/campaigns/{id}/status", campaignId)
                     .retrieve().body(StatusView.class);
-        } catch (RestClientResponseException ex) {
-            if (ex.getStatusCode().value() == 404) return Optional.empty();
-            throw new VerificationTemporarilyUnavailableException(UNAVAILABLE, ex);
         } catch (RestClientException ex) {
             throw new VerificationTemporarilyUnavailableException(UNAVAILABLE, ex);
         }
         if (view == null || !campaignId.equals(view.id()) || view.status() == null || view.status().isBlank()) {
             throw new VerificationTemporarilyUnavailableException(UNAVAILABLE, null);
         }
-        return Optional.of(view.status());
+        return view.status();
     }
 
     record StatusView(UUID id, String status) {

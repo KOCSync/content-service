@@ -61,12 +61,14 @@ class CampaignInternalStatusAdapterTest {
     void tra_status_bang_internal_secret_khong_gui_jwt() {
         UUID id = UUID.randomUUID();
         responses.put(id, new Object[]{200, "{\"id\":\"%s\",\"status\":\"CANCELLED\"}".formatted(id)});
-        assertThat(adapter(SECRET).findStatus(id)).contains("CANCELLED");
+        assertThat(adapter(SECRET).requireStatus(id)).isEqualTo("CANCELLED");
     }
 
     @Test
-    void campaign_khong_ton_tai_tra_empty() {
-        assertThat(adapter(SECRET).findStatus(UUID.randomUUID())).isEmpty();
+    void loi_404_cung_la_tam_thoi_khong_huy_job() {
+        // 404 có thể do campaign-service chưa có route (deploy lệch) hoặc sai base-url
+        assertThatThrownBy(() -> adapter(SECRET).requireStatus(UUID.randomUUID()))
+                .isInstanceOf(VerificationTemporarilyUnavailableException.class);
     }
 
     @Test
@@ -79,26 +81,26 @@ class CampaignInternalStatusAdapterTest {
         responses.put(blank, new Object[]{200, "{\"id\":\"%s\",\"status\":\" \"}".formatted(blank)});
         var ok = adapter(SECRET);
         for (UUID id : new UUID[]{failed, wrongId, blank}) {
-            assertThatThrownBy(() -> ok.findStatus(id)).isInstanceOf(VerificationTemporarilyUnavailableException.class);
+            assertThatThrownBy(() -> ok.requireStatus(id)).isInstanceOf(VerificationTemporarilyUnavailableException.class);
         }
         UUID active = UUID.randomUUID();
         responses.put(active, new Object[]{200, "{\"id\":\"%s\",\"status\":\"ACTIVE\"}".formatted(active)});
-        assertThatThrownBy(() -> adapter("wrong-secret").findStatus(active))
+        assertThatThrownBy(() -> adapter("wrong-secret").requireStatus(active))
                 .isInstanceOf(VerificationTemporarilyUnavailableException.class);
     }
 
     @Test
     void chua_cau_hinh_secret_khong_goi_mang_va_la_tam_thoi() {
-        assertThatThrownBy(() -> adapter(" ").findStatus(UUID.randomUUID()))
+        assertThatThrownBy(() -> adapter(" ").requireStatus(UUID.randomUUID()))
                 .isInstanceOf(VerificationTemporarilyUnavailableException.class);
-        assertThatThrownBy(() -> adapter(null).findStatus(UUID.randomUUID()))
+        assertThatThrownBy(() -> adapter(null).requireStatus(UUID.randomUUID()))
                 .isInstanceOf(VerificationTemporarilyUnavailableException.class);
     }
 
     @Test
     void campaign_service_khong_chay_la_tam_thoi() {
         var dead = new CampaignInternalStatusAdapter("http://127.0.0.1:1/campaign", SECRET);
-        assertThatThrownBy(() -> dead.findStatus(UUID.randomUUID()))
+        assertThatThrownBy(() -> dead.requireStatus(UUID.randomUUID()))
                 .isInstanceOf(VerificationTemporarilyUnavailableException.class);
     }
 }

@@ -25,8 +25,8 @@ public final class YouTubePublishingService {
 
     /** Campaign đã dừng / kết thúc: job chưa tải video lên bị huỷ (FAILED + lý do này, không thử lại). */
     public static final String CAMPAIGN_CLOSED = "CAMPAIGN_CLOSED";
-    /** campaign-service báo campaign không tồn tại: huỷ như trên. */
-    public static final String CAMPAIGN_NOT_FOUND = "CAMPAIGN_NOT_FOUND";
+    /** Campaign đã đóng nhưng chưa hỏi lại được phiên tải dở (YouTube lỗi tạm): hẹn lại, không gửi thêm byte. */
+    public static final String CAMPAIGN_CLOSED_PROBE_FAILED = "CAMPAIGN_CLOSED_PROBE_FAILED";
     /** Chưa đọc được trạng thái campaign: giữ job, hẹn lại, không tải lên, không tính vào số lần lỗi. */
     public static final String CAMPAIGN_STATUS_UNAVAILABLE = "CAMPAIGN_STATUS_UNAVAILABLE";
     static final long CAMPAIGN_STATUS_RETRY_SECONDS = 60;
@@ -183,23 +183,41 @@ public final class YouTubePublishingService {
      * Không gọi được campaign-service thì KHÔNG tải lên và KHÔNG tăng failures (không tự chuyển ACTION_REQUIRED).
      */
     private boolean stoppedBecauseCampaignClosed(Job j) {
-        Optional<String> status;
+        String status;
         try {
-            status = campaignStatuses.findStatus(j.campaignId());
+            status = campaignStatuses.requireStatus(j.campaignId());
         } catch (RuntimeException e) {
             save(j, j.status(), j.sessionUrl(), j.offset(), j.videoId(), j.failures(),
                     clock.instant().plusSeconds(CAMPAIGN_STATUS_RETRY_SECONDS), CAMPAIGN_STATUS_UNAVAILABLE);
             return true;
         }
-        if (status.isEmpty()) {
-            save(j, "FAILED", j.sessionUrl(), j.offset(), j.videoId(), j.failures(), clock.instant(), CAMPAIGN_NOT_FOUND);
-            return true;
+        if (status == null || !CLOSED_CAMPAIGN.contains(status.trim().toUpperCase(Locale.ROOT))) {
+            return false;
         }
-        if (CLOSED_CAMPAIGN.contains(status.get().trim().toUpperCase(Locale.ROOT))) {
-            save(j, "FAILED", j.sessionUrl(), j.offset(), j.videoId(), j.failures(), clock.instant(), CAMPAIGN_CLOSED);
-            return true;
+        if (j.sessionUrl() != null) {
+            // Phiên tải dở: chunk cuối có thể đã tới YouTube mà mất phản hồi. Hỏi lại phiên (không gửi byte);
+            // nếu đã có video thì giữ videoId để job xác nhận như nhánh đã tải lên, tránh bỏ rơi video trên kênh KOC.
+            try {
+                var p = provider.probe(j.kocId(), j.accountId(), j.sessionUrl(), j.size());
+                if (p.videoId() != null && p.videoId().matches("[A-Za-z0-9_-]{11}")
+                        && p.offset() >= 0 && p.offset() <= j.size()) {
+                    save(j, "PROCESSING", j.sessionUrl(), p.offset(), p.videoId(), 0, clock.instant(), null);
+                    return true;
+                }
+            } catch (YouTubeGatewayPort.Failure e) {
+                if (e.code().startsWith("QUOTA_")
+                        || Set.of("UPSTREAM_TEMPORARY", "RATE_LIMIT", "INVALID_PROVIDER_RESPONSE").contains(e.code())) {
+                    retryLater(j, CAMPAIGN_CLOSED_PROBE_FAILED);
+                    return true;
+                }
+                // SESSION_EXPIRED / mất quyền...: phiên không còn dùng được → huỷ như job chưa tải
+            } catch (RuntimeException e) {
+                retryLater(j, CAMPAIGN_CLOSED_PROBE_FAILED);
+                return true;
+            }
         }
-        return false;
+        save(j, "FAILED", j.sessionUrl(), j.offset(), j.videoId(), j.failures(), clock.instant(), CAMPAIGN_CLOSED);
+        return true;
     }
     private void retryLater(Job j, String error) {
         int count = j.failures() + 1;

@@ -1,6 +1,5 @@
 package com.influencer.content.core.application.port.out;
 
-import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -8,9 +7,10 @@ import java.util.UUID;
  * {@code GET /api/v1/internal/campaigns/{id}/status} + X-Internal-Secret.
  *
  * <p>Trả tên enum CampaignStatus (DRAFT, READY_TO_RECRUIT, ACTIVE, COMPLETED, CANCELLED);
- * {@code Optional.empty()} = campaign không tồn tại (404). Chưa cấu hình secret, lỗi mạng, timeout, 4xx/5xx khác
- * hoặc phản hồi thiếu status → {@code VerificationTemporarilyUnavailableException}: bên gọi giữ việc để thử lại.</p>
+ * mọi lỗi (chưa cấu hình secret, lỗi mạng, timeout, mọi 4xx/5xx kể cả 404 — có thể campaign-service chưa có
+ * route này hoặc sai base-url) hoặc phản hồi thiếu status → {@code VerificationTemporarilyUnavailableException}:
+ * bên gọi giữ việc để thử lại. Job chỉ tạo được cho campaign đang mở nên không có ca "campaign bị xoá".</p>
  */
 public interface CampaignInternalStatusPort {
-    Optional<String> findStatus(UUID campaignId);
+    String requireStatus(UUID campaignId);
 }

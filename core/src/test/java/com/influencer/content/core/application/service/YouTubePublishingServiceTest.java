@@ -30,14 +30,14 @@ class YouTubePublishingServiceTest {
     private final String[] campaignStatus = {"ACTIVE"};
     private final YouTubePublishingService service = new YouTubePublishingService(drafts,posts,repository,agreements,kocs,queue,google,media,
             Clock.fixed(now,ZoneOffset.UTC),true, new CampaignOpenGuard(id -> campaignStatus[0]), this::jobCampaignStatus);
-    /** Trạng thái campaign job nền đọc qua endpoint nội bộ; null = không tồn tại; jobStatusError = gọi lỗi. */
+    /** Trạng thái campaign job nền đọc qua endpoint nội bộ; jobStatusError = gọi lỗi. */
     private String jobStatus = "ACTIVE";
     private RuntimeException jobStatusError;
     private int jobStatusCalls;
-    private Optional<String> jobCampaignStatus(UUID campaignId) {
+    private String jobCampaignStatus(UUID campaignId) {
         jobStatusCalls++;
         if (jobStatusError != null) throw jobStatusError;
-        return Optional.ofNullable(jobStatus);
+        return jobStatus;
     }
     @BeforeEach void setup() {
         when(drafts.getById(null,user,true,draftId)).thenReturn(draft);
@@ -276,7 +276,7 @@ class YouTubePublishingServiceTest {
     }
 
     @org.junit.jupiter.params.ParameterizedTest
-    @org.junit.jupiter.params.provider.CsvSource({"QUEUED,,CANCELLED", "QUEUED,,COMPLETED", "UPLOADING,half-session,CANCELLED",
+    @org.junit.jupiter.params.provider.CsvSource({"QUEUED,,CANCELLED", "QUEUED,,COMPLETED",
             "RETRYING,,completed", "WAITING_QUOTA,,CANCELLED"})
     void jobChuaTaiLen_campaignDong_huyKhongThuLai(String state, String session, String status) {
         var j = stage(state, session, null);
@@ -289,14 +289,53 @@ class YouTubePublishingServiceTest {
         verify(posts, never()).confirmPublishFromJob(any(), any(), any());
     }
 
-    @Test void jobChuaTaiLen_campaignKhongTonTai_huy() {
-        var j = stage("QUEUED", null, null);
+    @Test void phienTaiDo_campaignDong_probeChuaCoVideo_huyKhongGuiThemByte() {
+        var j = stage("UPLOADING", "half-session", null);
         clearInvocations(google, media, posts);
-        jobStatus = null;
+        jobStatus = "CANCELLED";
+        when(google.probe(koc, account, "half-session", 1024)).thenReturn(new YouTubeGatewayPort.Progress(512, null));
         service.runOne();
-        verify(queue).progress(eq(j), eq("FAILED"), isNull(), eq(0L), isNull(), eq(0), eq(now),
-                eq(YouTubePublishingService.CAMPAIGN_NOT_FOUND), eq(now));
-        verifyNoInteractions(google, media);
+        verify(queue).progress(eq(j), eq("FAILED"), eq("half-session"), eq(0L), isNull(), eq(0), eq(now),
+                eq(YouTubePublishingService.CAMPAIGN_CLOSED), eq(now));
+        verify(google, never()).upload(any(), any(), any(), anyLong(), anyLong(), any());
+        verifyNoInteractions(media);
+    }
+
+    @Test void phienTaiDo_campaignDong_probeThayVideoDaXong_giuVideoDeXacNhan() {
+        var j = stage("UPLOADING", "half-session", null);
+        clearInvocations(google, media, posts);
+        jobStatus = "CANCELLED";
+        when(google.probe(koc, account, "half-session", 1024)).thenReturn(new YouTubeGatewayPort.Progress(1024, "abcdefghijk"));
+        service.runOne();
+        verify(queue).progress(eq(j), eq("PROCESSING"), eq("half-session"), eq(1024L), eq("abcdefghijk"), eq(0), eq(now),
+                isNull(), eq(now));
+        verify(google, never()).upload(any(), any(), any(), anyLong(), anyLong(), any());
+        verifyNoInteractions(media);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"UPSTREAM_TEMPORARY", "RATE_LIMIT", "QUOTA_UPLOAD"})
+    void phienTaiDo_campaignDong_probeLoiTam_henLaiKhongGuiByte(String code) {
+        var j = stage("UPLOADING", "half-session", null);
+        clearInvocations(google, media, posts);
+        jobStatus = "COMPLETED";
+        when(google.probe(any(), any(), any(), anyLong())).thenThrow(new YouTubeGatewayPort.Failure(code, null));
+        service.runOne();
+        verify(queue).progress(eq(j), eq("RETRYING"), eq("half-session"), eq(0L), isNull(), eq(1), any(),
+                eq(YouTubePublishingService.CAMPAIGN_CLOSED_PROBE_FAILED), eq(now));
+        verify(google, never()).upload(any(), any(), any(), anyLong(), anyLong(), any());
+        verifyNoInteractions(media);
+    }
+
+    @Test void phienTaiDo_campaignDong_phienHetHan_huy() {
+        var j = stage("UPLOADING", "half-session", null);
+        clearInvocations(google, media, posts);
+        jobStatus = "CANCELLED";
+        when(google.probe(any(), any(), any(), anyLong())).thenThrow(new YouTubeGatewayPort.Failure("SESSION_EXPIRED", null));
+        service.runOne();
+        verify(queue).progress(eq(j), eq("FAILED"), eq("half-session"), eq(0L), isNull(), eq(0), eq(now),
+                eq(YouTubePublishingService.CAMPAIGN_CLOSED), eq(now));
+        verifyNoInteractions(media);
     }
 
     @Test void khongDocDuocTrangThaiCampaign_giuJobHenLai_khongTaiLen_khongTangFailures() {
