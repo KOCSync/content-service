@@ -39,6 +39,8 @@ public interface ContentDraftJpaRepository extends JpaRepository<ContentDraftEnt
 
     boolean existsByCampaignIdAndKocIdAndStatus(UUID campaignId, UUID kocId, DraftStatus status);
 
+    boolean existsByTaskId(UUID taskId);
+
     boolean existsByTaskIdAndStatus(UUID taskId, DraftStatus status);
 
     boolean existsByPreviousDraftId(UUID previousDraftId);

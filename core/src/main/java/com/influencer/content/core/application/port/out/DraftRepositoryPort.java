@@ -40,6 +40,11 @@ public interface DraftRepositoryPort {
     /** Còn draft đang chờ review (SUBMITTED) cho campaign + KOC này? */
     boolean existsSubmitted(UUID campaignId, UUID kocId);
 
+    /** Task đã có bản nháp nào (mọi trạng thái, mọi version) chưa? taskId null → false. */
+    default boolean existsByTaskId(UUID taskId) {
+        return taskId != null && !findByTaskId(taskId).isEmpty();
+    }
+
     /** Còn draft SUBMITTED cho task này? taskId null → luôn false. */
     default boolean existsSubmittedByTaskId(UUID taskId) {
         return false;
