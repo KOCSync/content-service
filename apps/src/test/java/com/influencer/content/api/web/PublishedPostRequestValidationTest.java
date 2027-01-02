@@ -193,6 +193,18 @@ class PublishedPostRequestValidationTest {
                 .andExpectAll(RequestFixtures.malformed());
     }
 
+    /** Số/boolean vào field String nằm trong phần tử list lồng → 400, không tự đổi thành chuỗi. */
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "{\"checks\":[{\"ruleType\":\"BRAND_TAG\",\"result\":\"FAIL\",\"flagReason\":123}]}",
+            "{\"checks\":[{\"ruleType\":\"BRAND_TAG\",\"result\":\"FAIL\",\"flagReason\":1.5}]}",
+            "{\"checks\":[{\"ruleType\":\"BRAND_TAG\",\"result\":true}]}"
+    })
+    void compliance_soHoacBoolVaoFieldChuoiLong_tra400Req002(String raw) throws Exception {
+        mvc.perform(json(post(URL + "/" + ID + "/compliance-checks"), raw).with(TestTokens.moderator()))
+                .andExpectAll(RequestFixtures.malformed());
+    }
+
     @Test
     void compliance_quyen_koc403_business403_khongToken401() throws Exception {
         String raw = "{\"checks\":[{\"ruleType\":\"BRAND_TAG\",\"result\":\"PASS\"}]}";

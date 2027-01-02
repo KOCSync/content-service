@@ -185,6 +185,29 @@ class InventoryRequestValidationTest {
                 .andExpectAll(RequestFixtures.malformed());
     }
 
+    /** Số/boolean vào field String → 400 (không tự đổi 123 thành "123"). */
+    @ParameterizedTest
+    @ValueSource(strings = {"123", "0", "1.5", "true", "false"})
+    void create_productNameLaSoHoacBool_tra400Req002(String productName) throws Exception {
+        mvc.perform(json(post(URL), body("\"" + CAMPAIGN + "\"", productName, "1")).with(TestTokens.business(BIZ)))
+                .andExpectAll(RequestFixtures.malformed());
+        verify(useCase, never()).create(any(), any());
+    }
+
+    /** Chiều chuỗi → số giữ nguyên: "10" vào field int vẫn nhận (FE/mobile đang gửi kiểu này). */
+    @Test
+    void create_totalQuantityLaChuoiSo_vanNhan201() throws Exception {
+        mvc.perform(json(post(URL), body("\"" + CAMPAIGN + "\"", "\"Son moi\"", "\"10\"")).with(TestTokens.business(BIZ)))
+                .andExpect(status().isCreated());
+    }
+
+    /** Chuỗi chứa chữ số vào field String vẫn hợp lệ. */
+    @Test
+    void create_productNameLaChuoiChuSo_vanNhan201() throws Exception {
+        mvc.perform(json(post(URL), body("\"" + CAMPAIGN + "\"", "\"123\"", "1")).with(TestTokens.business(BIZ)))
+                .andExpect(status().isCreated());
+    }
+
     @Test
     void create_totalQuantityThapPhan_tra400() throws Exception {
         mvc.perform(json(post(URL), body("\"" + CAMPAIGN + "\"", "\"Son\"", "1.5")).with(TestTokens.business(BIZ)))
